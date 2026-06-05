@@ -8,6 +8,7 @@ import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-contex
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
+import { DEMO_CONVERSATION } from "./demo-conversation";
 
 /**
  * The right coach panel (U12). A LIVE ReAct chat: the composer + quick-prompts
@@ -95,12 +96,21 @@ export function CoachPanel({
   plan: Plan;
   view: ViewState;
 }) {
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, setMessages } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
   const [copied, setCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Demo conversation: /build?demo=1 loads a long sample chat so the scroll,
+  // trace rendering, and copy-logs can be verified without a live agent run.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!new URLSearchParams(window.location.search).has("demo")) return;
+    setMessages(DEMO_CONVERSATION);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The current view context — recomputed every render so it's fresh at send time.
   const viewContext = buildViewContext(plan, view);
