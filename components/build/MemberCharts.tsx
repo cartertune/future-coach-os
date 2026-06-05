@@ -28,8 +28,8 @@ export function MemberCharts({ data }: { data: MemberChartsData }) {
       <div>
         <Label>ADHERENCE · {data.adherenceTrend.toUpperCase()}</Label>
         <div className="mt-1.5 flex items-end gap-1" style={{ height: 36 }}>
-          {data.adherence.map((a, i) => (
-            <div key={i} className="flex flex-1 flex-col items-center gap-1" title={`${a.weekOf}: ${a.pct}%`}>
+          {data.adherence.map((a) => (
+            <div key={a.weekOf} className="flex flex-1 flex-col items-center gap-1" title={`${a.weekOf}: ${a.pct}%`}>
               <div className="flex w-full items-end" style={{ height: 28 }}>
                 <div
                   className="w-full"

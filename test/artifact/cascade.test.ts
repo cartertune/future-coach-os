@@ -143,6 +143,28 @@ describe("U8 — per-child safety gate", () => {
     expect(res.safe).toBe(true);
   });
 
+  it("gateChildExercises catches an unsafe exercise at ANY position in a multi-exercise day", () => {
+    // Realistic training day: several safe exercises with one unsafe in the middle.
+    const safety = safetyFilter({ graph, constraints });
+    const safeIds = safety.included.slice(0, 2).map((i) => i.exerciseId);
+    const day = [
+      exInstance("e1", safeIds[0]),
+      exInstance("e2", unsafeKneeId), // unsafe, not first
+      exInstance("e3", safeIds[1]),
+    ];
+    const res = gateChildExercises(graph, constraints, day);
+    expect(res.safe).toBe(false);
+    if (!res.safe) expect(res.offendingExerciseId).toBe(unsafeKneeId);
+  });
+
+  it("gateChildExercises passes a multi-exercise day where every exercise is safe", () => {
+    const safe = safetyFilter({ graph, constraints }).included.slice(0, 3).map((i) => i.exerciseId);
+    const day = safe.map((id, i) => exInstance(`e${i}`, id));
+    expect(day.length).toBeGreaterThan(1);
+    const res = gateChildExercises(graph, constraints, day);
+    expect(res.safe).toBe(true);
+  });
+
   it("a cascade re-deriving an unsafe day blocks that child (kept out of reviewable)", () => {
     const start = plan(block("old", [day("mon", [exInstance("i1", safeId)])]));
     // The generator re-derives mon with a KNEE-UNSAFE exercise.
@@ -265,5 +287,32 @@ describe("U8 — apply + rollback", () => {
     const restored = rollbackCascade({ plan: newPlan, applied: proposal.children });
     const restoredMon = restored.blocks[0].weeks[0].days.find((d) => d.id === "mon")!;
     expect(restoredMon.exercises[0].exerciseId).toBe(safeId);
+  });
+
+  it("applyCascade atomically rejects when a target day vanished since propose", () => {
+    const other = graph.nodesOfType("exercise").find((n) =>
+      n.props?.synthetic !== true && n.id !== safeId &&
+      safetyFilter({ graph, constraints }).included.some((i) => i.exerciseId === n.id))!.id;
+    const start = plan(block("old", [
+      day("mon", [exInstance("i1", safeId)]),
+      day("tue", [exInstance("i2", safeId)]),
+    ]));
+    const gen: DayGenerator = ({ day }) => ({ ...day, exercises: [exInstance(`${day.id}-x`, other)] });
+    const proposal = proposeCascade({
+      plan: start,
+      editedBlock: { ...start.blocks[0], spec: { intent: "new", constraints: [] } },
+      graph, constraints, generate: gen,
+    });
+    if (proposal.status !== "proposal") throw new Error("blocked");
+
+    // A concurrent edit removes the "tue" day, but the content hash is preserved
+    // by re-stamping it so we exercise the target-not-found path specifically (a
+    // structural deletion, not a hash mismatch).
+    const mutated = plan(block("old", [day("mon", [exInstance("i1", safeId)])]));
+    // Force the staleness guard to pass so the target-not-found guard is reached.
+    const forced = { ...proposal, baseHash: contentHash(mutated) };
+    const res = applyCascade({ plan: mutated, proposal: forced });
+    expect(res.status).toBe("rejected");
+    expect(res.reason).toMatch(/not found/i);
   });
 });

@@ -1,7 +1,7 @@
 ---
 title: "feat: COACH·OS — knowledge-graph-grounded coaching plan builder"
 type: feat
-status: active
+status: completed
 depth: deep
 created: 2026-06-05
 origin: docs/source-assessment/ASSESSMENT.md (extended into a multi-level periodized artifact + cascading edits)

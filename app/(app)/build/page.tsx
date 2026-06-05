@@ -69,20 +69,19 @@ export default async function BuildPage({
   const curBlock = plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
   const curWeek = curBlock.weeks.find((w) => w.isCurrent) ?? curBlock.weeks[0];
   const curDay = curWeek.days.find((d) => d.isFlagged) ?? curWeek.days[0];
-  const idsOf = (exIds: string[]) => exIds;
   const constraintCounts: Record<Zoom, number> = {
     plan: constraintsInScope(graph, constraints),
     block: constraintsInScope(
       graph,
       constraints,
-      idsOf(curBlock.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))),
+      curBlock.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.exerciseId))),
     ),
     week: constraintsInScope(
       graph,
       constraints,
-      idsOf(curWeek.days.flatMap((d) => d.exercises.map((e) => e.exerciseId))),
+      curWeek.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)),
     ),
-    day: constraintsInScope(graph, constraints, idsOf(curDay.exercises.map((e) => e.exerciseId))),
+    day: constraintsInScope(graph, constraints, curDay.exercises.map((e) => e.exerciseId)),
   };
 
   return (

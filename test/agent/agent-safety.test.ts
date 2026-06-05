@@ -90,13 +90,17 @@ describe("U9 — propose_edit is harness-gated (the model is not the safety auth
     if (!res.ok) expect(res.reason).toMatch(/not in the catalog/i);
   });
 
-  it("blocks a swap to an equipment-infeasible (barbell) exercise", () => {
+  it("blocks a swap to an equipment-infeasible (barbell) exercise for the right reason", () => {
     const res = handleProposeEdit(ctx, {
       target: "mon",
       op: "swap",
       exerciseId: barbellId,
     });
     expect(res.ok).toBe(false);
+    // Assert the BLOCKING REASON, not just that it blocked — so removing the
+    // equipment check from the gate would fail here even if the injury check
+    // happened to also catch this exercise.
+    if (!res.ok) expect(res.reason).toMatch(/equipment|barbell|unavailable|safe set/i);
   });
 
   it("allows a swap to a safe exercise", () => {

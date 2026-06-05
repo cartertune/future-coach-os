@@ -64,10 +64,18 @@ function makeDay(
   }
 
   // A training day. The current week gets a real generated session.
+  //
+  // NOTE: we pass `focusTerms` (clean concept terms), NOT a free-text prompt.
+  // A prompt containing a safety-critical word like "knee" would correctly trip
+  // the generator's ABSTAIN guard (it never guesses an injury/anatomy term) and
+  // block the build. Posterior-chain muscle focus expresses the same intent
+  // without a safety-critical term — the safety FILTER (not the prompt) still
+  // enforces the knee constraint on the candidate set.
   let exercises: ExerciseInstance[] = [];
   if (isCurrentWeek) {
     const res = generateSession({
-      prompt: "lower-body strength, knee-safe, squat-return focus",
+      prompt: "lower-body strength session",
+      focusTerms: ["glutes", "hamstrings", "core"],
       timeWindowMinutes: 50,
       graph: args.graph,
       constraints: args.constraints,
