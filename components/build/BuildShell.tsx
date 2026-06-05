@@ -131,10 +131,10 @@ export function BuildShell({
           />
         </div>
 
-        {/* RIGHT — coach panel. min-h-0 + h-full so the grid cell is bounded by
-            the row height, letting the panel's inner chat area scroll instead of
-            overflowing (a grid child's implicit min-height is auto otherwise). */}
-        <div className="flex h-full min-h-0 flex-col">
+        {/* RIGHT — coach panel. The cell is `min-h-0 overflow-hidden` so the
+            panel's own grid (which has a 1fr scroll row) is bounded by the column
+            row height; the panel fills it with h-full. */}
+        <div className="min-h-0 overflow-hidden">
           <CoachPanel
             charts={charts}
             plan={activePlan}

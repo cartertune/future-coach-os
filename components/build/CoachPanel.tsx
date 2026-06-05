@@ -144,8 +144,17 @@ export function CoachPanel({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="flex h-[30px] flex-shrink-0 items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
+    // Bulletproof chat layout: a CSS grid with explicit rows where the message
+    // list row is `minmax(0, 1fr)`. This is what robust web chats use — a grid
+    // `1fr` track with a `0` minimum reliably bounds the scroll region by the
+    // panel height, instead of the fragile nested-flex `min-h-0` chain (which let
+    // the list grow to its content and push the composer off-screen).
+    // Rows: [header | charts | MESSAGES(scroll) | quick-prompts | composer].
+    <div
+      className="grid h-full bg-panel"
+      style={{ gridTemplateRows: "auto auto minmax(0, 1fr) auto auto" }}
+    >
+      <div className="flex h-[30px] items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
         <span className="text-[9px] uppercase text-mono" style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}>03 / COACH</span>
         <button
           onClick={copyLogs}
@@ -160,10 +169,10 @@ export function CoachPanel({
 
       <MemberCharts data={charts} />
 
-      {/* min-h-0 lets this flex child shrink below its content height so the
-          overflow-y-auto actually scrolls. pb-6 gives the last message clearance
-          above the composer so it's never cut off. */}
-      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5 pb-6">
+      {/* The message list occupies the grid's 1fr row and scrolls within it. The
+          row's `minmax(0, 1fr)` is what makes this bounded and reliably scrollable
+          at every viewport height. */}
+      <div ref={scrollRef} className="flex flex-col gap-2.5 overflow-y-auto p-2.5 pb-6">
         {messages.length === 0 && (
           <div className="flex flex-1 items-center justify-center px-4 text-center text-[10px] leading-[1.5] text-ink4">
             Ask the coach about Jordan — try a quick prompt below, or message directly.
