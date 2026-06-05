@@ -129,4 +129,99 @@ export const DEMO_CONVERSATION: UIMessage[] = [
       },
     ],
   },
+  {
+    id: "u4",
+    role: "user",
+    parts: [{ type: "text", text: "is the new Mon session safe for her knee? walk me through it" }],
+  },
+  {
+    id: "a4",
+    role: "assistant",
+    parts: [
+      {
+        type: "reasoning",
+        text: "The coach wants the safety rationale for the regenerated Monday session. I should NOT assert safety on my own — that's enforced by the graph. Let me query the movement graph for the specific exercises the generator picked so I can ground the explanation in the actual traversal results rather than my own judgement.",
+      },
+      {
+        type: "text",
+        text: "Good question — and to be clear, I don't decide safety myself; the knowledge graph does, by traversal. Let me verify the picks against the injury constraints so the explanation is grounded.",
+      },
+      {
+        type: "tool-query_movement_graph",
+        state: "output-available",
+        input: { query: "one-kettlebell hamstring walkout" },
+        output: { resolved: true, label: "One-Kettlebell Hamstring Walkout", exerciseSafety: { safe: true } },
+      } as unknown as UIMessage["parts"][number],
+      {
+        type: "tool-query_movement_graph",
+        state: "output-available",
+        input: { query: "glute bridge" },
+        output: { resolved: true, label: "Glute Bridge", exerciseSafety: { safe: true } },
+      } as unknown as UIMessage["parts"][number],
+      {
+        type: "text",
+        text: "Yes — every pick clears the left-knee patellofemoral constraint via the graph, not my opinion. The session is hip-dominant: hamstring walkouts and glute bridges load the posterior chain through the hip hinge with no deep knee flexion under load, and there are zero plyometrics. Each exercise was checked against the injury's contraindicated movement patterns and passed. It stays inside her dumbbell/kettlebell equipment too. Net: knee-safe, on-goal for lower-body strength, and short enough to fit the elevated-churn picture.",
+      },
+    ],
+  },
+  {
+    id: "u5",
+    role: "user",
+    parts: [{ type: "text", text: "great. can you also add a short warmup and tell me the total time?" }],
+  },
+  {
+    id: "a5",
+    role: "assistant",
+    parts: [
+      {
+        type: "reasoning",
+        text: "They want a warmup added and the total duration. A warmup is already part of how the generator structures a session (warmup / main / cooldown), so rather than bolt one on, I'll regenerate with an explicit warmup emphasis and report the time. I'll keep the same knee-safe constraints and the 35-minute target, which leaves room for a short mobility warmup plus the five main lifts.",
+      },
+      {
+        type: "text",
+        text: "On it. I'll regenerate Mon with an explicit mobility warmup up front, same knee-safe constraints, holding the ~35-minute window. Here's the proposed edit.",
+      },
+      {
+        type: "tool-propose_edit",
+        state: "output-available",
+        input: { target: "wk3-mon", op: "generate", timeWindowMinutes: 35 },
+        output: { ok: true, op: "generate", target: "wk3-mon" },
+      } as unknown as UIMessage["parts"][number],
+      {
+        type: "text",
+        text: "Done — proposed a 6-exercise session: 1 mobility warmup (~4 min) + 5 main lifts (hip-dominant, knee-safe) at 3×8 @ RPE 7 with 90s rest. Estimated total ≈ 33 minutes, comfortably inside the 35-minute target. Apply it and I'll write the provenance back into Monday.",
+      },
+    ],
+  },
+  {
+    id: "u6",
+    role: "user",
+    parts: [{ type: "text", text: "what should I say to her this morning?" }],
+  },
+  {
+    id: "a6",
+    role: "assistant",
+    parts: [
+      {
+        type: "reasoning",
+        text: "This is the morning-brief / outreach ask. Pull the coach brief so the message is grounded in the real morning tasks — the celebrate item and the churn-risk review — rather than generic encouragement.",
+      },
+      {
+        type: "tool-query_member_graph",
+        state: "output-available",
+        input: { field: "brief" },
+        output: {
+          generated_for: "2026-06-04",
+          morning_tasks: [
+            { type: "celebrate", text: "Congratulate Jordan on yesterday's lower-body session — first pain-free squat work since the knee flare-up." },
+            { type: "review_risk", text: "Check churn risk: adherence dropped 100% → 50% over two weeks." },
+          ],
+        },
+      } as unknown as UIMessage["parts"][number],
+      {
+        type: "text",
+        text: "Lead with the win: congratulate her on yesterday's session — it was her first pain-free squat work since the knee flare-up, which is a real milestone for the return-to-squatting goal. Then gently check in on consistency, since adherence has slipped from 100% to 50% over the last two weeks. Framing the shorter Monday session as 'I trimmed it so it's easy to fit in' ties the celebration and the churn-risk nudge together without it feeling like pressure.",
+      },
+    ],
+  },
 ];

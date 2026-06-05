@@ -185,7 +185,7 @@ export function CoachPanel({
           m.role === "user" ? (
             <div
               key={m.id}
-              className="max-w-[88%] self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3"
+              className="max-w-[88%] flex-shrink-0 self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3"
               style={{ borderWidth: "var(--border-w)", boxShadow: "var(--shadow)" }}
             >
               <span className="mb-[3px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>

@@ -15,7 +15,10 @@ export type TraceStep =
 
 export function ReActTrace({ steps, thinking }: { steps: TraceStep[]; thinking?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-[14px] border border-seam bg-panel" style={{ borderWidth: "var(--seam-w)", boxShadow: "var(--shadow)" }}>
+    // flex-shrink-0 so a long trace keeps its natural height (the chat container
+    // scrolls instead of squashing it); the corner rounding is kept via the
+    // border-radius on the card itself without clipping the text.
+    <div className="flex-shrink-0 rounded-[14px] border border-seam bg-panel" style={{ borderWidth: "var(--seam-w)", boxShadow: "var(--shadow)" }}>
       {steps.map((s, i) => (
         <div key={i} className="border-b border-seam2 px-[9px] py-[7px] last:border-b-0">
           <StepLabel>{s.kind === "action" ? "ACTION · TOOL CALL" : s.kind.toUpperCase()}</StepLabel>
