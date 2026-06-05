@@ -49,7 +49,20 @@ export default async function BuildPage({
   const memberRow = sqlite.prepare("SELECT data FROM members LIMIT 1").get() as
     | { data: string }
     | undefined;
-  const memberView = buildMemberView(graph, memberRow ? JSON.parse(memberRow.data) : {});
+  const member = memberRow ? JSON.parse(memberRow.data) : {};
+  const memberView = buildMemberView(graph, member);
+
+  // Charts data for the coach panel (PRD Copilot), from Jordan's real context.
+  const adherence = (member.adherence ?? {}) as { weekly_completion_pct?: { week_of: string; pct: number }[]; trend?: string };
+  const churn = ((member.coach_brief ?? {}) as { churn_risk?: { level: string; reasons: string[] } }).churn_risk;
+  const briefTasks = ((member.coach_brief ?? {}) as { morning_tasks?: { type: string; text: string }[] }).morning_tasks ?? [];
+  const charts = {
+    adherence: (adherence.weekly_completion_pct ?? []).map((a) => ({ weekOf: a.week_of, pct: a.pct })),
+    adherenceTrend: adherence.trend ?? "",
+    sleep: ((member.biomarkers ?? {}) as { sleep_hours_last_7_days?: number[] }).sleep_hours_last_7_days ?? [],
+    churn: churn ?? { level: "—", reasons: [] },
+    brief: briefTasks.map((t) => ({ type: t.type, text: t.text })),
+  };
 
   // Per-zoom constraint counts (computed, not hardcoded — C3). PLAN = all active;
   // the deeper levels scope to the current block/week/day's exercise ids.
@@ -74,7 +87,7 @@ export default async function BuildPage({
 
   return (
     <Suspense fallback={null}>
-      <BuildShell plan={plan} memberView={memberView} constraintCounts={constraintCounts} initialZoom={initialZoom} />
+      <BuildShell plan={plan} memberView={memberView} charts={charts} constraintCounts={constraintCounts} initialZoom={initialZoom} />
     </Suspense>
   );
 }

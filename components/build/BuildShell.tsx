@@ -13,6 +13,8 @@ import { ConstraintsButton } from "./ConstraintsButton";
 import { MemberSpine } from "./MemberSpine";
 import { DetailDrawer, type DrawerState } from "./DetailDrawer";
 import { HighlightProvider } from "./highlight-context";
+import { CoachPanel } from "./CoachPanel";
+import type { MemberChartsData } from "./MemberCharts";
 
 /**
  * The 3-column Build shell (U10). Receives the server-loaded plain-JSON plain +
@@ -27,11 +29,13 @@ import { HighlightProvider } from "./highlight-context";
 export function BuildShell({
   plan,
   memberView,
+  charts,
   constraintCounts,
   initialZoom,
 }: {
   plan: Plan;
   memberView: MemberView;
+  charts: MemberChartsData;
   constraintCounts: Record<Zoom, number>;
   initialZoom: Zoom;
 }) {
@@ -124,18 +128,8 @@ export function BuildShell({
           />
         </div>
 
-        {/* RIGHT — coach panel (U12 fills it) */}
-        <div className="flex flex-col bg-panel">
-          <div className="flex h-[30px] items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
-            <span className="text-[9px] uppercase text-mono" style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}>
-              03 / COACH
-            </span>
-            <span className="ml-auto text-[8px] uppercase text-mono2" style={{ letterSpacing: "0.14em", fontFamily: "var(--font-mono)" }}>REACT · GRAPH-GROUNDED</span>
-          </div>
-          <div className="flex flex-1 items-center justify-center p-4 text-center text-[10px] text-ink3">
-            ReAct coach panel — wired in U12.
-          </div>
-        </div>
+        {/* RIGHT — coach panel */}
+        <CoachPanel charts={charts} />
       </div>
     </HighlightProvider>
   );
