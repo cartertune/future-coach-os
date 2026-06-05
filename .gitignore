@@ -1,0 +1,42 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# claude code local session state
+/.claude/
+
+# production
+/build
+
+# local DB (seeded artifact — rebuilt by `npm run db:setup`)
+/coachos.db
+/coachos.db-journal
+/coachos.db-wal
+/coachos.db-shm
+*.db
+
+# drizzle generated migrations are committed; the local sqlite file is not
+
+# env
+.env
+.env.local
+.env*.local
+
+# claude agent worktrees (parallel subagent isolation)
+/.claude/worktrees/
+
+# vitest / coverage
+/coverage
+
+# os / editor
+.DS_Store
+*.pem
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea

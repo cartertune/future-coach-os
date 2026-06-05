@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* ============================================================
+   PELOTON CARBON — the single design language.
+   The :root block below is pasted VERBATIM from mockup-v2.html (lines 13-62).
+   Do not edit the values here — they are the locked design tokens. New utility
+   aliases go in the @theme block, referencing these via var() (never retyped hex).
+   ============================================================ */
+:root {
+  /* ---- surfaces ---- */
+  --bg: #0c0b0c;
+  --panel: #171517;
+  --panel2: #201d20;
+  --seam: #332e32;
+  --seam2: #262225;
+  /* ---- text ramp (T1 primary -> T4 faint) ---- */
+  --ink: #f7f4f5;
+  --ink2: #c2bcbf;
+  --ink3: #8b858a;
+  --ink4: #5c565a;
+  --mono: #d4ced1;
+  --mono2: #9a9498;
+  /* ---- accent (ember) ---- */
+  --accent: #e83a35;
+  --accent-ink: #fff2f1;
+  --accent-rgb: 232, 58, 53; /* for rgba(var(--accent-rgb), X) washes */
+  /* ---- misc surfaces ---- */
+  --pill-br: #43363a;
+  --scroll-thumb: #2a2528;
+  --center-bg: #221f22; /* center artifact column — lifted above side panels */
+  --center-head-bg: #2a262a;
+  /* ---- status pill family (text + border) ---- */
+  --st-flag: #ff7a5c;
+  --st-flag-br: #5a2f28;
+  --st-decline: #f0b15a;
+  --st-decline-br: #523c22;
+  --st-constraint: #b6a9f0;
+  --st-constraint-br: #3a3258;
+  --st-safe: #5fcf94;
+  --st-safe-br: #234735;
+  --st-elevated: #ff7a5c;
+  --st-elevated-br: #5a2f28;
+
+  /* ---- typography (bold sans throughout, no monospace UI) ---- */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-sans);
+  --font-display: var(--font-sans);
+  --label-font: var(--font-sans);
+  --label-transform: uppercase;
+  --label-spacing: 0.06em;
+  --weight-label: 700;
+  --weight-title: 800;
+  /* ---- shape / borders ---- */
+  --radius: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --border-w: 1px;
+  --seam-w: 1px;
+  /* ---- depth / density ---- */
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --ui-scale: 1.02;
+}
+
+/* ============================================================
+   Tailwind v4 theme — ALIAS the Carbon tokens into utility namespaces.
+   These reference the :root vars via var() so values stay single-sourced.
+   Yields utilities like bg-bg, text-accent, rounded-md, etc.
+   ============================================================ */
+@theme {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel2);
+  --color-seam: var(--seam);
+  --color-seam2: var(--seam2);
+  --color-center-bg: var(--center-bg);
+  --color-center-head: var(--center-head-bg);
+
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-ink4: var(--ink4);
+  --color-mono: var(--mono);
+  --color-mono2: var(--mono2);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-st-flag: var(--st-flag);
+  --color-st-decline: var(--st-decline);
+  --color-st-constraint: var(--st-constraint);
+  --color-st-safe: var(--st-safe);
+  --color-st-elevated: var(--st-elevated);
+
+  --radius-DEFAULT: var(--radius);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: calc(13px * var(--ui-scale));
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
