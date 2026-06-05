@@ -1,0 +1,261 @@
+"use client";
+
+import type { Block, Day, Plan, Week } from "@/src/lib/artifact/model";
+import type { Zoom } from "@/store/artifact-store";
+
+/**
+ * The center artifact panel (U10). Renders the four zoom levels with fidelity
+ * increasing as you drill in (plan ledger → week strip → day grid → exercise
+ * table). DRILL (corner ⤢) zooms one level deeper; SELECT (cell body) opens the
+ * drawer. The two gestures are distinct (drill calls stopPropagation).
+ */
+
+interface Props {
+  plan: Plan;
+  zoom: Zoom;
+  scope: { blockId: string | null; weekId: string | null; dayId: string | null };
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onDrill: (zoom: Zoom, scope: { blockId?: string; weekId?: string; dayId?: string }) => void;
+}
+
+function DrillCorner({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
+  return (
+    <span
+      className="absolute right-0 top-0 z-[2] flex h-[18px] w-[18px] cursor-pointer items-center justify-center border-b border-l border-seam2 bg-panel text-[10px] text-ink4 hover:bg-panel2 hover:text-accent"
+      title="Zoom in"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(e);
+      }}
+    >
+      ⤢
+    </span>
+  );
+}
+
+function currentBlock(plan: Plan, scope: Props["scope"]): Block {
+  return plan.blocks.find((b) => b.id === scope.blockId) ?? plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
+}
+function currentWeek(block: Block, scope: Props["scope"]): Week {
+  return block.weeks.find((w) => w.id === scope.weekId) ?? block.weeks.find((w) => w.isCurrent) ?? block.weeks[0];
+}
+function currentDay(week: Week, scope: Props["scope"]): Day {
+  return week.days.find((d) => d.id === scope.dayId) ?? week.days.find((d) => d.isFlagged) ?? week.days[0];
+}
+
+export function ArtifactCenter(props: Props) {
+  const { plan, zoom } = props;
+  return (
+    <div className="px-[14px] pb-10 pt-4">
+      {zoom === "plan" && <PlanView {...props} />}
+      {zoom === "block" && <BlockView {...props} block={currentBlock(plan, props.scope)} />}
+      {zoom === "week" && (
+        <WeekView {...props} week={currentWeek(currentBlock(plan, props.scope), props.scope)} />
+      )}
+      {zoom === "day" && (
+        <DayView
+          {...props}
+          day={currentDay(currentWeek(currentBlock(plan, props.scope), props.scope), props.scope)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PlanView({ plan, selectedId, onSelect, onDrill }: Props) {
+  return (
+    <>
+      <p className="mb-4 max-w-[62ch] text-[11px] leading-[1.4] text-ink2">{plan.spec.goalSummary}</p>
+      <div className="flex flex-col border border-seam" style={{ borderWidth: "var(--seam-w)" }}>
+        {plan.blocks.map((b) => (
+          <div
+            key={b.id}
+            onClick={() => onSelect(b.id)}
+            className={`relative grid cursor-pointer grid-cols-[130px_1fr] border-b border-seam bg-panel hover:bg-panel2 ${
+              selectedId === b.id ? "outline outline-1 -outline-offset-1 outline-accent" : ""
+            }`}
+            style={{ borderBottomWidth: "var(--seam-w)" }}
+          >
+            <div className="flex flex-col gap-[5px] border-r border-seam2 p-[10px] px-[10px] py-3">
+              <span className={`text-[13px] font-medium ${b.isCurrent ? "text-accent-ink" : "text-ink"}`}>
+                {b.name}
+              </span>
+              <span className="text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}>
+                {b.durationWeeks} WK · {b.weekRange}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2 py-3 pl-[14px] pr-8">
+              <span className="text-[11px] leading-[1.4] text-ink2">{b.spec.intent}</span>
+              <div className="flex items-center gap-2">
+                <div className="relative h-[5px] flex-1 border border-seam bg-seam2">
+                  <i
+                    className={`absolute left-0 top-0 h-full ${b.isCurrent ? "bg-accent" : "bg-ink4"}`}
+                    style={{ width: `${b.progressPct}%` }}
+                  />
+                </div>
+                <StatusPill status={b.status} />
+              </div>
+            </div>
+            <DrillCorner onClick={() => onDrill("block", { blockId: b.id })} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function BlockView({ block, selectedId, onSelect, onDrill }: Props & { block: Block }) {
+  return (
+    <>
+      <p className="mb-4 max-w-[60ch] text-[11px] leading-[1.4] text-ink2">{block.spec.intent}</p>
+      <div className="mb-3.5 border border-seam bg-panel2 p-3.5" style={{ borderWidth: "var(--seam-w)" }}>
+        <div className="mb-1.5 text-[13px] font-medium text-ink">{block.name} · {block.durationWeeks} WK</div>
+        <div className="flex flex-wrap gap-[7px]">
+          {block.spec.constraints.map((c) => (
+            <Pill key={c} severity="flag">{c}</Pill>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-4 gap-px border border-seam bg-seam2" style={{ borderWidth: "var(--seam-w)" }}>
+        {block.weeks.map((w) => (
+          <div
+            key={w.id}
+            onClick={() => onSelect(w.id)}
+            className={`relative flex min-h-[118px] cursor-pointer flex-col gap-2 bg-panel p-[10px] hover:bg-panel2 ${
+              w.isCurrent ? "outline outline-1 -outline-offset-1 outline-accent" : ""
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[9px] uppercase ${w.isCurrent ? "text-accent-ink" : "text-mono2"}`} style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+                {w.label}
+              </span>
+              <StatusPill status={w.status} />
+            </div>
+            <div className="text-[11px] leading-[1.4] text-ink2">{w.summary}</div>
+            <DrillCorner onClick={() => onDrill("week", { weekId: w.id })} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week }) {
+  return (
+    <>
+      <p className="mb-4 max-w-[62ch] text-[11px] leading-[1.4] text-ink2">{week.summary} Select a day for its provenance.</p>
+      <div className="grid grid-cols-7 gap-px border border-seam bg-seam2" style={{ borderWidth: "var(--seam-w)" }}>
+        {week.days.map((d) => (
+          <div
+            key={d.id}
+            onClick={() => d.type !== "rest" && onSelect(d.id)}
+            className={`relative flex min-h-[170px] flex-col gap-[7px] bg-panel p-2 ${
+              d.type === "rest" ? "cursor-default" : "cursor-pointer hover:bg-panel2"
+            } ${d.isFlagged ? "" : ""} ${
+              selectedId === d.id ? "outline outline-1 -outline-offset-1 outline-accent" : ""
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[9px] uppercase ${d.isFlagged ? "text-accent-ink" : "text-mono2"}`} style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+                {d.weekday}
+              </span>
+            </div>
+            <div className="text-[13px] font-medium leading-[1.25] text-ink">{d.primary.split("·")[1]?.trim() ?? d.type}</div>
+            {d.exercises[0] && <div className="text-[11px] text-ink2">{d.exercises[0].displayName}</div>}
+            {d.chip && <span className="mt-auto self-start"><Pill severity={d.chip.severity}>{d.chip.label}</Pill></span>}
+            {d.type !== "rest" && <DrillCorner onClick={() => onDrill("day", { dayId: d.id })} />}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
+  return (
+    <>
+      <div className="mb-3 flex items-start justify-between">
+        <div>
+          <div className="text-[18px] font-extrabold leading-[1.15] text-ink">{day.primary}</div>
+          <div className="mt-[5px] text-[9px] uppercase text-mono2" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+            SESSION · {day.isFlagged ? "FLAGGED" : "PLANNED"} · SELECT A ROW FOR PROVENANCE
+          </div>
+        </div>
+        {day.isFlagged && <Pill severity="flag">SESSION · FLAGGED</Pill>}
+      </div>
+      {day.note && (
+        <div className="mb-3.5 flex items-center gap-2.5 border border-seam bg-panel2 p-[10px] py-2" style={{ borderLeft: "2px solid var(--accent)" }}>
+          <Pill severity="flag">CONSTRAINT</Pill>
+          <span className="text-[11px] leading-[1.4] text-ink2">{day.note}</span>
+        </div>
+      )}
+      <table className="w-full table-fixed border-collapse border border-seam" style={{ borderWidth: "var(--seam-w)" }}>
+        <thead>
+          <tr>
+            {["#", "Exercise", "Sets×Reps", "Load · RPE", "Note"].map((h) => (
+              <th key={h} className="border-b border-seam bg-panel2 px-2 py-[7px] text-left text-[9px] font-normal uppercase text-mono2" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {day.exercises.map((ex) => (
+            <tr
+              key={ex.id}
+              onClick={() => onSelect(ex.id)}
+              className={`cursor-pointer ${selectedId === ex.id ? "bg-[rgba(var(--accent-rgb),0.08)]" : "hover:bg-panel2"}`}
+            >
+              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink3" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                {String(ex.order).padStart(2, "0")}
+              </td>
+              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink">{ex.displayName}</td>
+              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{ex.reps}</td>
+              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink2" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{ex.loadOrRpe}</td>
+              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink3">{ex.note ?? ""}</td>
+            </tr>
+          ))}
+          {day.exercises.length === 0 && (
+            <tr><td colSpan={5} className="px-2 py-6 text-center text-[11px] text-ink3">No session generated for this day yet.</td></tr>
+          )}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+// ── Small shared pills ───────────────────────────────────────────────────────
+
+function StatusPill({ status }: { status: string }) {
+  const map: Record<string, Parameters<typeof Pill>[0]["severity"]> = {
+    complete: "safe", done: "safe", current: "flag", conditional: "flag",
+    planned: "safe", deload: "safe",
+  };
+  return <Pill severity={map[status] ?? "safe"}>{status}</Pill>;
+}
+
+function Pill({
+  children,
+  severity,
+}: {
+  children: React.ReactNode;
+  severity: "flag" | "decline" | "constraint" | "safe" | "elevated";
+}) {
+  const color = {
+    flag: "var(--st-flag)", decline: "var(--st-decline)", constraint: "var(--st-constraint)",
+    safe: "var(--st-safe)", elevated: "var(--st-elevated)",
+  }[severity];
+  const border = {
+    flag: "var(--st-flag-br)", decline: "var(--st-decline-br)", constraint: "var(--st-constraint-br)",
+    safe: "var(--st-safe-br)", elevated: "var(--st-elevated-br)",
+  }[severity];
+  return (
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-[5px] pb-[2px] pt-[3px] text-[9px] font-bold uppercase leading-none"
+      style={{ color, borderColor: border, letterSpacing: "0.06em", fontFamily: "var(--font-mono)" }}
+    >
+      {children}
+    </span>
+  );
+}

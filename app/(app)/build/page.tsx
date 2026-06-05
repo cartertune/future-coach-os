@@ -1,32 +1,72 @@
-// U1 placeholder. U10 replaces this with the async RSC that reads the artifact +
-// member graph via Drizzle and renders the full 3-column BuildShell.
-export default function BuildPage() {
+import { Suspense } from "react";
+import { getSqlite } from "@/src/lib/db/client";
+import { KnowledgeGraph } from "@/src/lib/graph/knowledge-graph";
+import { buildMemberConstraints } from "@/src/lib/safety/constraints";
+import { createResolver } from "@/src/lib/graph/resolver";
+import { getEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
+import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
+import { constraintsInScope } from "@/src/lib/safety/safety-filter";
+import { BuildShell } from "@/components/build/BuildShell";
+import type { Zoom } from "@/store/artifact-store";
+
+// better-sqlite3 is native — pin the Node runtime.
+export const runtime = "nodejs";
+
+/**
+ * The Build page (U10). An async Server Component that reads the seeded graph +
+ * builds Jordan's periodized plan, computes the per-zoom CONSTRAINTS counts from
+ * the safety layer (C3), and hands PLAIN JSON to the client shell (Risk R9 — no
+ * Map/Set/Date/class crosses the boundary; Plan is plain JSON, graph is consumed
+ * server-side only).
+ */
+export default async function BuildPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ zoom?: string }>;
+}) {
+  const params = await searchParams;
+  const initialZoom = (["plan", "block", "week", "day"].includes(params.zoom ?? "")
+    ? params.zoom
+    : "day") as Zoom;
+
+  const sqlite = getSqlite();
+  const graph = KnowledgeGraph.fromDb(sqlite);
+  const constraints = buildMemberConstraints(graph);
+  const rows = sqlite
+    .prepare("SELECT node_id, vector FROM embeddings")
+    .all() as { node_id: string; vector: Buffer }[];
+  const resolver = createResolver({
+    graph,
+    embeddings: rows.map((r) => ({ nodeId: r.node_id, vector: blobToVector(r.vector) })),
+    embedder: getEmbedder(),
+  });
+
+  const plan = buildJordanPlan({ graph, constraints, resolver });
+
+  // Per-zoom constraint counts (computed, not hardcoded — C3). PLAN = all active;
+  // the deeper levels scope to the current block/week/day's exercise ids.
+  const curBlock = plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
+  const curWeek = curBlock.weeks.find((w) => w.isCurrent) ?? curBlock.weeks[0];
+  const curDay = curWeek.days.find((d) => d.isFlagged) ?? curWeek.days[0];
+  const idsOf = (exIds: string[]) => exIds;
+  const constraintCounts: Record<Zoom, number> = {
+    plan: constraintsInScope(graph, constraints),
+    block: constraintsInScope(
+      graph,
+      constraints,
+      idsOf(curBlock.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))),
+    ),
+    week: constraintsInScope(
+      graph,
+      constraints,
+      idsOf(curWeek.days.flatMap((d) => d.exercises.map((e) => e.exerciseId))),
+    ),
+    day: constraintsInScope(graph, constraints, idsOf(curDay.exercises.map((e) => e.exerciseId))),
+  };
+
   return (
-    <div className="flex flex-1 items-center justify-center bg-center-bg">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          className="text-[9px] uppercase text-mono2"
-          style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}
-        >
-          02 / ARTIFACT
-        </span>
-        <h1 className="text-[18px] font-extrabold text-ink">COACH·OS — Build</h1>
-        <p className="max-w-[42ch] text-[11px] text-ink2">
-          The 3-column plan builder lands here in U10. Scaffold, Carbon design
-          tokens, and the SQLite graph layer are in place.
-        </p>
-        <span
-          className="rounded border border-seam px-3 py-1 text-[9px] uppercase text-accent-ink"
-          style={{
-            letterSpacing: "0.12em",
-            fontFamily: "var(--font-mono)",
-            background: "rgba(var(--accent-rgb), 0.16)",
-            borderColor: "var(--accent)",
-          }}
-        >
-          SCAFFOLD READY
-        </span>
-      </div>
-    </div>
+    <Suspense fallback={null}>
+      <BuildShell plan={plan} constraintCounts={constraintCounts} initialZoom={initialZoom} />
+    </Suspense>
   );
 }
