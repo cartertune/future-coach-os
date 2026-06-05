@@ -23,7 +23,7 @@ export function MemberCharts({ data }: { data: MemberChartsData }) {
   const maxPct = 100;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-seam2 p-2.5">
+    <div className="flex flex-shrink-0 flex-col gap-3 border-b border-seam2 p-2.5">
       {/* Adherence trend */}
       <div>
         <Label>ADHERENCE · {data.adherenceTrend.toUpperCase()}</Label>

@@ -128,8 +128,12 @@ export function BuildShell({
           />
         </div>
 
-        {/* RIGHT — coach panel */}
-        <CoachPanel charts={charts} />
+        {/* RIGHT — coach panel. min-h-0 + h-full so the grid cell is bounded by
+            the row height, letting the panel's inner chat area scroll instead of
+            overflowing (a grid child's implicit min-height is auto otherwise). */}
+        <div className="flex h-full min-h-0 flex-col">
+          <CoachPanel charts={charts} />
+        </div>
       </div>
     </HighlightProvider>
   );

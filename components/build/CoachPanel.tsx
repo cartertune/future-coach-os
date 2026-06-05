@@ -75,7 +75,9 @@ export function CoachPanel({ charts }: { charts: MemberChartsData }) {
 
       <MemberCharts data={charts} />
 
-      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-2.5">
+      {/* min-h-0 lets this flex child shrink below its content height so the
+          overflow-y-auto actually scrolls instead of pushing the composer off. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5">
         {messages.map((m, i) => (
           <div key={i} className="max-w-[88%] self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3" style={{ borderWidth: "var(--border-w)", boxShadow: "var(--shadow)" }}>
             <span className="mb-[3px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>{m.who}</span>
@@ -94,7 +96,7 @@ export function CoachPanel({ charts }: { charts: MemberChartsData }) {
 
       <QuickPrompts onSend={send} />
 
-      <div className="flex items-center gap-2 border-t border-seam bg-panel2 px-2.5 py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
+      <div className="flex flex-shrink-0 items-center gap-2 border-t border-seam bg-panel2 px-2.5 py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
         <input
           className="flex-1 rounded border border-seam bg-panel px-2 py-1.5 text-[11px] text-ink2 placeholder:text-ink4"
           style={{ borderWidth: "var(--seam-w)" }}

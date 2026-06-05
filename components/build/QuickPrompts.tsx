@@ -14,7 +14,7 @@ const PROMPTS = [
 
 export function QuickPrompts({ onSend }: { onSend: (text: string) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 px-2.5 pb-2">
+    <div className="grid flex-shrink-0 grid-cols-2 gap-1.5 px-2.5 pb-2">
       {PROMPTS.map((p) => (
         <button
           key={p}
