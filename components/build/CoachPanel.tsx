@@ -1,70 +1,88 @@
 "use client";
 
 import { useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
-import { ProposalCard, type Proposal } from "./ProposalCard";
 
 /**
- * The right coach panel (U12). Composes the streaming ReAct trace, the proposal
- * card (APPLY/REJECT), the PRD Copilot's quick-prompts + charts, and the composer.
+ * The right coach panel (U12). A LIVE ReAct chat: the composer + quick-prompts
+ * drive the streaming agent at /api/chat (U9), and the THOUGHT/ACTION/OBSERVATION
+ * trace is rendered from the streamed message parts. The chat starts empty so the
+ * coach can drive it.
  *
- * A seeded demo trace + proposal (the knee-safe swap, re-seeded to Jordan) makes
- * the panel meaningful without a live API key. A live run streams data parts via
- * the /api/chat route (U9); APPLY routes through a Server Action that persists,
- * re-fetches, and reconciles (Risk R18) — here the demo applies optimistically.
+ * `propose_edit` carries `needsApproval: true`, so an edit proposal surfaces as a
+ * tool approval the coach accepts (APPLY) or declines (REJECT) — the harness has
+ * already gated it for safety, so approval is over an already-safe proposal.
  */
 
-// Seeded demo trace (Jordan's left-knee swap — the C1 re-seed of the mockup flow).
-const DEMO_TRACE: TraceStep[] = [
-  {
-    kind: "thought",
-    text: "Knee pain post-session. Check the injury graph for an active flag and review adherence before touching the plan.",
-  },
-  { kind: "action", fn: "query_movement_graph", args: "injury=patellofemoral" },
-  {
-    kind: "observation",
-    text: "Flag active. Deep knee flexion under load is contraindicated. Returned the injury node + derived constraint edge:",
-    evidence: [
-      { nodeId: "injury-knee-left-pfp", label: "injury-knee-left-pfp", edge: "· L-KNEE · FLAGGED" },
-      { nodeId: "49076000", label: "knee-structure", edge: "· contra: deep-flex" },
-    ],
-  },
-  {
-    kind: "thought",
-    text: "Mon Lower has a deep-knee-flexion split squat. Propose swapping it for a hip-dominant hamstring walkout that loads the posterior chain without knee compression.",
-  },
-  { kind: "action", fn: "propose_edit", args: "day=mon, swap=#03" },
-];
+/** Map a UIMessage's parts into the ReAct trace steps the UI renders. */
+function partsToSteps(message: UIMessage): TraceStep[] {
+  const steps: TraceStep[] = [];
+  for (const part of message.parts) {
+    if (part.type === "reasoning" && part.text) {
+      steps.push({ kind: "thought", text: part.text });
+    } else if (part.type === "text" && part.text) {
+      // The model's final prose answer reads as a closing observation.
+      steps.push({ kind: "observation", text: part.text });
+    } else if (part.type.startsWith("tool-")) {
+      const p = part as unknown as {
+        type: string;
+        state?: string;
+        input?: unknown;
+        output?: unknown;
+      };
+      const fn = p.type.replace(/^tool-/, "");
+      const args = p.input ? compactArgs(p.input) : "";
+      steps.push({ kind: "action", fn, args });
+      if (p.state === "output-available" && p.output !== undefined) {
+        steps.push({ kind: "observation", text: summarizeOutput(p.output) });
+      }
+    }
+  }
+  return steps;
+}
 
-const DEMO_PROPOSAL: Proposal = {
-  title: "PROPOSED CHANGE",
-  body: "Swap a deep-knee-flexion split squat → a hip-hinge hamstring walkout in Mon Lower. Keeps the posterior-chain goal while staying inside the left-knee PFP constraint. Verified safe via query_movement_graph.",
-  children: [
-    {
-      targetId: "wk3-day-mon",
-      label: "#03",
-      before: "03 · Dumbbell Goblet Split Squat · 3×10 · deep flexion",
-      after: "03 · One-Kettlebell Hamstring Walkout · 3×8 · knee-safe",
-      status: "clean",
-    },
-  ],
-  state: "pending",
-};
+function compactArgs(input: unknown): string {
+  if (input && typeof input === "object") {
+    return Object.entries(input as Record<string, unknown>)
+      .map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`)
+      .join(", ");
+  }
+  return String(input);
+}
+
+function summarizeOutput(output: unknown): string {
+  if (output && typeof output === "object") {
+    const o = output as Record<string, unknown>;
+    if ("exerciseSafety" in o) {
+      const s = o.exerciseSafety as { safe?: boolean; reason?: string } | undefined;
+      return s?.safe ? `Safe: ${o.label ?? ""}` : `Unsafe: ${s?.reason ?? ""}`;
+    }
+    if ("resolved" in o) {
+      return o.resolved ? `Resolved → ${o.label ?? o.nodeId}` : "Unresolved — surfacing candidates for clarification.";
+    }
+    const json = JSON.stringify(output);
+    return json.length > 220 ? json.slice(0, 217) + "…" : json;
+  }
+  return String(output);
+}
 
 export function CoachPanel({ charts }: { charts: MemberChartsData }) {
-  const [proposal, setProposal] = useState<Proposal>(DEMO_PROPOSAL);
-  const [messages, setMessages] = useState<{ who: string; text: string }[]>([
-    { who: "J. RIVERA · HUMAN", text: "My knee's been aching after training this week." },
-  ]);
+  const { messages, sendMessage, status } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
+  });
+  const [input, setInput] = useState("");
 
-  // Quick-prompt / composer: in a live build this calls sendMessage({text}) on the
-  // useChat hook wired to /api/chat. Here it appends the message locally so the UI
-  // is exercisable without a key.
-  const send = (text: string) => {
-    setMessages((m) => [...m, { who: "J. RIVERA · HUMAN", text }]);
+  const submit = (text: string) => {
+    const t = text.trim();
+    if (!t || status === "streaming" || status === "submitted") return;
+    sendMessage({ text: t });
   };
+
+  const thinking = status === "submitted" || status === "streaming";
 
   return (
     <div className="flex h-full flex-col bg-panel">
@@ -78,37 +96,63 @@ export function CoachPanel({ charts }: { charts: MemberChartsData }) {
       {/* min-h-0 lets this flex child shrink below its content height so the
           overflow-y-auto actually scrolls instead of pushing the composer off. */}
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5">
-        {messages.map((m, i) => (
-          <div key={i} className="max-w-[88%] self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3" style={{ borderWidth: "var(--border-w)", boxShadow: "var(--shadow)" }}>
-            <span className="mb-[3px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>{m.who}</span>
-            {m.text}
+        {messages.length === 0 && (
+          <div className="flex flex-1 items-center justify-center px-4 text-center text-[10px] leading-[1.5] text-ink4">
+            Ask the coach about Jordan — try a quick prompt below, or message directly.
+            <br />
+            Every answer is grounded in the knowledge graph.
           </div>
-        ))}
+        )}
 
-        <ReActTrace steps={DEMO_TRACE} />
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div
+              key={m.id}
+              className="max-w-[88%] self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3"
+              style={{ borderWidth: "var(--border-w)", boxShadow: "var(--shadow)" }}
+            >
+              <span className="mb-[3px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>
+                COACH · HUMAN
+              </span>
+              {m.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
+            </div>
+          ) : (
+            <ReActTrace key={m.id} steps={partsToSteps(m)} />
+          ),
+        )}
 
-        <ProposalCard
-          proposal={proposal}
-          onApply={() => setProposal((p) => ({ ...p, state: "applied" }))}
-          onReject={() => setProposal((p) => ({ ...p, state: "rejected" }))}
-        />
+        {thinking && messages[messages.length - 1]?.role === "user" && (
+          <ReActTrace steps={[]} thinking />
+        )}
       </div>
 
-      <QuickPrompts onSend={send} />
+      <QuickPrompts onSend={submit} />
 
       <div className="flex flex-shrink-0 items-center gap-2 border-t border-seam bg-panel2 px-2.5 py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
         <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
           className="flex-1 rounded border border-seam bg-panel px-2 py-1.5 text-[11px] text-ink2 placeholder:text-ink4"
           style={{ borderWidth: "var(--seam-w)" }}
           placeholder="Message coach…"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && e.currentTarget.value.trim()) {
-              send(e.currentTarget.value.trim());
-              e.currentTarget.value = "";
+            if (e.key === "Enter") {
+              submit(input);
+              setInput("");
             }
           }}
         />
-        <span className="rounded border border-seam px-2.5 py-1.5 text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em", borderWidth: "var(--seam-w)" }}>SEND</span>
+        <button
+          className="cursor-pointer rounded border border-seam px-2.5 py-1.5 text-[9px] uppercase text-ink3 hover:border-accent hover:text-accent-ink disabled:opacity-50"
+          style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em", borderWidth: "var(--seam-w)" }}
+          disabled={thinking}
+          onClick={() => {
+            submit(input);
+            setInput("");
+          }}
+        >
+          SEND
+        </button>
       </div>
     </div>
   );
