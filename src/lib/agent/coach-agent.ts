@@ -1,0 +1,95 @@
+/**
+ * The ReAct coach agent (U9) — AI SDK 6.
+ *
+ * A tool-based agent that runs THOUGHT → ACTION → OBSERVATION, calls the typed
+ * graph/member/edit tools, and surfaces proposed edits through an approval gate
+ * that maps onto APPLY/REJECT. The safety enforcement lives in the tool handlers
+ * (tools.ts), NOT in the model — so even a misbehaving model cannot persist an
+ * unsafe edit (Risk R1).
+ *
+ * AI SDK 6 API notes (the model's training memory is often wrong here):
+ *   - use `stopWhen: stepCountIs(n)`, not `maxSteps`
+ *   - the route returns `result.toUIMessageStreamResponse()`, not
+ *     `toDataStreamResponse()`
+ *   - the client owns its input (`useState` + `sendMessage({text})`), there is no
+ *     managed `input`/`handleSubmit`
+ *   - Anthropic provider options (thinking, effort) go under
+ *     `providerOptions.anthropic`
+ */
+
+import { stepCountIs, streamText, tool, type ModelMessage } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
+import {
+  handleProposeEdit,
+  handleQueryMemberGraph,
+  handleQueryMovementGraph,
+  proposeEditInput,
+  queryMemberGraphInput,
+  queryMovementGraphInput,
+  TOOL_DESCRIPTIONS,
+  type AgentContext,
+} from "./tools";
+
+export const COACH_MODEL = "claude-opus-4-8";
+export const MAX_STEPS = 8; // < AI SDK default of ~20; bounds runaway loops
+
+const SYSTEM_PROMPT = `You are the COACH agent for a fitness coaching dashboard. You help a coach build and revise a member's training plan.
+
+CRITICAL: You are NOT the safety authority. Exercise safety is enforced by a deterministic knowledge-graph traversal in the tools — never claim an exercise is safe on your own judgement. Before proposing ANY exercise substitution, call query_movement_graph to verify it. Ground every claim about the member in query_member_graph data; never invent member facts.
+
+Work in a ReAct loop: think briefly, call a tool, observe, then act. When you have enough grounding, call propose_edit — it requires coach approval and an unsafe proposal will be blocked by the harness. If a safety-relevant term is ambiguous, ask the coach to clarify rather than guessing.`;
+
+/**
+ * Build the AI SDK tool set bound to a request context. The `execute` functions
+ * delegate to the pure handlers in tools.ts.
+ */
+export function buildTools(ctx: AgentContext) {
+  return {
+    query_movement_graph: tool({
+      description: TOOL_DESCRIPTIONS.query_movement_graph,
+      inputSchema: queryMovementGraphInput,
+      execute: async (input) => handleQueryMovementGraph(ctx, input),
+    }),
+    query_member_graph: tool({
+      description: TOOL_DESCRIPTIONS.query_member_graph,
+      inputSchema: queryMemberGraphInput,
+      execute: async (input) => handleQueryMemberGraph(ctx, input),
+    }),
+    propose_edit: tool({
+      description: TOOL_DESCRIPTIONS.propose_edit,
+      inputSchema: proposeEditInput,
+      // needsApproval maps onto APPLY/REJECT in the UI; the harness still gates
+      // safety in handleProposeEdit, so approval is over an already-safe proposal.
+      needsApproval: true,
+      execute: async (input) => handleProposeEdit(ctx, input),
+    }),
+  };
+}
+
+export interface RunCoachArgs {
+  ctx: AgentContext;
+  messages: ModelMessage[];
+  /** Inject a model for tests (a stub). Defaults to the real Anthropic model. */
+  model?: Parameters<typeof streamText>[0]["model"];
+}
+
+/**
+ * Run the streaming coach agent. Returns the AI SDK stream result; the route
+ * adapts it to a UI message stream response.
+ */
+export function runCoach({ ctx, messages, model }: RunCoachArgs) {
+  return streamText({
+    model: model ?? anthropic(COACH_MODEL),
+    system: SYSTEM_PROMPT,
+    messages,
+    tools: buildTools(ctx),
+    stopWhen: stepCountIs(MAX_STEPS),
+    providerOptions: {
+      anthropic: {
+        thinking: { type: "adaptive", display: "summarized" },
+        // effort lives under provider options; keep temperature/top_p unset.
+        outputConfig: { effort: "high" },
+      },
+    },
+  });
+}
