@@ -31,9 +31,10 @@ function buildContext(): AgentContext {
 }
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { messages, viewContext }: { messages: UIMessage[]; viewContext?: string } =
+    await req.json();
   const ctx = buildContext();
   const modelMessages = await convertToModelMessages(messages);
-  const result = runCoach({ ctx, messages: modelMessages });
+  const result = runCoach({ ctx, messages: modelMessages, viewContext });
   return result.toUIMessageStreamResponse();
 }

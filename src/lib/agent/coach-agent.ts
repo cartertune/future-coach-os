@@ -69,6 +69,12 @@ export function buildTools(ctx: AgentContext) {
 export interface RunCoachArgs {
   ctx: AgentContext;
   messages: ModelMessage[];
+  /**
+   * What the coach is currently looking at (zoom level, the block/week/day in
+   * focus, the selected cell). Appended to the system prompt so "shorten this
+   * workout" resolves to the day on screen instead of asking which one.
+   */
+  viewContext?: string;
   /** Inject a model for tests (a stub). Defaults to the real Anthropic model. */
   model?: Parameters<typeof streamText>[0]["model"];
 }
@@ -77,10 +83,13 @@ export interface RunCoachArgs {
  * Run the streaming coach agent. Returns the AI SDK stream result; the route
  * adapts it to a UI message stream response.
  */
-export function runCoach({ ctx, messages, model }: RunCoachArgs) {
+export function runCoach({ ctx, messages, viewContext, model }: RunCoachArgs) {
+  const system = viewContext
+    ? `${SYSTEM_PROMPT}\n\nCURRENT VIEW — the coach is looking at this right now. When they say "this workout", "this day", "this block", etc., resolve it to what's described here rather than asking which one (only ask if it's genuinely ambiguous):\n${viewContext}`
+    : SYSTEM_PROMPT;
   return streamText({
     model: model ?? anthropic(COACH_MODEL),
-    system: SYSTEM_PROMPT,
+    system,
     messages,
     tools: buildTools(ctx),
     stopWhen: stepCountIs(MAX_STEPS),

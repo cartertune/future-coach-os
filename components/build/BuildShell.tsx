@@ -132,7 +132,11 @@ export function BuildShell({
             the row height, letting the panel's inner chat area scroll instead of
             overflowing (a grid child's implicit min-height is auto otherwise). */}
         <div className="flex h-full min-h-0 flex-col">
-          <CoachPanel charts={charts} />
+          <CoachPanel
+            charts={charts}
+            plan={activePlan}
+            view={{ zoom, scope, selectedId }}
+          />
         </div>
       </div>
     </HighlightProvider>

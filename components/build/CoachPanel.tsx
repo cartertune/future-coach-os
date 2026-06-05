@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
+import type { Plan } from "@/src/lib/artifact/model";
+import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-context";
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
@@ -10,12 +12,13 @@ import { ReActTrace, type TraceStep } from "./ReActTrace";
 /**
  * The right coach panel (U12). A LIVE ReAct chat: the composer + quick-prompts
  * drive the streaming agent at /api/chat (U9), and the THOUGHT/ACTION/OBSERVATION
- * trace is rendered from the streamed message parts. The chat starts empty so the
- * coach can drive it.
+ * trace is rendered from the streamed message parts.
  *
- * `propose_edit` carries `needsApproval: true`, so an edit proposal surfaces as a
- * tool approval the coach accepts (APPLY) or declines (REJECT) — the harness has
- * already gated it for safety, so approval is over an already-safe proposal.
+ * Each message carries a `viewContext` describing what the coach is looking at
+ * (zoom level, the block/week/day in focus, the selected cell) so "shorten this
+ * workout" resolves to the on-screen day instead of the agent asking which one.
+ *
+ * A "copy logs" button grabs the full trace + view context for debugging.
  */
 
 /** Map a UIMessage's parts into the ReAct trace steps the UI renders. */
@@ -25,18 +28,11 @@ function partsToSteps(message: UIMessage): TraceStep[] {
     if (part.type === "reasoning" && part.text) {
       steps.push({ kind: "thought", text: part.text });
     } else if (part.type === "text" && part.text) {
-      // The model's final prose answer reads as a closing observation.
       steps.push({ kind: "observation", text: part.text });
     } else if (part.type.startsWith("tool-")) {
-      const p = part as unknown as {
-        type: string;
-        state?: string;
-        input?: unknown;
-        output?: unknown;
-      };
+      const p = part as unknown as { type: string; state?: string; input?: unknown; output?: unknown };
       const fn = p.type.replace(/^tool-/, "");
-      const args = p.input ? compactArgs(p.input) : "";
-      steps.push({ kind: "action", fn, args });
+      steps.push({ kind: "action", fn, args: p.input ? compactArgs(p.input) : "" });
       if (p.state === "output-available" && p.output !== undefined) {
         steps.push({ kind: "observation", text: summarizeOutput(p.output) });
       }
@@ -70,37 +66,96 @@ function summarizeOutput(output: unknown): string {
   return String(output);
 }
 
-export function CoachPanel({ charts }: { charts: MemberChartsData }) {
+/** Build a plain-text transcript of the whole conversation for the copy-logs button. */
+function buildLogText(messages: UIMessage[], viewContext: string): string {
+  const lines: string[] = ["=== COACH·OS — AGENT DEBUG LOG ===", "", "--- CURRENT VIEW CONTEXT ---", viewContext, ""];
+  for (const m of messages) {
+    if (m.role === "user") {
+      const text = m.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("");
+      lines.push(`--- COACH (human) ---`, text, "");
+    } else {
+      lines.push(`--- AGENT ---`);
+      for (const step of partsToSteps(m)) {
+        if (step.kind === "thought") lines.push(`[THOUGHT] ${step.text}`);
+        else if (step.kind === "action") lines.push(`[ACTION] ${step.fn}(${step.args})`);
+        else lines.push(`[OBSERVATION] ${step.text}`);
+      }
+      lines.push("");
+    }
+  }
+  return lines.join("\n");
+}
+
+export function CoachPanel({
+  charts,
+  plan,
+  view,
+}: {
+  charts: MemberChartsData;
+  plan: Plan;
+  view: ViewState;
+}) {
   const { messages, sendMessage, status } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
+  const [copied, setCopied] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const submit = (text: string) => {
-    const t = text.trim();
-    if (!t || status === "streaming" || status === "submitted") return;
-    sendMessage({ text: t });
-  };
+  // The current view context — recomputed every render so it's fresh at send time.
+  const viewContext = buildViewContext(plan, view);
 
   const thinking = status === "submitted" || status === "streaming";
 
+  const submit = (text: string) => {
+    const t = text.trim();
+    if (!t || thinking) return;
+    // Per-call body: the LATEST view context travels with the message.
+    sendMessage({ text: t }, { body: { viewContext } });
+  };
+
+  // Auto-scroll to the newest content as the trace streams in.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, thinking]);
+
+  const copyLogs = async () => {
+    try {
+      await navigator.clipboard.writeText(buildLogText(messages, viewContext));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable — no-op */
+    }
+  };
+
   return (
     <div className="flex h-full flex-col bg-panel">
-      <div className="flex h-[30px] items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
+      <div className="flex h-[30px] flex-shrink-0 items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
         <span className="text-[9px] uppercase text-mono" style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}>03 / COACH</span>
-        <span className="ml-auto text-[8px] uppercase text-mono2" style={{ letterSpacing: "0.14em", fontFamily: "var(--font-mono)" }}>REACT · GRAPH-GROUNDED</span>
+        <button
+          onClick={copyLogs}
+          disabled={messages.length === 0}
+          title="Copy the full agent trace + current view context for debugging"
+          className="ml-auto cursor-pointer rounded border border-seam px-1.5 py-0.5 text-[8px] uppercase text-mono2 hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          style={{ letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
+        >
+          {copied ? "COPIED ✓" : "COPY LOGS"}
+        </button>
       </div>
 
       <MemberCharts data={charts} />
 
       {/* min-h-0 lets this flex child shrink below its content height so the
-          overflow-y-auto actually scrolls instead of pushing the composer off. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5">
+          overflow-y-auto actually scrolls. pb-6 gives the last message clearance
+          above the composer so it's never cut off. */}
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5 pb-6">
         {messages.length === 0 && (
           <div className="flex flex-1 items-center justify-center px-4 text-center text-[10px] leading-[1.5] text-ink4">
             Ask the coach about Jordan — try a quick prompt below, or message directly.
             <br />
-            Every answer is grounded in the knowledge graph.
+            Every answer is grounded in the knowledge graph and what you're viewing.
           </div>
         )}
 
