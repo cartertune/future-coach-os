@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { NavTabs } from "@/components/NavTabs";
 
-// Top app-nav for the multi-page shell. U1 ships it as a static Carbon-styled
-// header; U13 wires the tabs to real routes and active-state. Member chip shows
-// Jordan Rivera (the single seeded member).
+// Top app-nav for the multi-page shell. NavTabs (U13) provides route-aware active
+// state. Member chip shows Jordan Rivera (the single seeded member).
 export default function AppLayout({
   children,
 }: {
@@ -25,41 +25,7 @@ export default function AppLayout({
             COACH<span className="font-semibold text-accent">·</span>OS
           </span>
         </div>
-        <div className="flex items-stretch">
-          <Link
-            href="/build"
-            className="flex items-center gap-[7px] border-b-2 border-accent px-4 text-[10px] uppercase text-ink"
-            style={{ letterSpacing: "0.16em", fontFamily: "var(--font-mono)" }}
-          >
-            Build{" "}
-            <span
-              className="text-[8px] text-accent"
-              style={{ letterSpacing: "0.1em" }}
-            >
-              01
-            </span>
-          </Link>
-          <Link
-            href="/programs"
-            className="flex items-center gap-[7px] border-b-2 border-transparent px-4 text-[10px] uppercase text-ink3 hover:text-ink2"
-            style={{ letterSpacing: "0.16em", fontFamily: "var(--font-mono)" }}
-          >
-            Programs{" "}
-            <span className="text-[8px] text-ink4" style={{ letterSpacing: "0.1em" }}>
-              02
-            </span>
-          </Link>
-          <Link
-            href="/exercises"
-            className="flex items-center gap-[7px] border-b-2 border-transparent px-4 text-[10px] uppercase text-ink3 hover:text-ink2"
-            style={{ letterSpacing: "0.16em", fontFamily: "var(--font-mono)" }}
-          >
-            Exercises{" "}
-            <span className="text-[8px] text-ink4" style={{ letterSpacing: "0.1em" }}>
-              03
-            </span>
-          </Link>
-        </div>
+        <NavTabs />
         <div className="ml-auto flex items-center gap-[14px]">
           <span
             className="flex items-center gap-1.5 text-[9px] uppercase text-ink3"
