@@ -5,6 +5,7 @@ import { buildMemberConstraints } from "@/src/lib/safety/constraints";
 import { createResolver } from "@/src/lib/graph/resolver";
 import { getEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
+import { buildMemberView } from "@/src/lib/artifact/member-view";
 import { constraintsInScope } from "@/src/lib/safety/safety-filter";
 import { BuildShell } from "@/components/build/BuildShell";
 import type { Zoom } from "@/store/artifact-store";
@@ -43,6 +44,13 @@ export default async function BuildPage({
 
   const plan = buildJordanPlan({ graph, constraints, resolver });
 
+  // Member spine view (injuries/labs/signals/history + KG subgraph), built from
+  // the seeded member context — plain JSON for the client boundary.
+  const memberRow = sqlite.prepare("SELECT data FROM members LIMIT 1").get() as
+    | { data: string }
+    | undefined;
+  const memberView = buildMemberView(graph, memberRow ? JSON.parse(memberRow.data) : {});
+
   // Per-zoom constraint counts (computed, not hardcoded — C3). PLAN = all active;
   // the deeper levels scope to the current block/week/day's exercise ids.
   const curBlock = plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
@@ -66,7 +74,7 @@ export default async function BuildPage({
 
   return (
     <Suspense fallback={null}>
-      <BuildShell plan={plan} constraintCounts={constraintCounts} initialZoom={initialZoom} />
+      <BuildShell plan={plan} memberView={memberView} constraintCounts={constraintCounts} initialZoom={initialZoom} />
     </Suspense>
   );
 }
