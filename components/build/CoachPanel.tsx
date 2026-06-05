@@ -8,6 +8,7 @@ import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-contex
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
+import { ProposalCard, type Proposal } from "./ProposalCard";
 import { DEMO_CONVERSATION } from "./demo-conversation";
 
 /**
@@ -22,14 +23,22 @@ import { DEMO_CONVERSATION } from "./demo-conversation";
  * A "copy logs" button grabs the full trace + view context for debugging.
  */
 
-/** Map a UIMessage's parts into the ReAct trace steps the UI renders. */
-function partsToSteps(message: UIMessage): TraceStep[] {
+/**
+ * Map a UIMessage's parts into the ReAct trace steps + any proposed edits.
+ * `propose_edit` parts are pulled OUT of the trace and surfaced as a ProposalCard
+ * (the APPLY/REJECT diff from the mockup) instead of a plain trace line.
+ */
+function partsToRender(message: UIMessage): { steps: TraceStep[]; proposals: Proposal[] } {
   const steps: TraceStep[] = [];
+  const proposals: Proposal[] = [];
   for (const part of message.parts) {
     if (part.type === "reasoning" && part.text) {
       steps.push({ kind: "thought", text: part.text });
     } else if (part.type === "text" && part.text) {
       steps.push({ kind: "observation", text: part.text });
+    } else if (part.type === "tool-propose_edit") {
+      const p = part as unknown as { state?: string; input?: ProposeInput };
+      if (p.input) proposals.push(proposalFromEdit(message.id, proposals.length, p.input));
     } else if (part.type.startsWith("tool-")) {
       const p = part as unknown as { type: string; state?: string; input?: unknown; output?: unknown };
       const fn = p.type.replace(/^tool-/, "");
@@ -39,7 +48,52 @@ function partsToSteps(message: UIMessage): TraceStep[] {
       }
     }
   }
-  return steps;
+  return { steps, proposals };
+}
+
+interface ProposeInput {
+  target?: string;
+  op?: string;
+  exerciseId?: string;
+  prompt?: string;
+  timeWindowMinutes?: number;
+}
+
+/** Build a ProposalCard model from a propose_edit tool input. */
+function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Proposal {
+  const target = input.target ?? "the selected day";
+  if (input.op === "generate") {
+    const mins = input.timeWindowMinutes ?? 50;
+    return {
+      title: "PROPOSED CHANGE",
+      body: `Regenerate ${target} as a new safe session (${mins} min). ${input.prompt ?? ""}`.trim(),
+      children: [
+        {
+          targetId: `${msgId}-${idx}`,
+          label: target,
+          before: "current session",
+          after: `regenerated · ${mins} min · knee-safe`,
+          status: "clean",
+        },
+      ],
+      state: "pending",
+    };
+  }
+  // swap
+  return {
+    title: "PROPOSED CHANGE",
+    body: `Swap an exercise in ${target}. Verified safe via the knowledge graph.`,
+    children: [
+      {
+        targetId: `${msgId}-${idx}`,
+        label: target,
+        before: "current exercise",
+        after: input.exerciseId ?? "replacement",
+        status: "clean",
+      },
+    ],
+    state: "pending",
+  };
 }
 
 function compactArgs(input: unknown): string {
@@ -76,15 +130,52 @@ function buildLogText(messages: UIMessage[], viewContext: string): string {
       lines.push(`--- COACH (human) ---`, text, "");
     } else {
       lines.push(`--- AGENT ---`);
-      for (const step of partsToSteps(m)) {
+      const { steps, proposals } = partsToRender(m);
+      for (const step of steps) {
         if (step.kind === "thought") lines.push(`[THOUGHT] ${step.text}`);
         else if (step.kind === "action") lines.push(`[ACTION] ${step.fn}(${step.args})`);
         else lines.push(`[OBSERVATION] ${step.text}`);
+      }
+      for (const p of proposals) {
+        lines.push(`[PROPOSED CHANGE] ${p.body}`);
       }
       lines.push("");
     }
   }
   return lines.join("\n");
+}
+
+/** Render one assistant message: the ReAct trace + any proposed-edit cards. */
+function AssistantMessage({
+  message,
+  proposalState,
+  onApply,
+  onReject,
+}: {
+  message: UIMessage;
+  proposalState: Record<string, "applied" | "rejected">;
+  onApply: (id: string) => void;
+  onReject: (id: string) => void;
+}) {
+  const { steps, proposals } = partsToRender(message);
+  return (
+    <div className="flex flex-shrink-0 flex-col gap-2.5">
+      {steps.length > 0 && <ReActTrace steps={steps} />}
+      {proposals.map((p) => {
+        const id = p.children[0]?.targetId ?? message.id;
+        const decided = proposalState[id];
+        const proposal: Proposal = decided ? { ...p, state: decided } : p;
+        return (
+          <ProposalCard
+            key={id}
+            proposal={proposal}
+            onApply={() => onApply(id)}
+            onReject={() => onReject(id)}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 export function CoachPanel({
@@ -102,6 +193,8 @@ export function CoachPanel({
   const [input, setInput] = useState("");
   const [copied, setCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // APPLY/REJECT outcome per proposal (keyed by the proposal's targetId).
+  const [proposalState, setProposalState] = useState<Record<string, "applied" | "rejected">>({});
 
   // Demo conversation: /build?demo=1 loads a long sample chat so the scroll,
   // trace rendering, and copy-logs can be verified without a live agent run.
@@ -194,7 +287,13 @@ export function CoachPanel({
               {m.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
             </div>
           ) : (
-            <ReActTrace key={m.id} steps={partsToSteps(m)} />
+            <AssistantMessage
+              key={m.id}
+              message={m}
+              proposalState={proposalState}
+              onApply={(id) => setProposalState((s) => ({ ...s, [id]: "applied" }))}
+              onReject={(id) => setProposalState((s) => ({ ...s, [id]: "rejected" }))}
+            />
           ),
         )}
 
