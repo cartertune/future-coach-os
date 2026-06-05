@@ -114,11 +114,14 @@ export function CoachPanel({
     sendMessage({ text: t }, { body: { viewContext } });
   };
 
-  // Auto-scroll to the newest content as the trace streams in.
+  // Auto-scroll to the newest content as the trace streams in. We key on a
+  // serialized length signal so it also fires while a single message grows
+  // (reasoning/text deltas append to the same message object).
+  const streamSignal = messages.reduce((n, m) => n + m.parts.length, 0);
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, thinking]);
+  }, [streamSignal, messages.length, thinking]);
 
   const copyLogs = async () => {
     try {
@@ -131,7 +134,7 @@ export function CoachPanel({
   };
 
   return (
-    <div className="flex h-full flex-col bg-panel">
+    <div className="flex h-full min-h-0 flex-col bg-panel">
       <div className="flex h-[30px] flex-shrink-0 items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
         <span className="text-[9px] uppercase text-mono" style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}>03 / COACH</span>
         <button

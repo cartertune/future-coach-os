@@ -81,7 +81,10 @@ export function BuildShell({
 
   return (
     <HighlightProvider>
-      <div className="relative grid flex-1 grid-cols-[44px_1fr_26%]" style={{ minHeight: 0 }}>
+      <div
+        className="relative grid flex-1 grid-cols-[44px_1fr_26%]"
+        style={{ minHeight: 0, gridTemplateRows: "minmax(0, 1fr)" }}
+      >
         {/* LEFT — member spine */}
         <div className="border-r border-seam" style={{ borderRightWidth: "var(--seam-w)" }}>
           <MemberSpine view={memberView} />
