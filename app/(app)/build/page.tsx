@@ -5,6 +5,7 @@ import { buildMemberConstraints } from "@/src/lib/safety/constraints";
 import { createResolver } from "@/src/lib/graph/resolver";
 import { getEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
+import { ensurePlan } from "@/src/lib/db/plan-store";
 import { buildMemberView } from "@/src/lib/artifact/member-view";
 import { constraintsInScope } from "@/src/lib/safety/safety-filter";
 import { BuildShell } from "@/components/build/BuildShell";
@@ -42,7 +43,13 @@ export default async function BuildPage({
     embedder: getEmbedder(),
   });
 
-  const plan = buildJordanPlan({ graph, constraints, resolver });
+  // A-U3: read the PERSISTED plan when one exists; materialize + persist it once
+  // on first load. After this, an applied edit (via the Server Action) survives a
+  // reload because the page reads the saved row, not a fresh generation. The
+  // generator (buildJordanPlan) is now the bootstrap, not the per-load source.
+  const plan = ensurePlan(sqlite, "plan-jordan-q3", () =>
+    buildJordanPlan({ graph, constraints, resolver }),
+  );
 
   // Member spine view (injuries/labs/signals/history + KG subgraph), built from
   // the seeded member context — plain JSON for the client boundary.
