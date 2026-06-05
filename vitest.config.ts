@@ -25,6 +25,8 @@ export default defineConfig({
             "test/safety/**/*.test.ts",
             "test/artifact/**/*.test.ts",
             "test/agent/**/*.test.ts",
+            "test/db/**/*.test.ts",
+            "test/actions/**/*.test.ts",
           ],
         },
       },
