@@ -136,6 +136,31 @@ export function savePlan(
   return { version, contentHash: hash };
 }
 
+export interface AppendProvenanceArgs {
+  planId: string;
+  activity: ProvenanceActivity;
+  payload: unknown;
+  parentId?: string;
+}
+
+/**
+ * Append a single provenance row WITHOUT touching the `plans` row. Used for
+ * activities that record an event but mutate no plan state — e.g. a rejected
+ * proposal (A-U2): the audit log grows, the plan version and content hash stay
+ * exactly as they were.
+ */
+export function appendProvenance(
+  sqlite: Database.Database,
+  { planId, activity, payload, parentId }: AppendProvenanceArgs,
+): void {
+  sqlite
+    .prepare(
+      `INSERT INTO provenance (id, plan_id, parent_id, activity, payload, created_at)
+       VALUES (?, ?, ?, ?, ?, current_timestamp)`,
+    )
+    .run(randomUUID(), planId, parentId ?? null, activity, JSON.stringify(payload));
+}
+
 /**
  * Materialize the plan once. If a row exists, return its document. Otherwise
  * generate via `build()`, persist it with `activity:'generate'`, and return it.

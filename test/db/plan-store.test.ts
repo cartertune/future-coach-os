@@ -59,8 +59,11 @@ function countProvenance(planId: string): number {
 }
 
 function provenanceRows(planId: string): { activity: string; payload: string }[] {
+  // Order by rowid — the audit log's monotonic insertion order. created_at has
+  // 1-second resolution, so two saves in the same second tie on it; rowid does
+  // not. Any consumer reading provenance chronologically must order by rowid.
   return sqlite
-    .prepare("SELECT activity, payload FROM provenance WHERE plan_id = ? ORDER BY created_at, id")
+    .prepare("SELECT activity, payload FROM provenance WHERE plan_id = ? ORDER BY rowid")
     .all(planId) as { activity: string; payload: string }[];
 }
 
