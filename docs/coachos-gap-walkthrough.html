@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>COACH·OS — Gap Analysis & Production-Readiness Walkthrough</title>
+<style>
+  :root{
+    --bg:#0c0b0c; --panel:#171517; --panel2:#201d20; --seam:#332e32; --seam2:#262225;
+    --ink:#f7f4f5; --ink2:#c2bcbf; --ink3:#8b858a; --ink4:#5c565a;
+    --mono:#d4ced1; --mono2:#9a9498;
+    --accent:#e83a35; --accent-ink:#fff2f1; --accent-rgb:232,58,53;
+    --ok:#5fcf94; --ok-br:#234735;
+    --warn:#f0b15a; --warn-br:#523c22;
+    --partial:#b6a9f0; --partial-br:#3a3258;
+    --flag:#ff7a5c; --flag-br:#5a2f28;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    --radius:8px; --radius-md:14px; --radius-lg:18px;
+    --shadow:0 2px 6px rgba(0,0,0,.5); --shadow-pop:0 10px 30px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px 120px;}
+  a{color:var(--accent-ink);}
+  code,.mono{font-family:var(--font-mono);font-size:.86em;}
+  code{background:var(--panel2);border:1px solid var(--seam2);border-radius:5px;padding:1px 5px;color:var(--mono);}
+
+  /* header */
+  header.hero{padding:64px 0 40px;border-bottom:1px solid var(--seam);}
+  .kicker{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);}
+  .kicker b{color:var(--accent);}
+  h1{font-size:40px;line-height:1.1;font-weight:800;margin:14px 0 16px;letter-spacing:-0.01em;}
+  .lede{font-size:18px;color:var(--ink2);max-width:64ch;}
+  .meta{margin-top:22px;font-family:var(--font-mono);font-size:12px;color:var(--ink4);letter-spacing:.04em;}
+
+  /* verdict band */
+  .verdict{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 0;}
+  .vcard{flex:1;min-width:200px;border:1px solid var(--seam);border-radius:var(--radius-md);background:var(--panel);padding:16px 18px;box-shadow:var(--shadow);}
+  .vcard .vlabel{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mono2);}
+  .vcard .vbig{font-size:30px;font-weight:800;margin:6px 0 2px;}
+  .vcard .vsub{font-size:12px;color:var(--ink3);}
+  .vbig.green{color:var(--ok);} .vbig.amber{color:var(--warn);} .vbig.red{color:var(--accent);}
+
+  /* nav / toc */
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(12,11,12,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--seam);margin:0 -24px 0;padding:12px 24px;display:flex;gap:6px;flex-wrap:wrap;}
+  nav.toc a{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);text-decoration:none;padding:4px 9px;border:1px solid var(--seam);border-radius:var(--radius);}
+  nav.toc a:hover{color:var(--accent-ink);border-color:var(--accent);}
+
+  section{padding:46px 0 0;}
+  h2{font-size:26px;font-weight:800;margin:0 0 6px;letter-spacing:-0.01em;display:flex;align-items:center;gap:12px;}
+  h2 .num{font-family:var(--font-mono);font-size:13px;color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius);padding:3px 8px;letter-spacing:.06em;}
+  h3{font-size:18px;font-weight:700;margin:34px 0 10px;}
+  .section-lede{color:var(--ink2);font-size:16px;max-width:66ch;margin:8px 0 18px;}
+  p{margin:12px 0;}
+  ul,ol{margin:12px 0;padding-left:22px;} li{margin:6px 0;color:var(--ink2);}
+  strong{color:var(--ink);}
+
+  /* status pills */
+  .pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 7px 2px;border-radius:var(--radius);white-space:nowrap;vertical-align:middle;}
+  .pill.ok{color:var(--ok);border:1px solid var(--ok-br);}
+  .pill.partial{color:var(--partial);border:1px solid var(--partial-br);}
+  .pill.stub{color:var(--warn);border:1px solid var(--warn-br);}
+  .pill.missing{color:var(--flag);border:1px solid var(--flag-br);}
+  .pill.eff{color:var(--mono2);border:1px solid var(--seam);}
+
+  /* gap card */
+  .gap{border:1px solid var(--seam);border-radius:var(--radius-md);background:var(--panel);margin:20px 0;overflow:hidden;box-shadow:var(--shadow);}
+  .gap .gh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--panel2);border-bottom:1px solid var(--seam);}
+  .gap .gh .gt{font-size:16px;font-weight:700;}
+  .gap .gb{padding:6px 18px 18px;}
+  .gap .row{margin:14px 0;}
+  .gap .rlabel{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mono2);margin-bottom:4px;}
+  .gap .rlabel.want{color:var(--ink3);}
+  .gap .rlabel.now{color:var(--warn);}
+  .gap .rlabel.gap{color:var(--accent);}
+  .gap .rlabel.path{color:var(--ok);}
+  .gap .rtext{color:var(--ink2);font-size:14.5px;}
+  .gap.crit{border-color:var(--accent);}
+  .gap.crit .gh{background:rgba(var(--accent-rgb),.10);}
+
+  /* callout */
+  .callout{border:1px solid var(--accent);border-left:3px solid var(--accent);border-radius:var(--radius);background:rgba(var(--accent-rgb),.08);padding:16px 18px;margin:22px 0;}
+  .callout .ct{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:6px;}
+  .callout.good{border-color:var(--ok-br);border-left-color:var(--ok);background:rgba(95,207,148,.07);}
+  .callout.good .ct{color:var(--ok);}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;border:1px solid var(--seam);border-radius:var(--radius);overflow:hidden;}
+  th{text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mono2);font-weight:400;padding:9px 12px;background:var(--panel2);border-bottom:1px solid var(--seam);}
+  td{padding:9px 12px;border-bottom:1px solid var(--seam2);color:var(--ink2);vertical-align:top;}
+  tr:last-child td{border-bottom:0;}
+  td.r{white-space:nowrap;}
+
+  /* code block */
+  pre{background:#0a090a;border:1px solid var(--seam);border-radius:var(--radius);padding:14px 16px;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:var(--mono);margin:16px 0;}
+  pre .c{color:var(--ink4);} pre .k{color:var(--accent-ink);} pre .g{color:var(--ok);} pre .w{color:var(--warn);}
+
+  /* flow diagram */
+  .flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:18px 0;font-family:var(--font-mono);font-size:11px;}
+  .flow .node{border:1px solid var(--seam);border-radius:var(--radius);background:var(--panel2);padding:7px 11px;color:var(--ink);white-space:nowrap;}
+  .flow .node.hl{border-color:var(--accent);color:var(--accent-ink);background:rgba(var(--accent-rgb),.12);}
+  .flow .arr{color:var(--ink4);padding:0 8px;}
+
+  .footnote{margin-top:60px;padding-top:24px;border-top:1px solid var(--seam);font-size:13px;color:var(--ink4);}
+  .scorebar{height:7px;border-radius:4px;background:var(--seam2);position:relative;overflow:hidden;min-width:80px;}
+  .scorebar > i{position:absolute;left:0;top:0;height:100%;border-radius:4px;}
+  details{border:1px solid var(--seam);border-radius:var(--radius);margin:12px 0;background:var(--panel);}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:14px;list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary::before{content:"▸ ";color:var(--accent);}
+  details[open] summary::before{content:"▾ ";}
+  details .dc{padding:0 16px 14px;color:var(--ink2);font-size:14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">COACH<b>·</b>OS · GAP ANALYSIS &amp; PRODUCTION WALKTHROUGH</div>
+    <h1>Where the app stands, what an ideal demo needs, and the road to a production-grade knowledge graph.</h1>
+    <p class="lede">A gap-by-gap walkthrough across three lenses — the original PRD, an ideal demo, and the knowledge-graph/vector architecture (the PRD's center of gravity). Each gap shows <em>what's expected</em>, <em>what exists in the code today</em>, <em>the delta</em>, and <em>the path to production</em>.</p>
+    <div class="meta">Generated 2026-06-05 · sourced from a subagent code audit of <code>src/lib/</code>, <code>app/</code>, <code>components/</code> · branch <code>feat/coachos-kg-plan-builder</code></div>
+
+    <div class="verdict">
+      <div class="vcard"><div class="vlabel">Graded core (KG + safety)</div><div class="vbig green">Strong</div><div class="vsub">Deterministic traversal, test-pinned with path assertions</div></div>
+      <div class="vcard"><div class="vlabel">The headline gap</div><div class="vbig red">APPLY is a façade</div><div class="vsub">Edits never persist — the one wire that isn't connected</div></div>
+      <div class="vcard"><div class="vlabel">KG / vector for scale</div><div class="vbig amber">Dev-grade</div><div class="vsub">Rebuilt per request, no vector index, query never semantic</div></div>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#tldr">TL;DR</a>
+    <a href="#scorecard">PRD Scorecard</a>
+    <a href="#kg">KG / Vector Deep Dive</a>
+    <a href="#facade">Real vs Façade</a>
+    <a href="#demo">Demo Gaps</a>
+    <a href="#roadmap">Roadmap</a>
+  </nav>
+
+  <!-- ============ TL;DR ============ -->
+  <section id="tldr">
+    <h2><span class="num">00</span> The honest summary</h2>
+    <p class="section-lede">Three findings, in order of how much they matter for "production-ready."</p>
+
+    <div class="callout good">
+      <div class="ct">★ What's genuinely strong</div>
+      <p style="margin:6px 0 0;color:var(--ink2);">The <strong>graded core is real and disciplined</strong>. Safety is a deterministic graph traversal — never an LLM judgment. The 3-pass concept resolver, the typed graph whose traversals return the walked <code>EdgeStep[]</code> path, and the per-child safety gate in cascades are not shortcuts. The two PRD-required test suites (resolver + safety filter, 40 tests) assert on the <em>provenance path</em>, not just the output set — proof it's traversal, not coincidence. Provenance is emitted as a byproduct of the walk, and the SNOMED-has-no-contraindications gotcha is documented honestly.</p>
+    </div>
+
+    <div class="callout">
+      <div class="ct">⚠ The single biggest gap — the APPLY button does nothing durable</div>
+      <p style="margin:6px 0 0;color:var(--ink2);">Clicking <strong>APPLY</strong> on a proposal updates <em>local React state only</em>. <code>applyCascade()</code> exists and is tested with 30+ cases, but <strong>it is never called from the live app</strong>. The <code>plans</code> and <code>provenance</code> tables are schema-correct but <strong>never written to</strong> — every page load rebuilds the plan fresh via <code>buildJordanPlan()</code>. The card even shows "PROVENANCE WRITTEN," which is misleading: reload and the edit is gone. The irony: the hard part (cascade logic, per-child gating, staleness guard) is done. The missing piece is a single Server Action.</p>
+    </div>
+
+    <p style="margin-top:22px;"><strong>The KG/vector layer is dev-grade.</strong> It's correct and elegant at the current scale (~150 nodes, one member), but several architecture choices are convenience-for-a-take-home, not production: the graph is reloaded from SQLite on every request, there's no per-member isolation (a privacy <em>and</em> scale problem), there's no vector index, and — most subtly — the resolver's semantic pass never actually runs semantically at query time. Details in <a href="#kg">§02</a>.</p>
+  </section>
+
+  <!-- ============ SCORECARD ============ -->
+  <section id="scorecard">
+    <h2><span class="num">01</span> PRD scorecard</h2>
+    <p class="section-lede">Each PRD requirement's <em>true</em> status, verified by reading the code (not the comments or the plan). The implementation is nearly feature-complete and exceeds the PRD in scope — the gaps cluster in <em>presentation</em> (serialized demo traces), <em>copilot retrieval</em> (chat history), and <em>production ops</em> (eval/monitoring).</p>
+
+    <table>
+      <thead><tr><th>Requirement</th><th>Status</th><th>The gap (one line)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>KG1</strong> — Movement / Clinical graph</td><td><span class="pill ok">✅ Full</span></td><td>None — SKOS bridge live, clinical edges tagged with source</td></tr>
+        <tr><td><strong>KG2</strong> — Member context</td><td><span class="pill ok">✅ Full</span></td><td>Chat history seeded but not wired to copilot retrieval</td></tr>
+        <tr><td><strong>3-pass concept resolver</strong></td><td><span class="pill ok">✅ Full</span></td><td>Curated aliases thin (8 hardcoded); query embedding not semantic <span style="color:var(--accent)">(see §02)</span></td></tr>
+        <tr><td><strong>Safety filter</strong> (traversal exclude + substitute)</td><td><span class="pill ok">✅ Full</span></td><td>None — knee-closure, equipment, patterns all deterministic + path-asserted</td></tr>
+        <tr><td><strong>Workout generator</strong></td><td><span class="pill ok">✅ Full</span></td><td>Unresolved-intent guard in place; draws only from safe set</td></tr>
+        <tr><td><strong>Coach copilot</strong> — chat + agent</td><td><span class="pill partial">🟡 Partial</span></td><td>Chat history + image support not plumbed; 4 quick prompts hardcoded</td></tr>
+        <tr><td><strong>Copilot charts</strong> (adherence/sleep/churn/brief)</td><td><span class="pill ok">✅ Full</span></td><td>None — all render from real member data</td></tr>
+        <tr><td><strong>Provenance / PROV-O</strong></td><td><span class="pill ok">✅ Full</span></td><td>None — paths walked, never reconstructed</td></tr>
+        <tr><td><strong>Test: concept resolver</strong> (required)</td><td><span class="pill ok">✅ Full</span></td><td>22 tests: exact/fuzzy/embed/ABSTAIN/safety-bias/disambiguation</td></tr>
+        <tr><td><strong>Test: safety filter</strong> (required)</td><td><span class="pill ok">✅ Full</span></td><td>18 tests asserting on the walked path, not just output</td></tr>
+        <tr><td><strong>One-command run</strong></td><td><span class="pill ok">✅ Full</span></td><td><code>npm run dev</code> seeds idempotently, then starts</td></tr>
+        <tr><td><strong>Demo: left-knee PFP</strong></td><td><span class="pill stub">🟠 Stubbed</span></td><td>In README + tests, but no serialized trace artifact in <code>/docs/</code></td></tr>
+        <tr><td><strong>Demo: no-barbell</strong></td><td><span class="pill stub">🟠 Stubbed</span></td><td>Same — testable + described, but no runnable serialized artifact</td></tr>
+        <tr><td><strong>Eval pipeline</strong> (nice-to-have)</td><td><span class="pill stub">🟠 Stubbed</span></td><td>Resolver-calibration notes only; no e2e harness</td></tr>
+        <tr><td><strong>Architecture diagram + stack defense</strong></td><td><span class="pill ok">✅ Full</span></td><td>Mermaid + justification table in README</td></tr>
+        <tr><td><strong>Production eval (metrics/failure modes)</strong></td><td><span class="pill stub">🟠 Stubbed</span></td><td>Safe by design, but no monitoring/observability playbook</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Exceeded the PRD:</strong> the spec asks to "render a structured workout." The build delivers a five-level periodized artifact (Plan → Block → Week → Day → Exercise) with a spec/derived split and <strong>cascading edits</strong> — change a block spec, re-derive every descendant day, diff it, and re-run the safety gate <em>per child</em> before anything is reviewable. Plus the full Carbon design system. These are genuine extensions, not scope creep.</p>
+  </section>
+
+  <!-- ============ KG DEEP DIVE ============ -->
+  <section id="kg">
+    <h2><span class="num">02</span> Knowledge-graph &amp; vector deep dive <span class="pill eff">the centerpiece</span></h2>
+    <p class="section-lede">The PRD's center of gravity is the knowledge graph and the safety reasoning that rides on it. Here's exactly how it's built today, what's elegant about it, and the honest path to production scale.</p>
+
+    <h3>How it works today</h3>
+    <p>The reasoning surface is an <strong>in-memory typed directed multigraph</strong>, rebuilt from two normalized SQLite tables (<code>nodes</code>, <code>edges</code>) on <em>every request</em> via <code>KnowledgeGraph.fromDb(sqlite)</code>. Adjacency is stored as sorted out/in maps per node, so traversals are deterministic. The BFS primitives (<code>descendants</code>, <code>ancestors</code>, <code>closure</code>, <code>walk</code>) emit <code>EdgeStep[]</code> — the literal walked path — which is what makes provenance free.</p>
+
+    <div class="flow">
+      <span class="node">coach text</span><span class="arr">→</span>
+      <span class="node">3-pass resolver</span><span class="arr">→</span>
+      <span class="node hl">graph traversal (safety)</span><span class="arr">→</span>
+      <span class="node">safe candidate set</span><span class="arr">→</span>
+      <span class="node">LLM sequences/justifies</span>
+    </div>
+
+    <p>The <strong>3-pass resolver</strong> (<code>resolver.ts</code>) maps free text → graph node: Pass 1 exact (normalized, stopword-stripped) → Pass 2 fuzzy (Fuse.js over labels + curated aliases + SKOS surface terms) → Pass 3 embedding (cosine) → else ABSTAIN. Safety-critical terms (injuries/joints) clear a higher bar (0.92 vs 0.82) and <em>never</em> auto-resolve on the embedding tier alone. <strong>Safety</strong> (<code>safety-filter.ts</code>) walks the injury's <code>part_of</code> closure + the SKOS-bridged catalog joints, excludes exercises that <code>stresses</code> injured anatomy or match a <code>contraindicated_for</code> pattern, and substitutes equipment by traversal (shared movement pattern + muscle overlap + <code>requires ⊆ owned</code>) — never by embedding similarity. <strong>Ontology</strong>: ~30 verified SNOMED codes cached at seed time (no runtime network), 12 SKOS bridges, 8 hand-authored clinical edges all tagged <code>sourced:'clinical-heuristic'</code> for honesty.</p>
+
+    <details>
+      <summary>What's genuinely strong about it (9 points)</summary>
+      <div class="dc">
+        <ul>
+          <li><strong>Deterministic, audit-safe traversal</strong> — every walk is reproducible; every edge is attributed (<code>catalog/SNOMED/SKOS/clinical-heuristic/member-context</code>). The path <em>is</em> the proof.</li>
+          <li><strong>Real anatomical grounding</strong> in SNOMED CT with explicit SKOS bridges from clinical ontology to the plain anatomy words exercises actually reference.</li>
+          <li><strong>Safety-critical bias baked into the resolver</strong> — higher bars for medical terms, <code>SAFETY_BLOCK_EMBEDDING_RESOLVE</code> prevents silent low-confidence medical picks, bounded 2-attempt disambiguation.</li>
+          <li><strong>Network-free default</strong> — Transformers.js downloaded once, hashed fallback prevents CI/offline breakage, seed runs fully offline.</li>
+          <li><strong>Ontology honesty</strong> — clinical edges never pass as SNOMED-derived.</li>
+          <li><strong>Substitution by traversal, not embedding</strong> — feasibility proof is the actual <code>requires</code> edges.</li>
+          <li><strong>Normalized, indexed schema</strong> — edges indexed on <code>(src,type)</code> and <code>(dst,type)</code>.</li>
+          <li><strong>Deterministic offline fallback</strong> — the seed always completes.</li>
+          <li><strong>Test-friendly pure functions</strong> — <code>createResolver</code>, <code>safetyFilter</code> import into Vitest with zero Next/React coupling.</li>
+        </ul>
+      </div>
+    </details>
+
+    <h3>Production gaps — ordered by importance</h3>
+
+    <div class="gap crit">
+      <div class="gh"><span class="gt">1 · The resolver's semantic pass is never semantic at query time</span><span><span class="pill stub">subtle</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">What the code actually does</div><div class="rtext"><code>resolve()</code> is synchronous by contract, so Pass 3 calls <code>trySyncEmbed(term)</code> → <code>hashedEmbed()</code> — a <em>character n-gram</em> hash — even when the concept vectors in the DB are real semantic Transformers.js embeddings. So you're cosine-comparing a character-based query vector against semantic concept vectors. Pass 3 is therefore <strong>not semantic at query time</strong>, and the code raises the accept bar to ≥0.90 to compensate. Vocabulary gaps ("quadriceps" vs "quads") are caught only by the 8 hardcoded curated aliases.</div></div>
+        <div class="row"><div class="rlabel path">Production path</div><div class="rtext">Add a real async <code>resolveAsync()</code> (the TODO already noted in comments) that <code>await</code>s a genuine embedding for the query — Transformers.js (cached model) or an embeddings API — and compares it against the semantic concept vectors. This is the single change that makes the third pass actually earn its keep.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">2 · Graph reloaded from SQLite on every request (no caching)</span><span><span class="pill missing">high</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext"><code>app/api/chat/route.ts</code> calls <code>KnowledgeGraph.fromDb()</code> per request — a full <code>SELECT *</code> on nodes + edges, rebuilding + sorting adjacency maps. Instant at 150 nodes; an O(N log N) bottleneck at 500k.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Three-tier cache: a <strong>process-level frozen catalog graph</strong> loaded once at startup, a <strong>per-request member view</strong> (union of catalog + the member's small delta), and a cached resolver alias index. The catalog is immutable between seeds — perfect for caching.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">3 · No per-member graph isolation (single global graph)</span><span><span class="pill missing">high</span> <span class="pill eff">L</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">One global graph; the member id <code>mbr_01HX9JORDAN</code> is a constant. At 10k members the graph holds <em>everyone's</em> injuries/equipment/history — a <strong>privacy breach</strong> (one member's medical data is queryable from the shared graph) and a size explosion.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Split the schema: catalog nodes have <code>member_id = NULL</code>; member-specific nodes carry their <code>member_id</code>. The graph constructor accepts a member filter and forks the catalog at request time. Isolates privacy, bounds per-request size to O(catalog + member), enables sharding.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">4 · No vector database or index (linear cosine scan)</span><span><span class="pill missing">high</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">Embeddings are 384-dim Float32 blobs in a SQLite <code>embeddings</code> table; Pass 3 does a linear cosine scan of an in-memory map — O(N) per unresolved term. Fine at 50 concepts, expensive at 10k.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">A real vector store with HNSW indexing. <strong>pgvector</strong> if you migrate to Postgres (graph + vectors in one transaction), <strong>Qdrant</strong> self-hosted/cloud (open-source, Docker-easy) for scale isolation, or <strong>Pinecone</strong> managed. Pair with a guaranteed semantic embedder (OpenAI <code>text-embedding-3-small</code> or a cached local model).</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">5 · No observability of resolver/safety decisions</span><span><span class="pill missing">high</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">The resolver returns <code>(status, node, pass, confidence)</code> but no trace of which aliases/scores/similarities were considered. No metrics on latency, abstain rate, or calibration drift. A coach dispute ("why was that excluded?") has no audit trail beyond the final decision.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Structured per-decision telemetry (term → passes tried → scores → decision → latency) to stdout/OpenTelemetry, plus a weekly eval aggregation of false-negative/false-positive rates. This also feeds threshold recalibration (gap #6).</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">6 · Embedding has no guaranteed semantic backbone</span><span><span class="pill missing">high</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">If the Transformers.js model download fails (lambda cold-start, network blip), the embedder <em>permanently</em> degrades to the non-semantic hashed fallback for that process. Requests behave differently depending on whether the model cached.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">A guaranteed embedding service: a hosted API (reliable, ~$0.02/1M tokens) or a pre-warmed, version-pinned local model with a health check that fails fast rather than silently degrading. Keep the hashed fallback purely as a last-resort safety valve.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">7 · Clinical knowledge is hand-authored (won't scale past PFPS)</span><span><span class="pill stub">medium</span> <span class="pill eff">L</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">30 hardcoded SNOMED codes + 8 hand-written clinical edges; only PFPS → 5 contraindicated patterns. Scaling to ACL tears, rotator cuff, lumbar strain, etc. means hand-authoring hundreds of edges.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">A structured, versioned clinical-knowledge layer: <code>clinical_rules(injury_snomed, pattern, sourced, created_by, version, active)</code> authored by a clinician, A/B-testable in production, with a coach-feedback loop that flags false exclusions. Treat contraindication rules as data, not code.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">8 · Binary safety model (no risk bands or coach override)</span><span><span class="pill stub">medium</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">An exercise is included or excluded — full stop. No notion of risk level or "member can do light leg press despite knee pain" / "equipment can be rented this week."</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Graduated safety: tiered exclusion reasons → a <code>riskScore ∈ [0,1]</code> per exercise, with a member/coach <em>tolerance</em> threshold (conservative/moderate/aggressive) and a justified-override path. Tier 0 (synthetic/dislike/explicit) stays non-overridable.</div></div>
+      </div>
+    </div>
+
+    <p style="margin-top:18px;"><strong>Also flagged:</strong> no runtime caching of the resolver alias index or deserialized embeddings (rebuilt every request); thresholds hand-tuned on a ~40-term eval set with no production calibration loop; the graph is read-only at runtime (no incremental "I bought a band" / "my knee feels better" updates without a re-seed).</p>
+
+    <h3>The recommended production shape</h3>
+    <pre><span class="c">// Singleton catalog graph — loaded once, frozen, reused by every request</span>
+let catalogGraph = null;
+function getCatalogGraph() {
+  if (!catalogGraph) catalogGraph = <span class="k">KnowledgeGraph.fromDb</span>(db, { memberFilter: null });
+  return Object.freeze(catalogGraph);              <span class="c">// immutable between seeds</span>
+}
+
+<span class="c">// Per-request member view = catalog ∪ this member's small delta (1-10 nodes)</span>
+function getMemberGraph(memberId) {
+  const member = db.query(<span class="g">"SELECT * FROM nodes WHERE member_id = ?"</span>, memberId);
+  return KnowledgeGraph.fromArrays([...catalog.nodes(), ...member], ...);
+}
+
+<span class="c">// Resolver: sync fuzzy for most input, async semantic for disambiguation</span>
+await resolver.<span class="k">resolveAsync</span>(term);                 <span class="c">// awaits a REAL query embedding</span>
+qdrant.<span class="k">search</span>(vec, topK, { filter: safetyCritical ? [<span class="g">"injury"</span>,<span class="g">"joint"</span>] : any });</pre>
+
+    <div class="callout">
+      <div class="ct">Recommendation</div>
+      <p style="margin:6px 0 0;color:var(--ink2);"><strong>MVP →</strong> keep local Transformers.js + an in-memory HNSW index, cache the catalog graph + resolver index at startup, and make the query path async-semantic. Zero new infra, fixes the three biggest correctness/scale issues. <strong>Production scale (10k+ members) →</strong> Qdrant (or pgvector if you move to Postgres) + a hosted embeddings API + per-member graph partitions + full telemetry. The graph can stay in SQL; the vector search and the member isolation are what need to leave the single-file model.</p>
+    </div>
+  </section>
+
+  <!-- ============ REAL VS FACADE ============ -->
+  <section id="facade">
+    <h2><span class="num">03</span> Real vs façade — the persistence gap</h2>
+    <p class="section-lede">The most important thing to understand before a demo: the reasoning engine is real and tested; the <em>write path</em> is not connected. Edits look like they persist but don't.</p>
+
+    <div class="gap crit">
+      <div class="gh"><span class="gt">The APPLY button updates React state, not the database</span><span><span class="pill missing">critical</span> <span class="pill eff">S→M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel want">Ideal demo</div><div class="rtext">Click APPLY → persist the edit to the <code>plans</code> table → write a <code>provenance</code> record → re-render with the change visible <em>across reloads</em>.</div></div>
+        <div class="row"><div class="rlabel now">What the trace shows</div><div class="rtext"><code>ProposalCard onApply</code> → <code>CoachPanel</code> → <code>setProposalState({[id]:"applied"})</code> — <strong>local React state only</strong>. No Server Action, no DB write. <code>applyCascade()</code> exists in <code>cascade.ts</code> and has 30+ tests, but is <strong>never called from the live app</strong>. The <code>plans</code>/<code>provenance</code> tables are <strong>never written</strong> — only the seed writes. On reload, <code>buildJordanPlan()</code> regenerates the plan from scratch and the edit is gone.</div></div>
+        <div class="row"><div class="rlabel gap">The delta</div><div class="rtext">The card displays "CHANGE APPLIED · PROVENANCE WRITTEN" whenever state ≠ pending — visually implying durability that doesn't exist. The hard parts (cascade logic, per-child gating, content-hash staleness) are done and tested. The missing piece is the wire.</div></div>
+        <div class="row"><div class="rlabel path">Production path</div><div class="rtext">A ~100-line Server Action: <code>applyProposal()</code> calls the existing <code>applyCascade()</code>, writes the new plan document + a provenance row atomically, and returns confirmation. Wire APPLY to it (with loading/error states), and make <code>build/page.tsx</code> read from the <code>plans</code> table when a saved plan exists instead of always rebuilding. Don't show "PROVENANCE WRITTEN" until the write confirms.</div></div>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>Feature</th><th>Real?</th><th>Persists?</th><th>Tested?</th><th class="r">To complete</th></tr></thead>
+      <tbody>
+        <tr><td>Exercise catalog / KG</td><td><span class="pill ok">yes</span></td><td>seeded</td><td><span class="pill ok">yes</span></td><td class="r">—</td></tr>
+        <tr><td>Safety filter</td><td><span class="pill ok">yes</span></td><td>in-memory</td><td><span class="pill ok">yes</span></td><td class="r">—</td></tr>
+        <tr><td>Cascade proposal (propose)</td><td><span class="pill ok">yes</span></td><td><span class="pill missing">never</span></td><td><span class="pill ok">30+</span></td><td class="r">Server Action</td></tr>
+        <tr><td>Agent + <code>propose_edit</code></td><td><span class="pill ok">yes</span></td><td><span class="pill missing">no exec</span></td><td><span class="pill ok">yes</span></td><td class="r">wire executor</td></tr>
+        <tr><td><strong>APPLY button</strong></td><td><span class="pill partial">exists</span></td><td><span class="pill missing">local only</span></td><td><span class="pill missing">no</span></td><td class="r">Server Action</td></tr>
+        <tr><td>"Provenance written" message</td><td><span class="pill partial">shown</span></td><td><span class="pill missing">misleading</span></td><td><span class="pill missing">no</span></td><td class="r">guard on write</td></tr>
+        <tr><td>Plan across reload</td><td><span class="pill missing">rebuilt</span></td><td><span class="pill missing">no</span></td><td>—</td><td class="r">read from DB</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout good">
+      <div class="ct">★ The reassuring part</div>
+      <p style="margin:6px 0 0;color:var(--ink2);">The code is <em>more</em> durable than the demo suggests. The schema (<code>plans</code>, <code>provenance</code>), the cascade harness, the per-child safety gate, the content-hash staleness guard, and the inverse-op rollback are all built and tested. They're simply not wired to a button. Closing the headline gap is a focused 2–3 day task, not a rebuild.</p>
+    </div>
+  </section>
+
+  <!-- ============ DEMO GAPS ============ -->
+  <section id="demo">
+    <h2><span class="num">04</span> Other demo &amp; copilot gaps</h2>
+    <p class="section-lede">Beyond persistence, the gaps between "works on the happy path" and "demo-able + trustworthy."</p>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">Chat history &amp; image retrieval not plumbed</span><span><span class="pill stub">stubbed</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel want">PRD wants</div><div class="rtext">"Coach logs in, works the brief; sees past chat history and images." Ground answers in actual prior conversations.</div></div>
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext"><code>member-context.json</code> has a seeded <code>chat_history</code> field, but the copilot's <code>query_member_graph</code> never retrieves it, and there's no image picker/storage. "What did we discuss last week?" isn't grounded in history.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Add a <code>chat_history</code> field to <code>query_member_graph</code> (the data's already there); add an image-attachment field to the composer + schema for member-submitted photos (lab results, posture).</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">Serialized demo traces missing from <code>/docs/</code></span><span><span class="pill stub">stubbed</span> <span class="pill eff">S</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel want">PRD wants</div><div class="rtext">"2–3 example inputs with their generated plans — one injury case + one limited-equipment case — showing the plan and the provenance/filtering trace."</div></div>
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">Both scenarios are described in the README and verified by tests, but there's no runnable serialized artifact (input → resolved terms → included/excluded with paths → substitutions) a reviewer can read without writing code.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">A 15-minute script: run the generator against the two seeded prompts, serialize <code>{included, excluded, substitutions, trace}</code> to <code>docs/demo-traces/*.md</code>. Pure presentation — the capability is live.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">Programs / Exercises pages real but thin</span><span><span class="pill partial">partial</span> <span class="pill eff">S–M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">Programs lists the plan's blocks (real read); Exercises lists all 50 catalog exercises (real read). But both are single-member and unfiltered — Exercises doesn't show which are safe for the current member, Programs has no template library.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Filter Exercises by the member's safety constraints (the filter already exists); add a member param to Programs. Template library is a deferred (L) follow-up.</div></div>
+      </div>
+    </div>
+
+    <div class="gap">
+      <div class="gh"><span class="gt">No error / loading / staleness UI; mock auth + single member</span><span><span class="pill stub">stubbed</span> <span class="pill eff">M</span></span></div>
+      <div class="gb">
+        <div class="row"><div class="rlabel now">Now</div><div class="rtext">Agent stream errors break silently (no error boundary); a cascade staleness rejection has no "plan changed, reload" UI; login is a placeholder that ignores credentials and "J. RIVERA" is hardcoded in the nav.</div></div>
+        <div class="row"><div class="rlabel path">Path</div><div class="rtext">Error boundaries + retry on the agent stream; a staleness-refresh prompt; a mock session-based member selector reading from the <code>members</code> table. Real OAuth is an XL production item, deferred per the README.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section id="roadmap">
+    <h2><span class="num">05</span> Prioritized roadmap to production</h2>
+    <p class="section-lede">What to do, in order. Phase 1 is the one that turns a convincing demo into a real product.</p>
+
+    <h3><span class="pill missing">Phase 1</span> &nbsp;Make it durable &amp; honest <span style="color:var(--ink4);font-weight:400;font-size:14px;">(~2–3 days)</span></h3>
+    <ol>
+      <li><strong>Server Action to persist edits</strong> — <code>applyProposal()</code> calls the existing <code>applyCascade()</code>, writes <code>plans</code> + <code>provenance</code> atomically.</li>
+      <li><strong>Wire APPLY/REJECT</strong> to the Server Action with loading + error states; only show "PROVENANCE WRITTEN" on confirmed write.</li>
+      <li><strong>Read saved plans</strong> in <code>build/page.tsx</code> instead of always rebuilding — edits survive reload.</li>
+      <li><strong>Serialize the two demo traces</strong> into <code>/docs/</code> (PRD deliverable, 15-min script).</li>
+    </ol>
+
+    <h3><span class="pill stub">Phase 2</span> &nbsp;KG/vector correctness + demo polish <span style="color:var(--ink4);font-weight:400;font-size:14px;">(~1–2 weeks)</span></h3>
+    <ol>
+      <li><strong>Async-semantic resolver</strong> (<code>resolveAsync</code>) — make Pass 3 actually semantic at query time (gap §02-1).</li>
+      <li><strong>Cache the catalog graph + resolver index</strong> at startup (gap §02-2).</li>
+      <li><strong>Wire chat-history retrieval</strong> into <code>query_member_graph</code>; add error boundaries + staleness UI.</li>
+      <li><strong>Filter the Exercises page</strong> by member safety; mock multi-member selector.</li>
+    </ol>
+
+    <h3><span class="pill partial">Phase 3</span> &nbsp;Production-grade scale &amp; ops <span style="color:var(--ink4);font-weight:400;font-size:14px;">(~3–4 weeks)</span></h3>
+    <ol>
+      <li><strong>Per-member graph partitions</strong> + a vector DB (Qdrant/pgvector) with a hosted embedding service (gaps §02-3/4/6).</li>
+      <li><strong>Observability</strong> — per-decision telemetry, an eval pipeline, threshold recalibration loop (gap §02-5).</li>
+      <li><strong>Versioned clinical-knowledge layer</strong> + graduated risk-band safety with coach override (gaps §02-7/8).</li>
+      <li><strong>Real auth</strong>, multi-tenant data isolation, program template library.</li>
+    </ol>
+
+    <div class="callout">
+      <div class="ct">⊙ The one-sentence takeaway</div>
+      <p style="margin:6px 0 0;color:var(--ink2);">The graded core — the knowledge graph and its deterministic, auditable safety reasoning — is genuinely strong and production-shaped in its <em>logic</em>; what stands between it and production is (1) <strong>wiring the APPLY write-path that already exists but isn't connected</strong>, and (2) <strong>upgrading the KG/vector layer from single-file-dev-convenience to cached, per-member, vector-indexed, and observable</strong>.</p>
+    </div>
+  </section>
+
+  <div class="footnote">
+    COACH·OS gap walkthrough · synthesized from a three-lens subagent audit (PRD-vs-implementation, ideal-demo, KG/vector deep-dive) reading the actual code under <code>src/lib/</code>, <code>app/</code>, and <code>components/</code>. Status marks reflect verified code behavior, not comments or plans. File references are repo-relative to <code>future2.0/</code>.
+  </div>
+
+</div>
+</body>
+</html>
