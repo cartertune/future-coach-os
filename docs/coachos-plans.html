@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>COACH·OS — Two Plans: APPLY Persistence + Vector/Graph Upgrade</title>
+<style>
+  :root{
+    --bg:#0c0b0c; --panel:#171517; --panel2:#201d20; --seam:#332e32; --seam2:#262225;
+    --ink:#f7f4f5; --ink2:#c2bcbf; --ink3:#8b858a; --ink4:#5c565a;
+    --mono:#d4ced1; --mono2:#9a9498;
+    --accent:#e83a35; --accent-ink:#fff2f1; --accent-rgb:232,58,53;
+    --blue:#6fb3ff; --blue-br:#244055; --blue-rgb:111,179,255;
+    --ok:#5fcf94; --ok-br:#234735;
+    --warn:#f0b15a; --warn-br:#523c22;
+    --partial:#b6a9f0; --partial-br:#3a3258;
+    --flag:#ff7a5c; --flag-br:#5a2f28;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    --radius:8px; --radius-md:14px; --radius-lg:18px;
+    --shadow:0 2px 6px rgba(0,0,0,.5); --shadow-pop:0 10px 30px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px 120px;}
+  a{color:var(--accent-ink);}
+  code,.mono{font-family:var(--font-mono);font-size:.86em;}
+  code{background:var(--panel2);border:1px solid var(--seam2);border-radius:5px;padding:1px 5px;color:var(--mono);}
+
+  /* header */
+  header.hero{padding:64px 0 40px;border-bottom:1px solid var(--seam);}
+  .kicker{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);}
+  .kicker b{color:var(--accent);}
+  h1{font-size:38px;line-height:1.12;font-weight:800;margin:14px 0 16px;letter-spacing:-0.01em;}
+  .lede{font-size:18px;color:var(--ink2);max-width:66ch;}
+  .meta{margin-top:22px;font-family:var(--font-mono);font-size:12px;color:var(--ink4);letter-spacing:.04em;}
+
+  /* plan-pick band */
+  .verdict{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 0;}
+  .vcard{flex:1;min-width:240px;border:1px solid var(--seam);border-radius:var(--radius-md);background:var(--panel);padding:16px 18px;box-shadow:var(--shadow);}
+  .vcard.a{border-color:var(--accent);} .vcard.b{border-color:var(--blue-br);}
+  .vcard .vlabel{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mono2);}
+  .vcard .vbig{font-size:23px;font-weight:800;margin:6px 0 4px;line-height:1.15;}
+  .vcard .vsub{font-size:12.5px;color:var(--ink3);}
+  .vbig.red{color:var(--accent);} .vbig.blue{color:var(--blue);}
+
+  /* nav / toc */
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(12,11,12,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--seam);margin:0 -24px 0;padding:12px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  nav.toc a{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);text-decoration:none;padding:4px 9px;border:1px solid var(--seam);border-radius:var(--radius);}
+  nav.toc a:hover{color:var(--accent-ink);border-color:var(--accent);}
+  nav.toc .sep{flex:1;}
+  nav.toc .tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--ink4);text-transform:uppercase;}
+
+  section{padding:46px 0 0;}
+  .planhead{border-top:2px solid var(--accent);margin-top:60px;padding-top:34px;}
+  .planhead.b{border-top-color:var(--blue);}
+  h2{font-size:27px;font-weight:800;margin:0 0 6px;letter-spacing:-0.01em;display:flex;align-items:center;gap:12px;}
+  h2 .num{font-family:var(--font-mono);font-size:13px;color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius);padding:3px 8px;letter-spacing:.06em;}
+  h2.b .num{color:var(--blue);border-color:var(--blue-br);}
+  h3{font-size:18px;font-weight:700;margin:34px 0 10px;display:flex;align-items:center;gap:10px;}
+  h3 .uid{font-family:var(--font-mono);font-size:11px;color:var(--accent);border:1px solid var(--seam);border-radius:5px;padding:2px 7px;letter-spacing:.04em;}
+  h3.b .uid{color:var(--blue);}
+  h4{font-size:15px;font-weight:700;margin:22px 0 6px;color:var(--ink);}
+  .section-lede{color:var(--ink2);font-size:16px;max-width:68ch;margin:8px 0 18px;}
+  p{margin:12px 0;}
+  ul,ol{margin:12px 0;padding-left:22px;} li{margin:6px 0;color:var(--ink2);}
+  strong{color:var(--ink);}
+  .small{font-size:13px;color:var(--ink3);}
+
+  /* status pills */
+  .pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 7px 2px;border-radius:var(--radius);white-space:nowrap;vertical-align:middle;}
+  .pill.ok{color:var(--ok);border:1px solid var(--ok-br);}
+  .pill.partial{color:var(--partial);border:1px solid var(--partial-br);}
+  .pill.stub{color:var(--warn);border:1px solid var(--warn-br);}
+  .pill.missing{color:var(--flag);border:1px solid var(--flag-br);}
+  .pill.blue{color:var(--blue);border:1px solid var(--blue-br);}
+  .pill.eff{color:var(--mono2);border:1px solid var(--seam);}
+
+  /* unit card */
+  .unit{border:1px solid var(--seam);border-radius:var(--radius-md);background:var(--panel);margin:20px 0;overflow:hidden;box-shadow:var(--shadow);}
+  .unit .uh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--panel2);border-bottom:1px solid var(--seam);}
+  .unit .uh .ut{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;}
+  .unit .uh .ut .uid{font-family:var(--font-mono);font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:2px 7px;}
+  .unit.b .uh .ut .uid{color:var(--blue);border-color:var(--blue-br);}
+  .unit .ub{padding:8px 18px 18px;}
+  .unit .row{margin:13px 0;}
+  .unit .rlabel{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mono2);margin-bottom:4px;}
+  .unit .rlabel.goal{color:var(--ink3);}
+  .unit .rlabel.files{color:var(--blue);}
+  .unit .rlabel.app{color:var(--ink3);}
+  .unit .rlabel.test{color:var(--ok);}
+  .unit .rlabel.verify{color:var(--warn);}
+  .unit .rtext{color:var(--ink2);font-size:14.5px;}
+  .unit ul{margin:6px 0;}
+  .filelist code{display:inline-block;margin:2px 6px 2px 0;}
+
+  /* callout */
+  .callout{border:1px solid var(--accent);border-left:3px solid var(--accent);border-radius:var(--radius);background:rgba(var(--accent-rgb),.08);padding:16px 18px;margin:22px 0;}
+  .callout .ct{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:6px;}
+  .callout.good{border-color:var(--ok-br);border-left-color:var(--ok);background:rgba(95,207,148,.07);}
+  .callout.good .ct{color:var(--ok);}
+  .callout.blue{border-color:var(--blue-br);border-left-color:var(--blue);background:rgba(var(--blue-rgb),.07);}
+  .callout.blue .ct{color:var(--blue);}
+  .callout p{margin:6px 0 0;color:var(--ink2);}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;border:1px solid var(--seam);border-radius:var(--radius);overflow:hidden;}
+  th{text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mono2);font-weight:400;padding:9px 12px;background:var(--panel2);border-bottom:1px solid var(--seam);}
+  td{padding:9px 12px;border-bottom:1px solid var(--seam2);color:var(--ink2);vertical-align:top;}
+  tr:last-child td{border-bottom:0;}
+  td.r{white-space:nowrap;}
+  td .sev{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 6px;border-radius:5px;}
+  .sev.high{color:var(--accent);border:1px solid var(--flag-br);}
+  .sev.med{color:var(--warn);border:1px solid var(--warn-br);}
+  .sev.low{color:var(--ok);border:1px solid var(--ok-br);}
+
+  /* code block */
+  pre{background:#0a090a;border:1px solid var(--seam);border-radius:var(--radius);padding:14px 16px;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:var(--mono);margin:16px 0;}
+  pre .c{color:var(--ink4);} pre .k{color:var(--accent-ink);} pre .g{color:var(--ok);} pre .w{color:var(--warn);} pre .b{color:var(--blue);}
+
+  /* mermaid-ish flow */
+  .flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:18px 0;font-family:var(--font-mono);font-size:11px;}
+  .flow .node{border:1px solid var(--seam);border-radius:var(--radius);background:var(--panel2);padding:7px 11px;color:var(--ink);white-space:nowrap;}
+  .flow .node.hl{border-color:var(--accent);color:var(--accent-ink);background:rgba(var(--accent-rgb),.12);}
+  .flow .node.hlb{border-color:var(--blue-br);color:var(--blue);background:rgba(var(--blue-rgb),.12);}
+  .flow .arr{color:var(--ink4);padding:0 8px;}
+  .flow .arrd{color:var(--ink4);padding:0 8px;}
+
+  .footnote{margin-top:60px;padding-top:24px;border-top:1px solid var(--seam);font-size:13px;color:var(--ink4);}
+  details{border:1px solid var(--seam);border-radius:var(--radius);margin:12px 0;background:var(--panel);}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:14px;list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary::before{content:"▸ ";color:var(--accent);}
+  details[open] summary::before{content:"▾ ";}
+  details .dc{padding:0 16px 14px;color:var(--ink2);font-size:14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">COACH<b>·</b>OS · IMPLEMENTATION PLANS</div>
+    <h1>Two plans: make APPLY real, and make the knowledge graph production-shaped.</h1>
+    <p class="lede">Both plans trace back to the gap walkthrough's two headline findings — the <strong>APPLY façade</strong> and the <strong>dev-grade vector/graph layer</strong>. Plan A wires the persistence write-path so edits actually survive a reload. Plan B closes the four KG/vector runtime gaps with zero new infrastructure, borrowing patterns from the <code>futurefit</code> GraphRAG service.</p>
+    <div class="meta">Generated 2026-06-05 · sources: <code>docs/plans/2026-06-05-002-feat-apply-persistence-plan.md</code> · <code>docs/plans/2026-06-05-003-feat-vector-graph-upgrade-plan.md</code> · origin <code>docs/coachos-gap-walkthrough.html</code></div>
+
+    <div class="verdict">
+      <div class="vcard a"><div class="vlabel">Plan A · the headline fix</div><div class="vbig red">Make APPLY persist</div><div class="vsub">The hard logic (<code>applyCascade</code>) is built &amp; tested — it's just never called. 4 units wire it.</div></div>
+      <div class="vcard b"><div class="vlabel">Plan B · scale the core</div><div class="vbig blue">Vector / graph upgrade</div><div class="vsub">Cache the kernel, make Pass-3 semantic, add a vector-index seam + dim-guard + trace. In-process only.</div></div>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#planA">Plan A · APPLY</a>
+    <a href="#a-problem">Frame</a>
+    <a href="#a-flow">Data flow</a>
+    <a href="#a-units">Units</a>
+    <a href="#a-risk">Risks</a>
+    <span class="sep"></span>
+    <a href="#planB">Plan B · Vector/Graph</a>
+    <a href="#b-gaps">Gaps</a>
+    <a href="#b-ref">futurefit</a>
+    <a href="#b-units">Units</a>
+    <a href="#b-scale">Prod scale</a>
+  </nav>
+
+  <!-- =================================================================== -->
+  <!-- ============================ PLAN A =============================== -->
+  <!-- =================================================================== -->
+  <section id="planA" class="planhead">
+    <h2><span class="num">A</span> Make APPLY persist — wire the proposal write-path</h2>
+    <p class="section-lede"><strong>The single biggest production gap.</strong> Clicking <strong>APPLY</strong> on a proposal card updates local React state only. <code>applyCascade()</code> exists and is tested with 30+ cases but is <em>never called from the live app</em>; the <code>plans</code> and <code>provenance</code> tables are schema-correct but never written. The card even shows "PROVENANCE WRITTEN" — reload, and the edit is gone. This plan connects the wire.</p>
+
+    <div class="callout good">
+      <div class="ct">★ Why this is small, not scary</div>
+      <p>The <em>hard</em> logic is already built and tested. <code>applyCascade()</code> performs an atomic, staleness-guarded apply and returns the new plan; <code>rollbackCascade()</code> replays inverse ops; <code>proposeCascade()</code> produces the reviewable child-diff set with the per-child safety gate. The <code>plans</code>/<code>provenance</code> tables exist with the right columns. What's missing is a <strong>server write-path</strong> (a Server Action that persists) and a <strong>read-path</strong> (a build page that reads the saved plan). Four units.</p>
+    </div>
+  </section>
+
+  <section id="a-problem">
+    <h3>Problem frame &amp; scope</h3>
+    <p>A coach proposes a change, reviews it on the proposal card, and clicks <strong>APPLY</strong>. They reasonably expect the edit to be durable — visible across reloads, with provenance recorded. Today the click flips a React state flag and nothing reaches the database. The headline CTA of the entire product is a façade.</p>
+    <p>This plan makes one coherent capability real: <strong>propose → APPLY → execute → persist → reconcile → survives reload</strong>, with provenance written and staleness handled.</p>
+
+    <h4>Key decisions</h4>
+    <table>
+      <thead><tr><th>Decision</th><th>Choice</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr><td class="r">Write mechanism</td><td><strong>Server Actions</strong> (not API routes)</td><td>Idiomatic Next 16 write path, co-located with the build route; avoids a bespoke API layer.</td></tr>
+        <tr><td class="r">What <code>applyProposal</code> calls</td><td>The <strong>existing</strong> <code>applyCascade()</code> / <code>handleProposeEdit</code></td><td>The cascade logic (atomic apply, staleness via <code>contentHash</code>, per-child gate) is built and tested. The action is a thin marshaller.</td></tr>
+        <tr><td class="r">Initial plan</td><td>Generate once via <code>buildJordanPlan()</code>, then <strong>persist it</strong>; later loads read the row</td><td>Keeps the "one command to run" seed flow intact while making edits durable.</td></tr>
+        <tr><td class="r">Staleness</td><td>Reuse <code>contentHash</code> (already in <code>cascade.ts</code> + the <code>plans.contentHash</code> column)</td><td><code>applyCascade</code> already rejects on hash mismatch with <code>reason:'stale'</code>.</td></tr>
+        <tr><td class="r">Provenance</td><td>One <code>provenance</code> row per applied / rejected / rolled-back activity</td><td>The table + <code>activity</code> enum (<code>generate&nbsp;|&nbsp;apply&nbsp;|&nbsp;reject&nbsp;|&nbsp;cascade&nbsp;|&nbsp;rollback</code>) already exist.</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Deferred to follow-up</h4>
+    <ul>
+      <li>Multi-member persistence (one plan per member) — schema already carries <code>memberId</code>, so it's a thin extension.</li>
+      <li>Full optimistic-UI with per-proposal inverse-patch revert — start with a simpler "pending → confirmed/failed" flow.</li>
+      <li>An undo/history UI over the <code>provenance</code> audit log.</li>
+    </ul>
+  </section>
+
+  <section id="a-flow">
+    <h3>The data flow</h3>
+    <p class="small">Directional — intended flow for review, not implementation spec.</p>
+    <div class="flow">
+      <span class="node">CoachPanel</span><span class="arr">→</span>
+      <span class="node hl">applyProposal (Server Action)</span><span class="arr">→</span>
+      <span class="node">loadPlan</span><span class="arr">→</span>
+      <span class="node hl">applyCascade</span><span class="arr">→</span>
+      <span class="node">savePlan + provenance (1 txn)</span><span class="arr">→</span>
+      <span class="node">reconcile store</span>
+    </div>
+    <pre><span class="c">// the load-bearing rule</span>
+The Server Action is the <span class="k">only</span> place edits persist.
+The client never writes — it sends a request and reconciles from the returned plan.
+applyCascade re-checks staleness; the safety gate already ran inside proposeCascade.
+<span class="g">applied</span>  → savePlan(plan) + appendProvenance('apply') in one transaction → {ok:true, plan}
+<span class="w">stale</span>    → {ok:false, reason:'stale'} → client refreshes, never clobbers</pre>
+  </section>
+
+  <section id="a-units">
+    <h3>Implementation units <span class="pill eff">4 units · U1→(U2∥U3)→U4</span></h3>
+
+    <div class="unit a">
+      <div class="uh"><div class="ut"><span class="uid">U1</span> Plan persistence layer</div><span class="pill blue">new module</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">A small typed module that reads the current plan and writes a new version atomically alongside a provenance row — the single source of truth for plan durability.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/db/plan-store.ts</code> <code>test/db/plan-store.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><ul>
+          <li><code>loadPlan(planId)</code> → <code>{ document, contentHash, version } | null</code></li>
+          <li><code>savePlan({ plan, activity, payload, parentId? })</code> — in <strong>one transaction</strong>: upsert the <code>plans</code> row (new document, recomputed <code>contentHash</code> via the existing helper from <code>cascade.ts</code>, <code>version+1</code>), AND insert a <code>provenance</code> row. better-sqlite3 transactions are synchronous — wrap with <code>sqlite.transaction(...)</code>.</li>
+          <li><code>ensurePlan(planId, build)</code> — if no row, generate + persist with <code>activity:'generate'</code> and return it. This materializes the initial plan once.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Round-trip:</em> <code>savePlan</code> then <code>loadPlan</code> returns the same document; hash matches; version incremented.</li>
+          <li><em>Provenance append:</em> a <code>savePlan</code> with <code>activity:'apply'</code> inserts exactly one row with that activity + payload + planId.</li>
+          <li><em>ensurePlan creates once:</em> first call generates + persists; second reads the existing row and does not regenerate.</li>
+          <li><em>Atomicity:</em> a forced provenance-insert throw rolls back the plan upsert (row unchanged) on a <code>:memory:</code> db.</li>
+          <li><em>Absent plan:</em> <code>loadPlan('nope')</code> returns null.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify · execution note</div><div class="rtext"><strong>Test-first</strong> — the round-trip + provenance contract is the foundation U2 depends on. Mirror <code>seed.ts</code>'s transaction usage; reuse <code>contentHash()</code> (do not re-implement hashing).</div></div>
+      </div>
+    </div>
+
+    <div class="unit a">
+      <div class="uh"><div class="ut"><span class="uid">U2</span> Server Actions: applyProposal / rejectProposal / refreshArtifact</div><span class="pill blue">new · "use server"</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">The server write-path. Thin Server Actions that marshal a proposal into the existing cascade functions, persist via U1, and return the reconciled plan (or a staleness signal). <strong>The wire that was missing.</strong></div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>app/(app)/build/actions.ts</code> <code>test/actions/apply-proposal.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><ul>
+          <li><code>applyProposal({ planId, op, target, … , baseHash })</code>: load → if <code>baseHash</code> ≠ current hash, return <code>{ok:false, reason:'stale'}</code> (don't clobber). Build the edit (<code>swap</code> constructs the child diff; <code>generate</code> calls <code>generateSession()</code> for the day under current constraints).</li>
+          <li><strong>Re-run the safety gate server-side</strong> (<code>gateChildExercises</code> / <code>proposeCascade</code> → <code>applyCascade</code>) — an unsafe or out-of-catalog edit is blocked even if the client is compromised. Defense in depth: the harness, not the client, is the authority.</li>
+          <li>On <code>applied</code>: <code>savePlan({ plan, activity:'apply', payload })</code> → <code>{ok:true, plan}</code>. On gate/rejected: <code>{ok:false, reason}</code>.</li>
+          <li><code>rejectProposal</code>: append a <code>reject</code> provenance row (no plan mutation). <code>refreshArtifact</code>: return the current persisted plan for post-staleness reconcile.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Apply persists (swap &amp; generate):</em> valid edits return <code>{ok:true, plan}</code>, <code>loadPlan</code> shows the change, a provenance apply row exists; generated exercises are all in the safe set.</li>
+          <li><em>Stale reject:</em> a mismatched <code>baseHash</code> returns <code>{ok:false, reason:'stale'}</code> and does not mutate the plan.</li>
+          <li><em>Unsafe blocked server-side:</em> a swap to a contraindicated/out-of-catalog id is rejected by the gate and never persisted — even though the client "approved" it.</li>
+          <li><em>Reject writes provenance, not the plan;</em> <em>atomic multi-child</em> cascade persists all or none.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify · execution note</div><div class="rtext"><strong>Test-first</strong> on the stale-reject and unsafe-block paths — these are the integrity guarantees. Reuse <code>handleProposeEdit</code>'s gating shape; <code>applyCascade</code>/<code>proposeCascade</code> are the execution primitives.</div></div>
+      </div>
+    </div>
+
+    <div class="unit a">
+      <div class="uh"><div class="ut"><span class="uid">U3</span> Build page reads the saved plan</div><span class="pill stub">modify</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">Make the persisted plan the source of truth for the build page — read it when it exists, materialize + persist once when it doesn't — so edits survive reload.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>app/(app)/build/page.tsx</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext">Replace the unconditional <code>buildJordanPlan(...)</code> with <code>ensurePlan(PLAN_ID, () =&gt; buildJordanPlan({ graph, constraints, resolver }))</code>. Recompute <code>constraintCounts</code>/<code>memberView</code>/<code>charts</code> from the <em>loaded</em> plan. Keep the async RSC + plain-JSON boundary intact (the loaded document is already plain JSON — no Map/Date/class crosses to the client).</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext">Covered via U1's <code>ensurePlan</code> tests plus one integration check: loading the page twice reads the same persisted plan id and does not regenerate.</div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">Apply an edit (U4), reload <code>/build</code>, the edit persists; the DB shows one plan row, not a regenerated one.</div></div>
+      </div>
+    </div>
+
+    <div class="unit a">
+      <div class="uh"><div class="ut"><span class="uid">U4</span> Wire APPLY/REJECT through the Server Action</div><span class="pill stub">modify · client</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">Connect the proposal card's APPLY/REJECT to the U2 Server Actions, with genuine loading/error/staleness states, and only show "PROVENANCE WRITTEN" after a confirmed DB write. Reconcile the store from the returned plan.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>components/build/CoachPanel.tsx</code> <code>components/build/ProposalCard.tsx</code> <code>store/artifact-store.ts</code> <code>test/components/apply-persist.test.tsx</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><ul>
+          <li><code>onApply</code> calls <code>applyProposal</code> in a transition. Pending → "applying…". On <code>{ok:true, plan}</code> → mark applied, show "PROVENANCE WRITTEN", <code>reconcile(plan)</code> into the store. On <code>{ok:false, reason:'stale'}</code> → "the plan changed — refreshing…", call <code>refreshArtifact</code>, reconcile, clear the card without auto-retry. Other failure → dismissible error with retry.</li>
+          <li><strong>Remove the unconditional "PROVENANCE WRITTEN"</strong> — it now renders only in the confirmed-applied state, fixing the misleading-façade behavior.</li>
+          <li><code>reconcile(plan)</code> in the store replaces the plan (server response is authoritative); the center diff rows + breadcrumb + constraint counts derive from it.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Confirmed:</em> APPLY → on <code>{ok:true}</code> shows applied + "PROVENANCE WRITTEN", store reconciles. <em>No premature "written":</em> not shown while pending.</li>
+          <li><em>Stale → refresh:</em> <code>{ok:false, reason:'stale'}</code> shows the refresh message, calls <code>refreshArtifact</code>, clears without retrying. <em>Failure → retry;</em> <em>REJECT</em> marks rejected without mutating the store's plan.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">In the live app: APPLY shows "applying…" then "PROVENANCE WRITTEN" only after the write, the change reconciles into the center panel, and survives reload.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="a-risk">
+    <h3>Risk analysis</h3>
+    <table>
+      <thead><tr><th>#</th><th>Risk</th><th>Sev</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td class="r">R1</td><td><strong>Client-trusted edit bypasses safety</strong></td><td class="r"><span class="sev high">HIGH</span></td><td>The Server Action re-runs the safety gate before persisting — the harness, not the client, is the authority. <span class="small">(U2)</span></td></tr>
+        <tr><td class="r">R2</td><td><strong>Lost-update / concurrent clobber</strong></td><td class="r"><span class="sev high">HIGH</span></td><td><code>contentHash</code> staleness + <code>baseHash</code> on the action → stale apply rejected, never silently overwrites. <span class="small">(U1, U2)</span></td></tr>
+        <tr><td class="r">R3</td><td>Partial write (plan saved, provenance not)</td><td class="r"><span class="sev med">MED</span></td><td>Single better-sqlite3 transaction wraps both writes — all or none. <span class="small">(U1)</span></td></tr>
+        <tr><td class="r">R4</td><td>Store drifts from DB</td><td class="r"><span class="sev med">MED</span></td><td>Client never writes; reconciles from the server-returned plan. <span class="small">(U4)</span></td></tr>
+        <tr><td class="r">R5</td><td>RSC serialization break</td><td class="r"><span class="sev low">LOW</span></td><td>The persisted document is already plain JSON. <span class="small">(U3)</span></td></tr>
+        <tr><td class="r">R6</td><td>"generate" op produces an unsafe session at apply</td><td class="r"><span class="sev med">MED</span></td><td><code>generateSession()</code> draws only from the safe set; the per-child gate re-validates at apply. <span class="small">(U2)</span></td></tr>
+      </tbody>
+    </table>
+
+    <details>
+      <summary>Open questions deferred to implementation</summary>
+      <div class="dc">
+        <ul>
+          <li><strong>Reject provenance granularity</strong> — record rejected proposals or only applied changes. Lean: record them (cheap, useful audit).</li>
+          <li><strong>generate-op diff representation</strong> — store the full new day or a diff. Lean: store the resulting plan document; <code>provenance.payload</code> carries op detail.</li>
+          <li><strong>Initial-plan idempotency under concurrent first-loads</strong> — an <code>INSERT OR IGNORE</code> on the plan id makes it safe; confirm the upsert shape at implementation.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- ============================ PLAN B =============================== -->
+  <!-- =================================================================== -->
+  <section id="planB" class="planhead b">
+    <h2 class="b"><span class="num">B</span> Vector / knowledge-graph index upgrade <span class="pill blue">MVP-local · zero new infra</span></h2>
+    <p class="section-lede">The reasoning core is correct and tested — but the <strong>runtime plumbing around it is built for a seed script, not for serving requests</strong>. This plan closes four gaps entirely in-process: no new services, no Docker, no external vector DB, no hosted embedding API. The production-scale path (external DB, per-member isolation, hosted embeddings) is <em>documented as a forward path</em> so the seams we build now grow into it — but none of it is built here.</p>
+
+    <div class="callout blue">
+      <div class="ct">◆ The MVP-local thesis</div>
+      <p>The largest subset of the production architecture that needs <strong>zero new infrastructure</strong>: cache the graph/resolver kernel, make Pass-3 semantic at query time, put the vector search behind an interface with a fail-loud dimension guard, and add a never-throws trace seam. Each is the exact seam a production capability later swaps into — proven against <code>futurefit</code>'s shapes, not its infra.</p>
+    </div>
+  </section>
+
+  <section id="b-gaps">
+    <h3>The four gaps</h3>
+    <table>
+      <thead><tr><th>#</th><th>Gap</th><th>Where it lives today</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td class="r">G1</td><td><strong>Graph + resolver rebuilt on every request</strong></td><td><code>build/page.tsx:34-43</code>, <code>chat/route.ts:16-24</code>, <code>programs/page.tsx:16-25</code>, <code>exercises/page.tsx:13</code> — each does <code>fromDb</code> + <code>SELECT … FROM embeddings</code> + <code>createResolver</code> inline</td><td>Full table scan + Fuse index build + alias map build on every page load and every chat turn. O(requests × graph size).</td></tr>
+        <tr><td class="r">G2</td><td><strong>Query embedding never semantic at query time</strong></td><td><code>resolver.ts:342-423</code> — Pass 3 calls <code>trySyncEmbed()</code>, hardwired to <code>hashedEmbed</code> even when concept vectors are real MiniLM. The file documents this as a TODO (<code>void embedder; // retained for the async upgrade path</code>).</td><td>The semantic recall tier — the whole point of embeddings — is effectively off in production.</td></tr>
+        <tr><td class="r">G3</td><td><strong>No vector index — linear cosine scan</strong></td><td><code>resolver.ts:361-374</code> — cosine over every concept embedding, no dim guard</td><td>O(N) per resolve. Fine at seed scale; the structure that won't survive catalog growth.</td></tr>
+        <tr><td class="r">G4</td><td><strong>No observability seam</strong></td><td>nowhere — no per-request trace tying resolve → traverse → gate</td><td>When a resolve is wrong or a gate fires unexpectedly, there's no runtime record to debug it. The graph reasons; it doesn't explain.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Confirmed by grep: <strong>four call sites</strong> (<code>build</code>, <code>chat</code>, <code>exercises</code>, <code>programs</code>) each rebuild the entire graph + resolver per request.</p>
+  </section>
+
+  <section id="b-ref">
+    <h3>Reference patterns from <code>futurefit</code></h3>
+    <p class="section-lede">The sibling GraphRAG service (Neo4j + Voyage) solves all four. <strong>We adopt the shape, not the infrastructure</strong> — Neo4j's native vector index becomes our in-process index; Voyage stays our local MiniLM. Encouragingly, its "vector-as-door, graph-as-reasoner" split is <em>already</em> how our resolver+traversal split works.</p>
+    <table>
+      <thead><tr><th>futurefit pattern</th><th>What we adopt</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Embeddings Protocol: <code>embed_documents</code> / <code>embed_query</code> asymmetry</strong> <span class="small">(<code>embeddings/base.py</code>)</span></td><td>Our <code>Embedder.embed</code> is symmetric. Add an explicit <code>embedQuery(text)</code> so the query side can differ from the document side later, and so the async path has a named home. Same vectors today; named seam for tomorrow.</td></tr>
+        <tr><td><strong><code>guard_dim(vectors, EMBED_DIM)</code> — fail loud</strong> <span class="small">(<code>embeddings/base.py</code>)</span></td><td>We have <code>EMBED_DIM = 384</code> but never check it. Adopt <code>guardDim()</code> that throws before a vector enters the index — a mismatch becomes a loud startup error, not silent garbage cosine.</td></tr>
+        <tr><td><strong>GraphRAG: vector anchors are best-effort; misses don't gate</strong> <span class="small">(<code>retrieval/graphrag.py</code>)</span></td><td>Already our architecture — the resolver finds anchors (vector = recall tier), the graph does safety with a fixed predicate, a miss surfaces as ABSTAIN. We preserve this while making the anchor step faster. <strong>The vector index never gates safety.</strong></td></tr>
+        <tr><td><strong>Per-request <code>trace_id</code>; never raises into the request path</strong> <span class="small">(<code>observability/trace.py</code>)</span></td><td>Adopt a <code>TraceSink</code> with a no-op default, recording resolve/traverse/gate, swappable for a real backend, <strong>wrapped so it can never throw into the request</strong>.</td></tr>
+        <tr><td><strong><code>EMBED_DIM</code> as the single cross-cutting constant; explicit <code>vector.dimensions</code> + cosine</strong> <span class="small">(<code>config.py</code>, <code>graph/schema.py</code>)</span></td><td><code>EMBED_DIM</code> is already our constant; thread it through the index as the declared dimension and the guard's expected value. The index build is idempotent.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="b-units">
+    <h3>Implementation units <span class="pill eff">6 units · U2∥U3 → U1 → U4∥U6 → U5</span></h3>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U1</span> Graph kernel (cached, shared)</div><span class="pill blue">new · closes G1</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">One process-lifetime <code>{ graph, resolver, vectorIndex, embeddings }</code>, built once, returned everywhere.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/graph/kernel.ts</code> <code>src/lib/graph/kernel.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><code>getGraphKernel(sqlite)</code> memoizes at module scope. First call: <code>fromDb</code> + read embeddings + <code>buildVectorIndex</code> (U2) + <code>createResolver</code> (U4 surface). <code>resetGraphKernel()</code> clears it (called by the seed + tests). Single-DB assumption documented inline (the multi-tenant key is a §scale concern).</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Caching:</em> two <code>getGraphKernel()</code> calls return the <strong>same</strong> object reference.</li>
+          <li><em>Parity:</em> kernel's <code>graph.node</code>/<code>resolver.resolve</code> behave identically to a freshly-built pair on the same DB.</li>
+          <li><em>Invalidation:</em> <code>resetGraphKernel()</code> then <code>getGraphKernel()</code> returns a <strong>new</strong> reference.</li>
+          <li><em>Empty:</em> kernel on an empty embeddings table yields <code>vectorIndex.size()===0</code> and resolve still works (ABSTAIN, no crash).</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">After U5, the four call sites produce byte-identical plans/resolves to pre-change (snapshot the build-page plan).</div></div>
+      </div>
+    </div>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U2</span> VectorIndex interface + brute-force impl + guardDim</div><span class="pill blue">new · closes G3</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">The index seam and the fail-loud dimension guard — without a new dependency.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/graph/vector-index.ts</code> <code>src/lib/graph/vector-index.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext">
+          <pre><span class="c">// DIRECTIONAL — communicates the seam, not the final signature.</span>
+interface <span class="b">VectorIndex</span> {
+  readonly dim: number;                       <span class="c">// === EMBED_DIM, declared once</span>
+  query(vec: Float32Array, k: number): Array&lt;{ nodeId: string; score: number }&gt;;
+  size(): number;
+}
+function buildVectorIndex(rows: ConceptEmbedding[]): VectorIndex; <span class="c">// guardDim each row</span></pre>
+          First impl is an explicit <strong>brute-force cosine</strong> wrapper (same math, built once, behind the interface) returning <strong>top-k</strong>. <code>guardDim(vec, expected)</code> throws <code>VectorDimError</code> (carries <code>nodeId</code>, <code>got</code>, <code>expected</code>). Reuse the existing <code>cosine()</code> — extract to a shared util, don't duplicate.</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Happy:</em> index over 3 known unit vectors; <code>query(q,2)</code> returns the 2 nearest, correctly ordered, scores in [0,1]. <code>dim===EMBED_DIM</code>; <code>size()</code> = row count.</li>
+          <li><em>Edge:</em> <code>k &gt; size()</code> returns all rows, no crash.</li>
+          <li><em>Error:</em> <code>guardDim</code> on a 383/385-length vector throws naming the <code>nodeId</code> + both dims; <code>buildVectorIndex</code> with one bad row throws at build (fail loud, not skip).</li>
+          <li><em>Parity:</em> <code>query(q,1)</code> agrees with the old inline scan's top-1 on seed embeddings.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">Tests pass; resolver Pass-3 top-1 unchanged on seed data.</div></div>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <div class="ct">◆ Scope honesty — brute-force first, HNSW deferred</div>
+      <p>At seed scale the linear scan is genuinely fine — the gap is not "too slow today," it's "wrong structure + no dim guard + rebuilt per request." Building the <em>interface</em> and the <em>guard</em> now is the durable win; the active plan ships <strong>brute-force-behind-interface + <code>guardDim</code></strong>. An in-process HNSW backend (<code>hnswlib-node</code>, still no service) is the named drop-in but is <strong>deferred to the production-scale section</strong> — YAGNI until traced latency justifies it.</p>
+    </div>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U3</span> embedQuery on the Embedder interface</div><span class="pill stub">modify · closes G2 (embedder half)</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">Name the query-side embedding path (vs document-side) so the async resolver can use the real backend.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/graph/embeddings.ts</code> <code>src/lib/graph/embeddings.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext">Add <code>embedQuery(text): Promise&lt;Float32Array&gt;</code>. Default on <code>LocalEmbedder</code> = <code>embed([text])[0]</code> (same vectors as documents today — the asymmetry seam exists but both sides are MiniLM for now). Offline embedder + test doubles get the same method (hashed). Guard the output length via <code>guardDim</code> before returning.</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><em>Happy:</em> <code>embedQuery("left knee")</code> returns an <code>EMBED_DIM</code> unit vector. <em>Offline:</em> deterministic, equals <code>hashedEmbed</code>. <em>Edge:</em> empty string → valid vector, no throw. <em>Parity:</em> <code>embedQuery(t)</code> === <code>embed([t])[0]</code> for the local backend (no divergence yet).</div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">Tests pass; existing embeddings tests still green.</div></div>
+      </div>
+    </div>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U4</span> resolveAsync (semantic Pass 3 via the index)</div><span class="pill stub">modify · closes G2 (resolver half)</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">The async resolve path that uses the real query embedding + the vector index.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/graph/resolver.ts</code> <code>src/lib/graph/resolver.test.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><code>createResolver</code> accepts an optional <code>vectorIndex</code>. Add <code>resolveAsync(term, opts)</code>: Pass 1 + Pass 2 share the existing internals (refactor exact/fuzzy into <strong>one</strong> helper). Pass 3: <code>await embedder.embedQuery(term)</code>, then <code>vectorIndex.query(vec, TOP_K_CANDIDATES)</code> instead of the inline scan. <strong>Same</strong> accept bar, margin, and <code>SAFETY_BLOCK_EMBEDDING_RESOLVE</code>. Sync <code>resolve</code> is left intact for sync callers + offline tests.</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><ul>
+          <li><em>Happy:</em> <code>resolveAsync("quadricep")</code> → <code>muscle:quads</code> (fuzzy tier, proves Pass 1/2 untouched). <em>Semantic:</em> a term only Pass 3 can catch resolves via the index.</li>
+          <li><strong>Safety (the single most important test):</strong> a safety-critical term that lands only on the embedding tier returns <code>unresolved</code>/candidates — <strong>never</strong> auto-resolves. Verifies <code>SAFETY_BLOCK_EMBEDDING_RESOLVE</code> survives the async path.</li>
+          <li><em>Parity:</em> for every seed alias, <code>resolveAsync</code> (offline) === <code>resolve</code> status+node. <em>Edge:</em> empty index → ABSTAIN, no crash.</li>
+        </ul></div></div>
+        <div class="row"><div class="rlabel verify">Verify · execution note</div><div class="rtext"><strong>Test-first:</strong> write the sync-vs-async parity test before refactoring Pass 1/2 into the shared helper, so the refactor is provably behavior-preserving. <strong>All existing safety-filter tests must stay green</strong> — the non-negotiable.</div></div>
+      </div>
+    </div>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U5</span> Wire the four call sites through the kernel</div><span class="pill stub">modify · closes G1 at callers</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">Replace the four inline rebuild blocks with <code>getGraphKernel()</code>; use <code>resolveAsync</code> where the caller is already async.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>app/(app)/build/page.tsx</code> <code>app/api/chat/route.ts</code> <code>app/(app)/programs/page.tsx</code> <code>app/(app)/exercises/page.tsx</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext">Each call site: <code>const { graph, resolver, vectorIndex } = getGraphKernel(getSqlite())</code>. The chat route (agent tool calls) and async server components switch to <code>resolveAsync</code>. Build page keeps the sync <code>resolver</code> unless its calls are trivially awaitable — <strong>prefer the smallest diff</strong>; the kernel hands back both. Keep the plain-JSON RSC boundary intact.</div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><em>Integration:</em> build page renders an identical plan (snapshot) before/after; chat route gates identically. <em>Perf smoke:</em> the graph is built exactly once across N requests (kernel build-count spy === 1).</div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">App boots, all four routes render; existing route/integration tests green; kernel built once across multiple requests.</div></div>
+      </div>
+    </div>
+
+    <div class="unit b">
+      <div class="uh"><div class="ut"><span class="uid">U6</span> TraceSink seam (no-op default, never throws)</div><span class="pill blue">new · closes G4</span></div>
+      <div class="ub">
+        <div class="row"><div class="rlabel goal">Goal</div><div class="rtext">Runtime explainability of the resolve → traverse → gate chain.</div></div>
+        <div class="row"><div class="rlabel files">Files</div><div class="rtext filelist"><code>src/lib/graph/trace.ts</code> <code>src/lib/graph/trace.test.ts</code> <code>src/lib/graph/resolver.ts</code> <code>src/lib/agent/tools.ts</code></div></div>
+        <div class="row"><div class="rlabel app">Approach</div><div class="rtext"><code>TraceSink</code> interface (<code>event(name, data)</code>), <code>NoopTraceSink</code> default, a <code>withTrace(sink, fn)</code> wrapper that swallows sink errors. Thread an optional <code>sink</code> through resolve/resolveAsync and the gate call. Emit <code>resolve.result</code>, <code>traverse.walk</code>, <code>gate.decision</code>. <strong>Every emit is inside the never-throws wrapper.</strong></div></div>
+        <div class="row"><div class="rlabel test">Test scenarios</div><div class="rtext"><em>Happy:</em> a recording sink captures <code>resolve.result</code> + <code>gate.decision</code>. <strong>Reliability:</strong> a sink whose <code>event()</code> <strong>throws</strong> does NOT break the resolve — the result returns normally, the throw is swallowed. <em>Default:</em> <code>NoopTraceSink</code> adds no observable behavior.</div></div>
+        <div class="row"><div class="rlabel verify">Verify</div><div class="rtext">Tests pass; with the noop default every existing test is unchanged (the seam is invisible when unused).</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="b-risk">
+    <h3>Risks</h3>
+    <table>
+      <thead><tr><th>#</th><th>Risk</th><th>Sev</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td class="r">R1</td><td><strong>Vector changes leak into safety decisions</strong> (the cardinal sin)</td><td class="r"><span class="sev med">MED</span></td><td>The index is <em>only</em> the resolver's Pass-3 recall source. The safety filter is a deterministic graph traversal that never consults it. <code>SAFETY_BLOCK_EMBEDDING_RESOLVE</code> preserved + tested. <strong>Every existing safety test must stay green — the gating verification for the whole plan.</strong></td></tr>
+        <tr><td class="r">R4</td><td><code>resolveAsync</code> &amp; <code>resolve</code> silently diverge</td><td class="r"><span class="sev med">MED</span></td><td>Pass 1/2 refactored into <strong>one</strong> shared helper (not copied). A parity test asserts sync === async across every seed alias. Only the Pass-3 source differs by design.</td></tr>
+        <tr><td class="r">R5</td><td>A trace sink throws and breaks a request</td><td class="r"><span class="sev med">MED</span></td><td><code>withTrace</code> wraps every emit; a throwing sink is unit-tested to not break resolve. Default is no-op.</td></tr>
+        <tr><td class="r">R6</td><td><code>cosine</code> / Pass-1-2 logic duplicated</td><td class="r"><span class="sev med">MED</span></td><td>Extract <code>cosine</code> to a shared util; refactor exact/fuzzy into one helper used by both paths. No copy-paste of decision logic.</td></tr>
+        <tr><td class="r">R7</td><td>Building HNSW now would be premature complexity</td><td class="r"><span class="sev low">N/A</span></td><td><strong>Not building it.</strong> Ship brute-force-behind-interface; HNSW is the documented drop-in. The interface makes it a later isolated swap.</td></tr>
+        <tr><td class="r">R2/R3/R8</td><td>Stale cache after re-seed · latency on chat path</td><td class="r"><span class="sev low">LOW</span></td><td><code>resetGraphKernel()</code> on re-seed (documented single-writer); <code>embedQuery</code> is local MiniLM (already loaded) or instant hashed, on an already-async route — trace timing (U6) can confirm.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="b-scale">
+    <h3>Production-scale follow-up <span class="pill stub">documented, NOT built here</span></h3>
+    <p class="section-lede">These are the seams this plan deliberately <em>shapes</em> so the production path is a swap, not a rewrite. Each maps to a <code>futurefit</code> pattern mirrored at MVP scale.</p>
+    <table>
+      <thead><tr><th>Future capability</th><th>The seam this plan leaves</th><th>futurefit ref</th></tr></thead>
+      <tbody>
+        <tr><td><strong>External vector DB</strong> (Qdrant / pgvector)</td><td><code>VectorIndex</code> interface (U2). A <code>QdrantVectorIndex</code> implements the same <code>query(vec,k)</code> — no resolver/kernel changes.</td><td class="small"><code>db.index.vector.queryNodes</code></td></tr>
+        <tr><td><strong>In-process HNSW</strong> (<code>hnswlib-node</code>)</td><td>Same seam. Swap <code>BruteForceVectorIndex</code> → <code>HnswVectorIndex</code> when traced scan latency justifies it.</td><td class="small">native Neo4j vector index</td></tr>
+        <tr><td><strong>Hosted embeddings</strong> (Voyage / OpenAI)</td><td><code>Embedder</code> + the <code>embed_documents</code>/<code>embed_query</code> split (U3). A new provider implements <code>embed</code>/<code>embedQuery</code>; <code>guardDim</code> enforces the dim contract.</td><td class="small"><code>get_embeddings(settings)</code> factory</td></tr>
+        <tr><td><strong>Per-member graph isolation</strong> / multi-tenant</td><td><code>getGraphKernel(sqlite)</code> is keyed by process today; the documented single-DB assumption is the explicit place to add a tenant key.</td><td class="small">per-tenant index partitioning</td></tr>
+        <tr><td><strong>Real trace backend</strong> (OTel / Langfuse)</td><td><code>TraceSink</code> interface (U6). Implement <code>OtelTraceSink</code>; the never-throws wrapper + event shape are already in place.</td><td class="small"><code>observability/trace.py</code></td></tr>
+        <tr><td><strong><code>EMBED_DIM</code> provider switch</strong></td><td>The single declared constant threaded through <code>guardDim</code>, the index <code>dim</code>, and the seed. Changing providers = one constant + re-seed.</td><td class="small"><code>EMBED_DIM</code> in <code>config.py</code></td></tr>
+      </tbody>
+    </table>
+    <div class="callout blue">
+      <div class="ct">◆ Explicit non-promise</div>
+      <p>None of the above is in this plan's scope or test matrix. It is listed to prove the MVP-local seams are the <em>right</em> seams — so a reviewer can confirm we are not building a dead-end.</p>
+    </div>
+  </section>
+
+  <div class="footnote">
+    <p><strong>Full plan documents:</strong> <code>docs/plans/2026-06-05-002-feat-apply-persistence-plan.md</code> (Plan A) and <code>docs/plans/2026-06-05-003-feat-vector-graph-upgrade-plan.md</code> (Plan B). Both are <code>status: active</code> and ready for <code>/ce-work</code>.</p>
+    <p>Origin: <code>docs/coachos-gap-walkthrough.html</code> §03 (APPLY façade) and §02 (KG/vector deep dive). Reference patterns mined from <code>/Users/cartertune/gauntletai/futurefit</code>. Plan A and Plan B are independent — Plan A wires persistence; Plan B scales the reasoning core. They share no files and can ship in either order.</p>
+    <p class="small">Generated 2026-06-05 · COACH·OS implementation plans · Carbon design system.</p>
+  </div>
+
+</div>
+</body>
+</html>
