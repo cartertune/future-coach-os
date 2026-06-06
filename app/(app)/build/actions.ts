@@ -14,10 +14,7 @@
  */
 
 import { getSqlite } from "@/src/lib/db/client";
-import { KnowledgeGraph } from "@/src/lib/graph/knowledge-graph";
-import { buildMemberConstraints } from "@/src/lib/safety/constraints";
-import { createResolver } from "@/src/lib/graph/resolver";
-import { getEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
+import { getGraphKernel } from "@/src/lib/graph/kernel";
 import {
   applyProposalCore,
   rejectProposalCore,
@@ -30,19 +27,13 @@ import {
 } from "./apply-core";
 import type { Plan } from "@/src/lib/artifact/model";
 
-/** Build the (request-scoped) env the core functions need. */
+/**
+ * Build the env the core functions need. graph/resolver/constraints come from
+ * the process-cached kernel (B-U1) — built once, not rebuilt per action (G1).
+ */
 function buildEnv(): ApplyEnv {
   const sqlite = getSqlite();
-  const graph = KnowledgeGraph.fromDb(sqlite);
-  const constraints = buildMemberConstraints(graph);
-  const rows = sqlite
-    .prepare("SELECT node_id, vector FROM embeddings")
-    .all() as { node_id: string; vector: Buffer }[];
-  const resolver = createResolver({
-    graph,
-    embeddings: rows.map((r) => ({ nodeId: r.node_id, vector: blobToVector(r.vector) })),
-    embedder: getEmbedder(),
-  });
+  const { graph, constraints, resolver } = getGraphKernel(sqlite);
   return { sqlite, graph, constraints, resolver };
 }
 

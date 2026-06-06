@@ -1,5 +1,5 @@
 import { getSqlite } from "@/src/lib/db/client";
-import { KnowledgeGraph } from "@/src/lib/graph/knowledge-graph";
+import { getGraphKernel } from "@/src/lib/graph/kernel";
 
 export const runtime = "nodejs";
 
@@ -10,7 +10,8 @@ export const runtime = "nodejs";
  */
 export default function ExercisesPage() {
   const sqlite = getSqlite();
-  const graph = KnowledgeGraph.fromDb(sqlite);
+  // B-U5: the process-cached graph (built once — G1).
+  const { graph } = getGraphKernel(sqlite);
   const exercises = graph
     .nodesOfType("exercise")
     .filter((n) => n.props?.synthetic !== true)

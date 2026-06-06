@@ -1,8 +1,5 @@
 import { getSqlite } from "@/src/lib/db/client";
-import { KnowledgeGraph } from "@/src/lib/graph/knowledge-graph";
-import { buildMemberConstraints } from "@/src/lib/safety/constraints";
-import { createResolver } from "@/src/lib/graph/resolver";
-import { getEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
+import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 
 export const runtime = "nodejs";
@@ -13,17 +10,8 @@ export const runtime = "nodejs";
  */
 export default function ProgramsPage() {
   const sqlite = getSqlite();
-  const graph = KnowledgeGraph.fromDb(sqlite);
-  const constraints = buildMemberConstraints(graph);
-  const rows = sqlite.prepare("SELECT node_id, vector FROM embeddings").all() as {
-    node_id: string;
-    vector: Buffer;
-  }[];
-  const resolver = createResolver({
-    graph,
-    embeddings: rows.map((r) => ({ nodeId: r.node_id, vector: blobToVector(r.vector) })),
-    embedder: getEmbedder(),
-  });
+  // B-U5: graph/resolver/constraints from the process-cached kernel (G1).
+  const { graph, constraints, resolver } = getGraphKernel(sqlite);
   const plan = buildJordanPlan({ graph, constraints, resolver });
 
   return (
