@@ -29,6 +29,7 @@ import { SKOS_MAPS } from "./ontology/skos-maps";
 import type { GraphNode, NodeType } from "./types";
 import { RESOLVER_CONFIG, type ResolverConfig } from "./resolver-config";
 import { cosine } from "./vector-math";
+import type { VectorIndex } from "./vector-index";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -95,6 +96,12 @@ export interface CreateResolverArgs {
   embeddings: ConceptEmbedding[];
   embedder: Embedder;
   config?: ResolverConfig;
+  /**
+   * Optional vector index for the semantic Pass-3 query path (`resolveAsync`,
+   * U4). When omitted, `resolveAsync` falls back to a linear scan over
+   * `embeddings`. The sync `resolve` never uses it.
+   */
+  vectorIndex?: VectorIndex;
 }
 
 // ---------------------------------------------------------------------------
