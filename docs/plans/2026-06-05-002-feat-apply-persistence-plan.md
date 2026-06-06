@@ -1,7 +1,7 @@
 ---
 title: "feat: Make APPLY persist — wire the proposal write-path"
 type: feat
-status: active
+status: completed
 depth: standard
 created: 2026-06-05
 origin: docs/coachos-gap-walkthrough.html (§03 Real vs Façade)
