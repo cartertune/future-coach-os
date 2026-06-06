@@ -41,8 +41,39 @@ export function buildViewContext(plan: Plan, view: ViewState): string {
   if (block && (view.zoom === "block" || view.zoom === "week" || view.zoom === "day")) {
     lines.push(`- Block in focus: ${block.name} (${block.weekRange}) — intent: ${block.spec.intent}`);
   }
+
+  // At BLOCK zoom the coach is looking at a block's weeks but no single day is in
+  // focus. List the weeks WITH their ids so an edit can name a real week; the agent
+  // can then ask the coach which day or zoom in. Without ids here the agent
+  // invents targets (the `wk3-thursday` hallucination) and the apply 404s.
+  if (block && view.zoom === "block") {
+    lines.push(`  Weeks (${block.weeks.length}):`);
+    for (const w of block.weeks) {
+      lines.push(`    ${w.label}${w.isCurrent ? " (current)" : ""} — id="${w.id}"`);
+    }
+  }
+
   if (week && (view.zoom === "week" || view.zoom === "day")) {
     lines.push(`- Week in focus: ${week.label}${week.isCurrent ? " (current)" : ""}`);
+  }
+
+  // At WEEK zoom, NO single day is "in focus" — so the per-day block below (which
+  // only fires at DAY zoom) never runs and the agent has no day id to target.
+  // List every day of the focused week with its REAL id, so "change Thursday to an
+  // upper-body day" resolves to e.g. id="block-02-accumulation-wk3-thu" instead of
+  // a guessed "wk3-thursday". Training days show their exercise count; rest/empty
+  // days are flagged so the agent doesn't try to edit a day with no session.
+  if (week && view.zoom === "week") {
+    lines.push(`  Days (${week.days.length}) — target these ids for an edit:`);
+    for (const d of week.days) {
+      const detail =
+        d.exercises.length > 0
+          ? `${d.exercises.length} exercise${d.exercises.length === 1 ? "" : "s"}, ${d.durationMin} min`
+          : d.type === "rest"
+            ? "rest day — no session"
+            : "no session generated yet";
+      lines.push(`    ${d.primary} — id="${d.id}", type=${d.type}, ${detail}`);
+    }
   }
   if (day && view.zoom === "day") {
     lines.push(

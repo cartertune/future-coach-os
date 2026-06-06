@@ -94,11 +94,15 @@ export async function applyProposalCore(
     return { ok: false, reason: "stale" };
   }
 
-  const located = findNode(loaded.document, input.target);
+  const resolvedTarget = resolveDayTarget(loaded.document, input.target);
+  const located = resolvedTarget ? findNode(loaded.document, resolvedTarget) : null;
   if (!located || located.kind !== "day") {
     return { ok: false, reason: "not_found", message: `day ${input.target} not found` };
   }
   const day = located.node;
+  // From here, use the RESOLVED id (a weekday-name target like "wk3-thursday" was
+  // mapped to the real day id) so the persist splice hits the same node.
+  input = { ...input, target: resolvedTarget as string };
 
   // 2. Build the new day's exercises for the requested op. `op` is validated
   //    explicitly — Server Action inputs are untrusted at runtime (the TS union
@@ -235,9 +239,12 @@ export async function previewProposalCore(
 ): Promise<ProposalPreview | null> {
   const loaded = loadPlan(env.sqlite, input.planId);
   if (!loaded) return null;
-  const located = findNode(loaded.document, input.target);
+  const resolvedTarget = resolveDayTarget(loaded.document, input.target);
+  const located = resolvedTarget ? findNode(loaded.document, resolvedTarget) : null;
   if (!located || located.kind !== "day") return null;
   const day = located.node;
+  // Preview against the resolved id so the card's dayId matches what apply edits.
+  input = { ...input, target: resolvedTarget as string };
 
   if (input.op === "swap") {
     if (!input.exerciseId) return null;
@@ -306,6 +313,65 @@ function toLine(ex: ExerciseInstance): PreviewLine {
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
+
+const WEEKDAY_ALIASES: Record<string, string> = {
+  mon: "mon", monday: "mon",
+  tue: "tue", tues: "tue", tuesday: "tue",
+  wed: "wed", weds: "wed", wednesday: "wed",
+  thu: "thu", thur: "thu", thurs: "thu", thursday: "thu",
+  fri: "fri", friday: "fri",
+  sat: "sat", saturday: "sat",
+  sun: "sun", sunday: "sun",
+};
+
+/**
+ * Resolve an edit's `target` to a real day id. Belt-and-suspenders for the case
+ * where the agent passes a weekday-NAME target instead of the exact day id — e.g.
+ * "wk3-thursday", "thursday", or "thu". The view context now exposes real day ids
+ * (so this is a fallback, not the primary path), but a near-miss target should
+ * still apply rather than 404 with "day not found".
+ *
+ * Strategy, in order:
+ *   1. Exact match — `target` already names a day node. Return it unchanged.
+ *   2. Weekday extraction — pull a weekday token out of `target` (handles
+ *      "wk3-thursday", a bare "thursday", "thu") and, if a week index is also
+ *      present ("wk3"), match within THAT week; otherwise within the current
+ *      week. Returns the matched day's real id.
+ *   3. No match — return null (caller reports not_found with the original target).
+ *
+ * Deliberately conservative: it only rewrites a target it can map to exactly one
+ * day. A target naming a week/block (not a day) returns null so the caller's
+ * `kind !== "day"` guard still rejects it cleanly.
+ */
+export function resolveDayTarget(plan: Plan, target: string): string | null {
+  // 1. Exact day-node match.
+  const exact = findNode(plan, target);
+  if (exact?.kind === "day") return target;
+  if (exact) return null; // names a non-day node — let the caller reject it.
+
+  // 2. Weekday-name fallback. Extract a weekday token + optional week index.
+  const lower = target.toLowerCase();
+  const weekdayToken = Object.keys(WEEKDAY_ALIASES)
+    .sort((a, b) => b.length - a.length) // prefer "thursday" over "thu" on overlap
+    .find((alias) => new RegExp(`(^|[^a-z])${alias}([^a-z]|$)`).test(lower));
+  if (!weekdayToken) return null;
+  const weekday3 = WEEKDAY_ALIASES[weekdayToken];
+
+  const weekMatch = lower.match(/wk-?(\d+)/);
+  const weekIndex = weekMatch ? Number(weekMatch[1]) : null;
+
+  // Candidate weeks: the named week if given, else the current week, else all.
+  const candidateDays: { id: string; weekday: string }[] = [];
+  for (const block of plan.blocks) {
+    for (const week of block.weeks) {
+      if (weekIndex != null && week.index !== weekIndex) continue;
+      if (weekIndex == null && !week.isCurrent) continue;
+      for (const day of week.days) candidateDays.push({ id: day.id, weekday: day.weekday });
+    }
+  }
+  const hit = candidateDays.find((d) => d.weekday.slice(0, 3).toLowerCase() === weekday3);
+  return hit ? hit.id : null;
+}
 
 /**
  * The shared swap computation — the SINGLE source of truth for "what a swap
