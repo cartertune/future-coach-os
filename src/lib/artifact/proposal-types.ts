@@ -36,4 +36,13 @@ export type ProposalPreview =
       dayId: string;
       summary: string;
       baseHash: string;
+    }
+  | {
+      kind: "remove";
+      dayId: string;
+      /** The instance ids being removed (struck in the center panel). */
+      removedInstanceIds: string[];
+      /** The removed exercises' display lines, for the chat card. */
+      removedLines: PreviewLine[];
+      baseHash: string;
     };

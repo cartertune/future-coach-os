@@ -48,13 +48,15 @@ export interface ApplyEnv {
 
 export interface ApplyProposalInput {
   planId: string;
-  op: "swap" | "generate";
+  op: "swap" | "generate" | "remove";
   /** The target day id (the artifact node being edited). */
   target: string;
   /** For swap: the replacement catalog exercise id. */
   exerciseId?: string;
   /** For swap: which exercise instance to replace (the coach's selected slot). */
   targetExerciseInstanceId?: string;
+  /** For remove: the exercise instance ids to drop from the day. */
+  removeExerciseInstanceIds?: string[];
   /** For generate: the session prompt + time window. */
   prompt?: string;
   timeWindowMinutes?: number;
@@ -121,6 +123,12 @@ export async function applyProposalCore(
       return { ok: false, reason: "blocked_unresolved", message: gen.reason };
     }
     newExercises = gen.exercises;
+  } else if (input.op === "remove") {
+    const ids = new Set(input.removeExerciseInstanceIds ?? []);
+    if (ids.size === 0) {
+      return { ok: false, reason: "invalid", message: "remove requires removeExerciseInstanceIds" };
+    }
+    newExercises = removeExercises(day, ids);
   } else {
     return { ok: false, reason: "invalid", message: `unknown op "${String(input.op)}"` };
   }
@@ -133,17 +141,20 @@ export async function applyProposalCore(
   }
 
   // 3b. An empty (or main-less) result passes the gate vacuously — but persisting
-  //     an empty "session" silently guts the day. Refuse it: a regenerate that
-  //     finds no safe main work is a blocked outcome, not an applied one. This
-  //     closes the thin/empty-safe-pool hole the gate alone cannot see.
-  const hasMain = newExercises.some((e) => e.phase === "main");
-  if (newExercises.length === 0 || !hasMain) {
-    return {
-      ok: false,
-      reason: "blocked_unresolved",
-      message:
-        "No safe main exercises remain under the current constraints — nothing to apply.",
-    };
+  //     an empty "session" silently guts the day. Refuse it for swap/generate: a
+  //     regenerate that finds no safe main work is a blocked outcome, not an
+  //     applied one. A REMOVE is exempt — the coach is deliberately trimming, so
+  //     a smaller (even empty) day is the explicit intent, not a failure.
+  if (input.op !== "remove") {
+    const hasMain = newExercises.some((e) => e.phase === "main");
+    if (newExercises.length === 0 || !hasMain) {
+      return {
+        ok: false,
+        reason: "blocked_unresolved",
+        message:
+          "No safe main exercises remain under the current constraints — nothing to apply.",
+      };
+    }
   }
 
   // 4. Splice the new day into a cloned plan and persist atomically.
@@ -203,10 +214,11 @@ export async function refreshArtifactCore(
 
 export interface PreviewInput {
   planId: string;
-  op: "swap" | "generate";
+  op: "swap" | "generate" | "remove";
   target: string;
   exerciseId?: string;
   targetExerciseInstanceId?: string;
+  removeExerciseInstanceIds?: string[];
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -242,6 +254,19 @@ export async function previewProposalCore(
       removedInstanceId: removed?.id ?? null,
       before: removed ? toLine(removed) : null,
       after: toLine(added),
+      baseHash: loaded.contentHash,
+    };
+  }
+
+  if (input.op === "remove") {
+    const ids = new Set(input.removeExerciseInstanceIds ?? []);
+    const removed = day.exercises.filter((e) => ids.has(e.id));
+    if (removed.length === 0) return null;
+    return {
+      kind: "remove",
+      dayId: input.target,
+      removedInstanceIds: removed.map((e) => e.id),
+      removedLines: removed.map(toLine),
       baseHash: loaded.contentHash,
     };
   }
@@ -350,6 +375,18 @@ function swapInExercise(
   targetInstanceId?: string,
 ): ExerciseInstance[] {
   return computeSwap(graph, day, exerciseId, "applied", targetInstanceId).exercises;
+}
+
+/**
+ * Drop the named exercise instances from a day and re-number the remaining
+ * `order`. Removing exercises can never make a session unsafe (the safe set only
+ * shrinks), so there is no gate to clear — but the empty/main-less guard still
+ * refuses a removal that would gut the day's main work.
+ */
+function removeExercises(day: Day, ids: ReadonlySet<string>): ExerciseInstance[] {
+  return day.exercises
+    .filter((e) => !ids.has(e.id))
+    .map((e, i) => ({ ...e, order: i + 1, diffState: "applied" as const }));
 }
 
 /** A fresh main-phase instance for a swapped/appended exercise. */

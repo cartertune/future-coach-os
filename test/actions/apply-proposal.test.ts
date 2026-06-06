@@ -224,6 +224,45 @@ describe("applyProposalCore — swap", () => {
     }
   });
 
+  it("removes the targeted exercise instances and re-numbers order", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const { id: dayId, mains } = findDayWithMultipleMains(before.document);
+    const drop = mains.slice(-2).map((m) => m.id); // remove the last 2 mains
+    const dayBefore = findNode(before.document, dayId);
+    const countBefore = dayBefore?.kind === "day" ? dayBefore.node.exercises.length : 0;
+
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "remove",
+      target: dayId,
+      removeExerciseInstanceIds: drop,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+
+    const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, dayId);
+    if (after?.kind === "day") {
+      expect(after.node.exercises.length).toBe(countBefore - 2);
+      for (const id of drop) {
+        expect(after.node.exercises.some((e) => e.id === id)).toBe(false);
+      }
+      // order is contiguous 1..N after the removal.
+      after.node.exercises.forEach((e, i) => expect(e.order).toBe(i + 1));
+    }
+  });
+
+  it("a remove with no ids is refused (invalid)", async () => {
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "remove",
+      target: targetDayId,
+      removeExerciseInstanceIds: [],
+      baseHash: currentHash(),
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toBe("invalid");
+  });
+
   it("rejects a stale apply and does not mutate the plan", async () => {
     const before = loadPlan(sqlite, PLAN_ID)!;
     const res = await applyProposalCore(env, {

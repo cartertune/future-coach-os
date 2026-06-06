@@ -179,10 +179,15 @@ type DiffRow =
   | { kind: "proposed-old"; ex: ExerciseInstance }
   | { kind: "proposed-new"; order: number; displayName: string; reps: string; loadOrRpe: string };
 
-/** Build the day's render rows, overlaying a pending swap preview in place. */
+/** Build the day's render rows, overlaying a pending swap/remove preview in place. */
 function buildDiffRows(day: Day, preview: ProposalPreview | null): DiffRow[] {
   const rows: DiffRow[] = [];
   const isSwapHere = preview?.kind === "swap" && preview.dayId === day.id;
+  // For a pending remove, the targeted instances are struck (proposed-old) in place.
+  const removeIds =
+    preview?.kind === "remove" && preview.dayId === day.id
+      ? new Set(preview.removedInstanceIds)
+      : null;
   for (const ex of day.exercises) {
     if (isSwapHere && preview.removedInstanceId === ex.id) {
       // Strike the replaced exercise, then insert the proposed replacement.
@@ -194,6 +199,8 @@ function buildDiffRows(day: Day, preview: ProposalPreview | null): DiffRow[] {
         reps: preview.after.reps,
         loadOrRpe: preview.after.loadOrRpe,
       });
+    } else if (removeIds?.has(ex.id)) {
+      rows.push({ kind: "proposed-old", ex });
     } else {
       rows.push({ kind: "row", ex });
     }

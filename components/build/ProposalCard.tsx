@@ -36,12 +36,14 @@ export type ProposalState =
 
 /** The concrete edit a proposal carries, marshalled to the Server Action. */
 export interface ProposalEdit {
-  op: "swap" | "generate";
+  op: "swap" | "generate" | "remove";
   /** The real artifact day id being edited (NOT the synthetic card id). */
   target: string;
   exerciseId?: string;
   /** For swap: which exercise instance to replace (the coach's selected slot). */
   targetExerciseInstanceId?: string;
+  /** For remove: the exercise instance ids to drop. */
+  removeExerciseInstanceIds?: string[];
   prompt?: string;
   timeWindowMinutes?: number;
 }

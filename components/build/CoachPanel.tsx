@@ -68,6 +68,7 @@ interface ProposeInput {
   op?: string;
   exerciseId?: string;
   targetExerciseInstanceId?: string;
+  removeExerciseInstanceIds?: string[];
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -101,6 +102,24 @@ function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Prop
         prompt: input.prompt,
         timeWindowMinutes: input.timeWindowMinutes,
       },
+    };
+  }
+  if (input.op === "remove") {
+    const ids = input.removeExerciseInstanceIds ?? [];
+    return {
+      title: "PROPOSED CHANGE",
+      body: `Remove ${ids.length} exercise${ids.length === 1 ? "" : "s"} from ${targetLabel}.`,
+      children: [
+        {
+          targetId: cardId,
+          label: targetLabel,
+          before: `${ids.length} exercise${ids.length === 1 ? "" : "s"}`,
+          after: "removed",
+          status: "clean",
+        },
+      ],
+      state: "pending",
+      edit: { op: "remove", target: realTarget, removeExerciseInstanceIds: ids },
     };
   }
   // swap
@@ -306,6 +325,19 @@ function enrichProposal(p: Proposal, preview: ProposalPreview | undefined): Prop
       ],
     };
   }
+  if (preview.kind === "remove") {
+    // One child row per removed exercise — struck, with no "after".
+    return {
+      ...p,
+      children: preview.removedLines.map((line, i) => ({
+        targetId: `${child.targetId}-rm-${i}`,
+        label: child.label,
+        before: formatExerciseLine(line),
+        after: "removed",
+        status: "clean" as const,
+      })),
+    };
+  }
   // generate — a readable summary line.
   return {
     ...p,
@@ -397,7 +429,7 @@ export function CoachPanel({
   const pendingEdits = collectPendingEdits(messages, proposalState);
   const active = pendingEdits[pendingEdits.length - 1];
   const activeKey = active
-    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}`
+    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}|${(active.edit.removeExerciseInstanceIds ?? []).join(",")}`
     : "";
   useEffect(() => {
     if (!active) {
@@ -412,6 +444,7 @@ export function CoachPanel({
         target: active.edit.target,
         exerciseId: active.edit.exerciseId,
         targetExerciseInstanceId: active.edit.targetExerciseInstanceId,
+        removeExerciseInstanceIds: active.edit.removeExerciseInstanceIds,
         prompt: active.edit.prompt,
         timeWindowMinutes: active.edit.timeWindowMinutes,
       });
@@ -455,6 +488,7 @@ export function CoachPanel({
           target: edit.target,
           exerciseId: edit.exerciseId,
           targetExerciseInstanceId: edit.targetExerciseInstanceId,
+          removeExerciseInstanceIds: edit.removeExerciseInstanceIds,
           prompt: edit.prompt,
           timeWindowMinutes: edit.timeWindowMinutes,
           baseHash: baseHash ?? "",

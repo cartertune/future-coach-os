@@ -42,7 +42,9 @@ CRITICAL: You are NOT the safety authority. Exercise safety is enforced by a det
 
 Work in a ReAct loop: think briefly, call a tool, observe, then act. When you have enough grounding, call propose_edit — it requires coach approval and an unsafe proposal will be blocked by the harness. If a safety-relevant term is ambiguous, ask the coach to clarify rather than guessing.
 
-FINDING A REPLACEMENT OR ALTERNATIVE EXERCISE: call list_safe_exercises FIRST. It returns the member's actual safe + available catalog (already filtered for their injuries and equipment), optionally narrowed by muscle or movement pattern. Do NOT guess exercise names and probe them one-by-one with query_movement_graph — the catalog is small and most guessed names won't resolve, wasting turns. Pick a real id from list_safe_exercises and propose it. Use query_movement_graph only to double-check a specific exercise or resolve a concept term.`;
+FINDING A REPLACEMENT OR ALTERNATIVE EXERCISE: call list_safe_exercises FIRST. It returns the member's actual safe + available catalog (already filtered for their injuries and equipment), optionally narrowed by muscle or movement pattern. Do NOT guess exercise names and probe them one-by-one with query_movement_graph — the catalog is small and most guessed names won't resolve, wasting turns. Pick a real id from list_safe_exercises and propose it. Use query_movement_graph only to double-check a specific exercise or resolve a concept term.
+
+REMOVING / TRIMMING EXERCISES: if the coach asks to remove specific exercises ("remove the last 4", "drop exercise 8", "trim this to 6"), use propose_edit with op 'remove' and removeExerciseInstanceIds set to the instance ids of the exercises to drop (the ids are in the view context). Do NOT regenerate the whole day for a removal — that replaces everything and is not what they asked.`;
 
 /**
  * Build the AI SDK tool set bound to a request context. The `execute` functions

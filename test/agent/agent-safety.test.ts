@@ -110,6 +110,21 @@ describe("U9 — propose_edit is harness-gated (the model is not the safety auth
     const res = handleProposeEdit(ctx, { target: "mon", op: "swap", exerciseId: safeId });
     expect(res.ok).toBe(true);
   });
+
+  it("allows a remove (trimming exercises can never make a session unsafe)", () => {
+    const res = handleProposeEdit(ctx, {
+      target: "mon",
+      op: "remove",
+      removeExerciseInstanceIds: ["gen-7", "gen-8", "gen-9", "gen-10"],
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok && res.op === "remove") expect(res.removeExerciseInstanceIds.length).toBe(4);
+  });
+
+  it("blocks a remove with no instance ids", () => {
+    const res = handleProposeEdit(ctx, { target: "mon", op: "remove", removeExerciseInstanceIds: [] });
+    expect(res.ok).toBe(false);
+  });
 });
 
 describe("U9 — query_movement_graph reports real safety status", () => {

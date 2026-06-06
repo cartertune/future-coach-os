@@ -193,6 +193,31 @@ export const DEMO_CONVERSATION: UIMessage[] = [
     ],
   },
   {
+    id: "u4b",
+    role: "user",
+    parts: [{ type: "text", text: "actually just remove the last two exercises, don't regenerate" }],
+  },
+  {
+    id: "a4b",
+    role: "assistant",
+    parts: [
+      {
+        type: "reasoning",
+        text: "A targeted trim, not a regenerate. The coach wants the last two exercises dropped — I'll propose a remove op with those two instance ids from the view context. Removing exercises can't make the session unsafe, so no graph check is needed; the harness just records the removal.",
+      },
+      {
+        type: "text",
+        text: "Done — proposing to **remove the last two exercises** from the day (no regenerate, the rest stays exactly as-is).",
+      },
+      {
+        type: "tool-propose_edit",
+        state: "output-available",
+        input: { target: "wk3-mon", op: "remove", removeExerciseInstanceIds: ["gen-5", "gen-6"] },
+        output: { ok: true, op: "remove", target: "wk3-mon", removeExerciseInstanceIds: ["gen-5", "gen-6"] },
+      } as unknown as UIMessage["parts"][number],
+    ],
+  },
+  {
     id: "u5",
     role: "user",
     parts: [{ type: "text", text: "great. can you also add a short warmup and tell me the total time?" }],
