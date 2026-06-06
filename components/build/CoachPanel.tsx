@@ -69,6 +69,7 @@ interface ProposeInput {
   exerciseId?: string;
   targetExerciseInstanceId?: string;
   removeExerciseInstanceIds?: string[];
+  focus?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -120,6 +121,29 @@ function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Prop
       ],
       state: "pending",
       edit: { op: "remove", target: realTarget, removeExerciseInstanceIds: ids },
+    };
+  }
+  if (input.op === "retarget") {
+    const focus = input.focus ?? "upper";
+    return {
+      title: "PROPOSED CHANGE",
+      body: `Retarget ${targetLabel} to a ${focus}-body day (changes the label + regenerates the session).`,
+      children: [
+        {
+          targetId: cardId,
+          label: targetLabel,
+          before: "current focus",
+          after: `${focus} · regenerated`,
+          status: "clean",
+        },
+      ],
+      state: "pending",
+      edit: {
+        op: "retarget",
+        target: realTarget,
+        focus,
+        timeWindowMinutes: input.timeWindowMinutes,
+      },
     };
   }
   // swap
@@ -338,6 +362,12 @@ function enrichProposal(p: Proposal, preview: ProposalPreview | undefined): Prop
       })),
     };
   }
+  if (preview.kind === "retarget") {
+    return {
+      ...p,
+      children: [{ ...child, before: preview.fromLabel, after: preview.toLabel }],
+    };
+  }
   // generate — a readable summary line.
   return {
     ...p,
@@ -433,7 +463,7 @@ export function CoachPanel({
   const pendingEdits = collectPendingEdits(messages, proposalState);
   const active = pendingEdits[pendingEdits.length - 1];
   const activeKey = active
-    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}|${(active.edit.removeExerciseInstanceIds ?? []).join(",")}`
+    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}|${(active.edit.removeExerciseInstanceIds ?? []).join(",")}|${active.edit.focus ?? ""}`
     : "";
   useEffect(() => {
     if (!active) {
@@ -449,6 +479,7 @@ export function CoachPanel({
         exerciseId: active.edit.exerciseId,
         targetExerciseInstanceId: active.edit.targetExerciseInstanceId,
         removeExerciseInstanceIds: active.edit.removeExerciseInstanceIds,
+        focus: active.edit.focus,
         prompt: active.edit.prompt,
         timeWindowMinutes: active.edit.timeWindowMinutes,
       });
@@ -493,6 +524,7 @@ export function CoachPanel({
           exerciseId: edit.exerciseId,
           targetExerciseInstanceId: edit.targetExerciseInstanceId,
           removeExerciseInstanceIds: edit.removeExerciseInstanceIds,
+          focus: edit.focus,
           prompt: edit.prompt,
           timeWindowMinutes: edit.timeWindowMinutes,
           baseHash: baseHash ?? "",

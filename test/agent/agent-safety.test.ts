@@ -125,6 +125,20 @@ describe("U9 — propose_edit is harness-gated (the model is not the safety auth
     const res = handleProposeEdit(ctx, { target: "mon", op: "remove", removeExerciseInstanceIds: [] });
     expect(res.ok).toBe(false);
   });
+
+  it("carries a retarget proposal with its focus (re-derivation + re-gate happen at apply)", () => {
+    const res = handleProposeEdit(ctx, { target: "mon", op: "retarget", focus: "upper" });
+    expect(res.ok).toBe(true);
+    if (res.ok && res.op === "retarget") {
+      expect(res.focus).toBe("upper");
+      expect(res.target).toBe("mon");
+    }
+  });
+
+  it("blocks a retarget with no focus", () => {
+    const res = handleProposeEdit(ctx, { target: "mon", op: "retarget" });
+    expect(res.ok).toBe(false);
+  });
 });
 
 describe("U9 — query_movement_graph reports real safety status", () => {
