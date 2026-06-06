@@ -3,6 +3,9 @@ import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 
 export const runtime = "nodejs";
+// Render against live graph state per request (not frozen at build — see the
+// /exercises page note). The kernel cache still avoids the per-request rebuild.
+export const dynamic = "force-dynamic";
 
 /**
  * Programs page (U13) — a thin but real read: lists the member's plan and its

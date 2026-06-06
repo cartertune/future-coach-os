@@ -126,3 +126,16 @@ describe("resolveAsync — empty index", () => {
     expect(r.status).toBe("resolved"); // exact tier needs no index
   });
 });
+
+describe("resolver — sync Pass-3 scan is dimension-guarded (fail loud)", () => {
+  it("createResolver throws on a wrong-dimension concept vector", () => {
+    const badEmbeddings: ConceptEmbedding[] = [
+      { nodeId: "muscle:quads", vector: new Float32Array(8) }, // not EMBED_DIM
+    ];
+    // The guard fires at construction (embById build), before any resolve can
+    // silently cosine a mismatched vector on the LIVE sync path.
+    expect(() =>
+      createResolver({ graph, embeddings: badEmbeddings, embedder }),
+    ).toThrow();
+  });
+});

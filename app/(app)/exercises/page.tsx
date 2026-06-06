@@ -2,6 +2,11 @@ import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 
 export const runtime = "nodejs";
+// Read live graph state per request. Without this the page prerenders to static
+// HTML at build time and a post-build re-seed would serve a frozen catalog. The
+// kernel cache still prevents the per-request rebuild (G1) — only the render is
+// dynamic.
+export const dynamic = "force-dynamic";
 
 /**
  * Exercises page (U13) — a real read of the 50-exercise catalog from the seeded

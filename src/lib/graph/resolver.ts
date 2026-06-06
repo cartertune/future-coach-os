@@ -24,12 +24,12 @@
 
 import Fuse from "fuse.js";
 import type { KnowledgeGraph } from "./knowledge-graph";
-import { hashedEmbed as hashedEmbedFn, type Embedder } from "./embeddings";
+import { hashedEmbed as hashedEmbedFn, EMBED_DIM, type Embedder } from "./embeddings";
 import { SKOS_MAPS } from "./ontology/skos-maps";
 import type { GraphNode, NodeType } from "./types";
 import { RESOLVER_CONFIG, type ResolverConfig } from "./resolver-config";
 import { cosine } from "./vector-math";
-import type { VectorIndex } from "./vector-index";
+import { guardDim, type VectorIndex } from "./vector-index";
 import { safeEmit, type TraceSink } from "./trace";
 
 // ---------------------------------------------------------------------------
@@ -252,8 +252,12 @@ export function createResolver({
     minMatchCharLength: 2,
   });
 
+  // Guard every concept vector at construction (fail loud) so the LIVE sync
+  // Pass-3 scan (scanBest, which reads embById directly) gets the same
+  // dimension safety as the vector index — a wrong-width vector throws a named
+  // VectorDimError instead of silently producing garbage cosine.
   const embById = new Map<string, Float32Array>();
-  for (const e of embeddings) embById.set(e.nodeId, e.vector);
+  for (const e of embeddings) embById.set(e.nodeId, guardDim(e.vector, EMBED_DIM, e.nodeId));
 
   // --- helpers ---
   function isSafetyCritical(nodeId: string, active?: ReadonlySet<string>): boolean {

@@ -66,6 +66,18 @@ describe("getGraphKernel", () => {
     expect(a).not.toBe(b);
   });
 
+  it("throws if called with a DIFFERENT db handle (single-handle guard)", async () => {
+    getGraphKernel(sqlite); // build from the first handle
+    // A second, distinct seeded db handle.
+    const other = createMemoryDb();
+    migrate(other.db, { migrationsFolder: MIGRATIONS });
+    await seedInto(other.db, other.sqlite, { offline: true });
+    expect(() => getGraphKernel(other.sqlite)).toThrow(/different DB handle/);
+    // After a reset it accepts the new handle.
+    resetGraphKernel();
+    expect(() => getGraphKernel(other.sqlite)).not.toThrow();
+  });
+
   it("handles an empty embeddings table: index size 0, resolve still works", () => {
     sqlite.prepare("DELETE FROM embeddings").run();
     resetGraphKernel();

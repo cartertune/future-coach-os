@@ -36,14 +36,29 @@ export interface GraphKernel {
 }
 
 let _kernel: GraphKernel | null = null;
+let _kernelDb: Database.Database | null = null;
 
 /**
  * Build the kernel from the DB ONCE, then return the memoized instance. The
  * first call reads all nodes/edges/embeddings, builds the vector index, and
  * creates the resolver; subsequent calls return the same object.
+ *
+ * Single-handle guard: the kernel is keyed by process, NOT by the `sqlite` arg.
+ * If a second call passes a DIFFERENT handle, that is a programming error (it
+ * would silently get the first handle's graph) — we throw rather than return the
+ * wrong data. Every production call site passes the singleton `getSqlite()`, so
+ * this never fires in practice; it guards a future multi-DB caller.
  */
 export function getGraphKernel(sqlite: Database.Database): GraphKernel {
-  if (_kernel) return _kernel;
+  if (_kernel) {
+    if (_kernelDb !== sqlite) {
+      throw new Error(
+        "getGraphKernel: kernel already built from a different DB handle. " +
+          "Call resetGraphKernel() before building from another database.",
+      );
+    }
+    return _kernel;
+  }
 
   const graph = KnowledgeGraph.fromDb(sqlite);
   const constraints = buildMemberConstraints(graph);
@@ -59,15 +74,19 @@ export function getGraphKernel(sqlite: Database.Database): GraphKernel {
   const resolver = createResolver({ graph, embeddings, embedder, vectorIndex });
 
   _kernel = { graph, resolver, vectorIndex, embeddings, constraints, embedder };
+  _kernelDb = sqlite;
   return _kernel;
 }
 
 /**
- * Drop the memoized kernel. Called by the seed (so a re-seed in the same process
- * is picked up) and by tests (to isolate the module-global cache). In dev, a
- * server restart already yields a fresh process; there is no TTL to reason about
- * — re-seed is an explicit, rare developer action.
+ * Drop the memoized kernel so the next `getGraphKernel` rebuilds. Called by
+ * tests (to isolate the module-global cache) and available for any future
+ * in-process re-seed. NOTE: the dev/prod seed runs as a SEPARATE `tsx` process
+ * and does not import this module, so a CLI re-seed is picked up by restarting
+ * the server (a fresh process), not by this reset — there is no TTL to reason
+ * about; a re-seed is an explicit, rare developer action.
  */
 export function resetGraphKernel(): void {
   _kernel = null;
+  _kernelDb = null;
 }
