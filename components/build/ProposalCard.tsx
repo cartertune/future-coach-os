@@ -17,11 +17,42 @@ export interface ProposalChild {
   blockReason?: string;
 }
 
+/**
+ * The card's lifecycle:
+ *   pending   — awaiting the coach's decision (APPLY/REJECT shown)
+ *   applying  — APPLY clicked; the Server Action is in flight (buttons disabled)
+ *   applied   — the Server Action confirmed a DB write (PROVENANCE WRITTEN)
+ *   rejected  — REJECT recorded (no plan mutation)
+ *   stale     — the plan changed since this proposal was read; client refreshes
+ *   failed    — the apply errored; a dismissible retry is offered
+ */
+export type ProposalState =
+  | "pending"
+  | "applying"
+  | "applied"
+  | "rejected"
+  | "stale"
+  | "failed";
+
+/** The concrete edit a proposal carries, marshalled to the Server Action. */
+export interface ProposalEdit {
+  op: "swap" | "generate";
+  /** The real artifact day id being edited (NOT the synthetic card id). */
+  target: string;
+  exerciseId?: string;
+  prompt?: string;
+  timeWindowMinutes?: number;
+}
+
 export interface Proposal {
   title: string;
   body: string;
   children: ProposalChild[];
-  state: "pending" | "applied" | "rejected";
+  state: ProposalState;
+  /** The edit to apply — drives the Server Action call in CoachPanel (A-U4). */
+  edit?: ProposalEdit;
+  /** Optional message surfaced on a failed/stale state. */
+  statusMessage?: string;
 }
 
 export function ProposalCard({
@@ -35,7 +66,15 @@ export function ProposalCard({
 }) {
   const clean = proposal.children.filter((c) => c.status === "clean");
   const multi = proposal.children.length > 1;
-  const retired = proposal.state !== "pending";
+  const { state } = proposal;
+  // Controls (APPLY/REJECT) show while the coach can still act — pending, or
+  // failed (retry). `applying` shows an in-flight footer; terminal states show
+  // their own footer.
+  const showControls = state === "pending" || state === "failed";
+  const applying = state === "applying";
+  // The status pill is "settled" (green) only once the change is durably applied
+  // or cleanly rejected; in-flight/stale/failed keep the accent treatment.
+  const settled = state === "applied" || state === "rejected";
 
   return (
     <div
@@ -49,13 +88,13 @@ export function ProposalCard({
         <span
           className="inline-flex rounded border px-[5px] py-0.5 text-[9px] uppercase"
           style={{
-            color: retired ? "var(--st-safe)" : "var(--accent-ink)",
-            borderColor: retired ? "var(--st-safe-br)" : "var(--accent)",
-            background: retired ? undefined : "rgba(var(--accent-rgb),0.16)",
+            color: settled ? "var(--st-safe)" : "var(--accent-ink)",
+            borderColor: settled ? "var(--st-safe-br)" : "var(--accent)",
+            background: settled ? undefined : "rgba(var(--accent-rgb),0.16)",
             fontFamily: "var(--font-mono)",
           }}
         >
-          {proposal.state === "pending" ? "PENDING" : proposal.state.toUpperCase()}
+          {applying ? "APPLYING…" : state.toUpperCase()}
         </span>
       </div>
 
@@ -90,15 +129,29 @@ export function ProposalCard({
         </div>
       </div>
 
-      {!retired && (
+      {(state === "failed" || state === "stale") && proposal.statusMessage && (
+        <div
+          className="border-t border-seam px-[9px] py-1.5 text-[9.5px]"
+          style={{
+            borderTopWidth: "var(--seam-w)",
+            color: state === "failed" ? "var(--st-flag)" : "var(--ink2)",
+            fontFamily: "var(--font-mono)",
+          }}
+        >
+          {state === "stale" ? "↻ " : "⚠ "}
+          {proposal.statusMessage}
+        </div>
+      )}
+
+      {showControls && (
         <div className="flex gap-[7px] border-t border-seam px-[9px] py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
           <button
-            className="flex-1 cursor-pointer rounded border px-2 py-1.5 text-[9.5px] uppercase"
+            className="flex-1 cursor-pointer rounded border px-2 py-1.5 text-[9.5px] uppercase disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: "var(--accent)", color: "var(--accent-ink)", background: "rgba(var(--accent-rgb),0.22)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
             onClick={() => onApply(clean.map((c) => c.targetId))}
             disabled={clean.length === 0}
           >
-            {multi ? "APPLY ALL" : "APPLY"}
+            {state === "failed" ? "RETRY" : multi ? "APPLY ALL" : "APPLY"}
           </button>
           <button
             className="flex-1 cursor-pointer rounded border border-seam px-2 py-1.5 text-[9.5px] uppercase text-ink2 hover:text-ink"
@@ -109,9 +162,23 @@ export function ProposalCard({
           </button>
         </div>
       )}
-      {retired && (
+
+      {applying && (
         <div className="px-[9px] py-2 text-center text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.08em" }}>
-          CHANGE {proposal.state.toUpperCase()} · PROVENANCE WRITTEN
+          APPLYING · WRITING TO DATABASE…
+        </div>
+      )}
+
+      {/* "PROVENANCE WRITTEN" renders ONLY after a confirmed DB write — fixing
+          the misleading façade where it showed on a local state flip. */}
+      {state === "applied" && (
+        <div className="px-[9px] py-2 text-center text-[9px] uppercase text-st-safe" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.08em" }}>
+          CHANGE APPLIED · PROVENANCE WRITTEN
+        </div>
+      )}
+      {state === "rejected" && (
+        <div className="px-[9px] py-2 text-center text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.08em" }}>
+          CHANGE REJECTED
         </div>
       )}
     </div>

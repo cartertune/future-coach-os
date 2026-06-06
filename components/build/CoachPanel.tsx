@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import type { Plan } from "@/src/lib/artifact/model";
 import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-context";
+import { useArtifactStore } from "@/store/artifact-store";
+import { applyProposal, rejectProposal, refreshArtifact } from "@/app/(app)/build/actions";
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
-import { ProposalCard, type Proposal } from "./ProposalCard";
+import { ProposalCard, type Proposal, type ProposalState } from "./ProposalCard";
 import { DEMO_CONVERSATION } from "./demo-conversation";
+
+/** The persisted plan id for the single seeded member (matches build-plan.ts). */
+const PLAN_ID = "plan-jordan-q3";
 
 /**
  * The right coach panel (U12). A LIVE ReAct chat: the composer + quick-prompts
@@ -61,38 +66,50 @@ interface ProposeInput {
 
 /** Build a ProposalCard model from a propose_edit tool input. */
 function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Proposal {
-  const target = input.target ?? "the selected day";
+  // The synthetic CARD id (stable key + proposalState map key). The real artifact
+  // day id travels separately on `edit.target` so the Server Action edits the
+  // right day, not this UI id.
+  const cardId = `${msgId}-${idx}`;
+  const targetLabel = input.target ?? "the selected day";
+  const realTarget = input.target ?? "";
   if (input.op === "generate") {
     const mins = input.timeWindowMinutes ?? 50;
     return {
       title: "PROPOSED CHANGE",
-      body: `Regenerate ${target} as a new safe session (${mins} min). ${input.prompt ?? ""}`.trim(),
+      body: `Regenerate ${targetLabel} as a new safe session (${mins} min). ${input.prompt ?? ""}`.trim(),
       children: [
         {
-          targetId: `${msgId}-${idx}`,
-          label: target,
+          targetId: cardId,
+          label: targetLabel,
           before: "current session",
           after: `regenerated · ${mins} min · knee-safe`,
           status: "clean",
         },
       ],
       state: "pending",
+      edit: {
+        op: "generate",
+        target: realTarget,
+        prompt: input.prompt,
+        timeWindowMinutes: input.timeWindowMinutes,
+      },
     };
   }
   // swap
   return {
     title: "PROPOSED CHANGE",
-    body: `Swap an exercise in ${target}. Verified safe via the knowledge graph.`,
+    body: `Swap an exercise in ${targetLabel}. Verified safe via the knowledge graph.`,
     children: [
       {
-        targetId: `${msgId}-${idx}`,
-        label: target,
+        targetId: cardId,
+        label: targetLabel,
         before: "current exercise",
         after: input.exerciseId ?? "replacement",
         status: "clean",
       },
     ],
     state: "pending",
+    edit: { op: "swap", target: realTarget, exerciseId: input.exerciseId },
   };
 }
 
@@ -145,6 +162,9 @@ function buildLogText(messages: UIMessage[], viewContext: string): string {
   return lines.join("\n");
 }
 
+/** The live per-card state, keyed by the synthetic card id. */
+export type CardStatus = { state: ProposalState; message?: string };
+
 /** Render one assistant message: the ReAct trace + any proposed-edit cards. */
 function AssistantMessage({
   message,
@@ -153,9 +173,9 @@ function AssistantMessage({
   onReject,
 }: {
   message: UIMessage;
-  proposalState: Record<string, "applied" | "rejected">;
-  onApply: (id: string) => void;
-  onReject: (id: string) => void;
+  proposalState: Record<string, CardStatus>;
+  onApply: (id: string, proposal: Proposal) => void;
+  onReject: (id: string, proposal: Proposal) => void;
 }) {
   const { steps, proposals } = partsToRender(message);
   return (
@@ -163,14 +183,16 @@ function AssistantMessage({
       {steps.length > 0 && <ReActTrace steps={steps} />}
       {proposals.map((p) => {
         const id = p.children[0]?.targetId ?? message.id;
-        const decided = proposalState[id];
-        const proposal: Proposal = decided ? { ...p, state: decided } : p;
+        const status = proposalState[id];
+        const proposal: Proposal = status
+          ? { ...p, state: status.state, statusMessage: status.message }
+          : p;
         return (
           <ProposalCard
             key={id}
             proposal={proposal}
-            onApply={() => onApply(id)}
-            onReject={() => onReject(id)}
+            onApply={() => onApply(id, proposal)}
+            onReject={() => onReject(id, proposal)}
           />
         );
       })}
@@ -193,8 +215,77 @@ export function CoachPanel({
   const [input, setInput] = useState("");
   const [copied, setCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  // APPLY/REJECT outcome per proposal (keyed by the proposal's targetId).
-  const [proposalState, setProposalState] = useState<Record<string, "applied" | "rejected">>({});
+  const [, startTransition] = useTransition();
+  // The store's authoritative reconcile — the client never writes the plan; it
+  // replaces it from the Server Action's response (Risk R18/R4).
+  const reconcile = useArtifactStore((s) => s.reconcile);
+  // Live per-card lifecycle (keyed by the synthetic card id). Drives the
+  // applying/applied/stale/failed states on each ProposalCard.
+  const [proposalState, setProposalState] = useState<
+    Record<string, { state: ProposalState; message?: string }>
+  >({});
+
+  const setCard = (id: string, state: ProposalState, message?: string) =>
+    setProposalState((s) => ({ ...s, [id]: { state, message } }));
+
+  /**
+   * APPLY — call the Server Action, then reconcile from the returned plan. This
+   * is where the façade dies: nothing is "applied" until the server confirms a
+   * DB write. Staleness routes through refreshArtifact; errors are retryable.
+   */
+  const handleApply = (id: string, proposal: Proposal) => {
+    const edit = proposal.edit;
+    if (!edit || !edit.target) {
+      setCard(id, "failed", "This proposal has no target day to edit.");
+      return;
+    }
+    setCard(id, "applying");
+    startTransition(async () => {
+      try {
+        const baseHash = useArtifactStore.getState().planHash;
+        const res = await applyProposal({
+          planId: PLAN_ID,
+          op: edit.op,
+          target: edit.target,
+          exerciseId: edit.exerciseId,
+          prompt: edit.prompt,
+          timeWindowMinutes: edit.timeWindowMinutes,
+          baseHash: baseHash ?? "",
+        });
+        if (res.ok) {
+          reconcile(res.plan);
+          setCard(id, "applied");
+        } else if (res.reason === "stale") {
+          // The plan changed since this proposal was read — refresh + clear the
+          // card without auto-retrying (cascade bound 5).
+          const refreshed = await refreshArtifact({ planId: PLAN_ID });
+          if (refreshed.ok) reconcile(refreshed.plan);
+          setCard(id, "stale", "The plan changed — refreshed. Re-issue if still needed.");
+        } else if (res.reason === "unsafe") {
+          setCard(id, "failed", res.message ?? "Blocked by the safety gate.");
+        } else {
+          setCard(id, "failed", res.message ?? "Could not apply the change.");
+        }
+      } catch {
+        setCard(id, "failed", "The apply request failed. Retry?");
+      }
+    });
+  };
+
+  /** REJECT — record the rejection (no plan mutation) and mark the card. */
+  const handleReject = (id: string, proposal: Proposal) => {
+    setCard(id, "rejected");
+    startTransition(async () => {
+      try {
+        await rejectProposal({
+          planId: PLAN_ID,
+          payload: { op: proposal.edit?.op, target: proposal.edit?.target },
+        });
+      } catch {
+        /* the card is already rejected locally; a failed audit write is non-fatal */
+      }
+    });
+  };
 
   // Demo conversation: /build?demo=1 loads a long sample chat so the scroll,
   // trace rendering, and copy-logs can be verified without a live agent run.
@@ -291,8 +382,8 @@ export function CoachPanel({
               key={m.id}
               message={m}
               proposalState={proposalState}
-              onApply={(id) => setProposalState((s) => ({ ...s, [id]: "applied" }))}
-              onReject={(id) => setProposalState((s) => ({ ...s, [id]: "rejected" }))}
+              onApply={handleApply}
+              onReject={handleReject}
             />
           ),
         )}
