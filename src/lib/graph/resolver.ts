@@ -77,6 +77,16 @@ export interface ResolveOptions {
 export interface Resolver {
   resolve(term: string, opts?: ResolveOptions): ResolveResult;
   /**
+   * The async resolve path (B-U4). Pass 1 (exact) and Pass 2 (fuzzy) are
+   * IDENTICAL to `resolve` (a shared helper — no divergence). Pass 3 differs only
+   * in its vector source: it `await`s the real `embedder.embedQuery(term)` (a
+   * semantic query vector when the transformers backend is live) and queries the
+   * vector index, instead of the sync hashed-fallback scan. Every threshold, the
+   * safety bias, and SAFETY_BLOCK_EMBEDDING_RESOLVE are unchanged — a
+   * safety-critical term still never auto-resolves on the embedding tier.
+   */
+  resolveAsync(term: string, opts?: ResolveOptions): Promise<ResolveResult>;
+  /**
    * Bounded disambiguation primitive (the agent in U9 drives the real coach
    * loop). `attempt` is 1-based. When a safety-critical term is still
    * unresolved/ambiguous AND `attempt >= MAX_DISAMBIGUATION_ATTEMPTS`, returns
@@ -191,6 +201,7 @@ export function createResolver({
   embeddings,
   embedder,
   config = RESOLVER_CONFIG,
+  vectorIndex,
 }: CreateResolverArgs): Resolver {
   // --- Build the alias lookup: every node label + every SKOS surface term. ---
   const aliases: AliasEntry[] = [];
@@ -263,7 +274,12 @@ export function createResolver({
     return out;
   }
 
-  function resolveOnce(term: string, opts?: ResolveOptions): ResolveResult {
+  /**
+   * Passes 1 + 2 (exact, fuzzy) — IDENTICAL across the sync and async paths, so
+   * they live in ONE place (Risk R4). Returns a decided ResolveResult, or null
+   * to signal "fall through to Pass 3 (embedding)".
+   */
+  function tryExactFuzzy(term: string, opts?: ResolveOptions): ResolveResult | null {
     const active = opts?.activeConstraintNodes;
     const norm = normalize(term);
     if (!norm) {
@@ -332,64 +348,45 @@ export function createResolver({
       }
     }
 
-    // ---- Pass 3: EMBEDDING (recall tier; runs on fuzzy miss) ----
-    // The hashed-fallback embedder is character-n-gram based, NOT semantic, so
-    // its cosine on short labels is noisy ("quadricep" spuriously near
-    // "quadruped"). When that backend is active we raise the accept bar well
-    // above the noise floor so Pass 3 only fires on a genuinely strong overlap;
-    // the real (transformers) backend uses the configured EMBED_ACCEPT.
-    const embedAccept =
-      embedder.backend === "hashed-fallback"
-        ? Math.max(config.EMBED_ACCEPT, 0.9)
-        : config.EMBED_ACCEPT;
-    // NOTE: embedder.embed is async but resolve() is sync by contract. We use a
-    // precomputed query path: the offline/hashed embedder is synchronous under
-    // the hood, but to keep resolve() sync we compute against the cached concept
-    // embeddings using a synchronous embed when available. Since Embedder.embed
-    // is async, Pass 3 is computed via a synchronous hashed fallback embed of the
-    // query that matches how concept embeddings were produced in offline mode.
-    // (Online callers that need semantic Pass 3 should use resolveAsync — see
-    // below.) For the resolver's sync contract we attempt the cached path:
-    const queryVec = trySyncEmbed(term);
-    if (queryVec && embById.size > 0) {
-      let bestId: string | null = null;
-      let bestSim = -Infinity;
-      let secondSim = -Infinity;
-      for (const [nodeId, vec] of embById) {
-        const sim = cosine(queryVec, vec);
-        if (sim > bestSim) {
-          secondSim = bestSim;
-          bestSim = sim;
-          bestId = nodeId;
-        } else if (sim > secondSim) {
-          secondSim = sim;
-        }
-      }
-      if (bestId && bestSim >= embedAccept) {
-        const node = graph.node(bestId);
-        if (node) {
-          const safety = isSafetyCritical(node.id, active);
-          // Safety-critical terms NEVER auto-resolve on the embedding tier alone
-          // (a mere semantic neighbor is not enough to silently pick a medical
-          // concept) — surface as candidates instead.
-          if (safety && config.SAFETY_BLOCK_EMBEDDING_RESOLVE) {
-            return {
-              status: "unresolved",
-              candidates: topCandidates(term, config.TOP_K_CANDIDATES),
-              safetyCritical: true,
-            };
-          }
+    return null; // fall through to Pass 3
+  }
+
+  /**
+   * Pass 3 DECISION — shared by both paths. Given an already-computed nearest
+   * neighbor (`bestId`, `bestSim`) it applies the accept bar + the safety block.
+   * Only the way the neighbor is FOUND differs between sync (hashed scan) and
+   * async (semantic embedQuery + vector index); the decision is one copy.
+   */
+  function decideFromNeighbor(
+    term: string,
+    best: { nodeId: string; sim: number } | null,
+    embedAccept: number,
+    opts?: ResolveOptions,
+  ): ResolveResult {
+    const active = opts?.activeConstraintNodes;
+    if (best && best.sim >= embedAccept) {
+      const node = graph.node(best.nodeId);
+      if (node) {
+        const safety = isSafetyCritical(node.id, active);
+        // Safety-critical terms NEVER auto-resolve on the embedding tier alone (a
+        // mere semantic neighbor is not enough to silently pick a medical
+        // concept) — surface as candidates instead. PRESERVED in both paths.
+        if (safety && config.SAFETY_BLOCK_EMBEDDING_RESOLVE) {
           return {
-            status: "resolved",
-            node,
-            pass: "embedding",
-            confidence: bestSim,
-            safetyCritical: safety,
+            status: "unresolved",
+            candidates: topCandidates(term, config.TOP_K_CANDIDATES),
+            safetyCritical: true,
           };
         }
+        return {
+          status: "resolved",
+          node,
+          pass: "embedding",
+          confidence: best.sim,
+          safetyCritical: safety,
+        };
       }
     }
-
     // ---- ABSTAIN ----
     const candidates = topCandidates(term, config.TOP_K_CANDIDATES);
     const safety = candidates.some((c) => isSafetyCritical(c.node.id, active));
@@ -397,18 +394,76 @@ export function createResolver({
   }
 
   /**
+   * The Pass-3 accept bar. The hashed-fallback embedder is character-n-gram
+   * based, NOT semantic, so its cosine on short labels is noisy; when that
+   * backend is active we raise the bar well above the noise floor so Pass 3 only
+   * fires on a genuinely strong overlap. The real (transformers) backend uses the
+   * configured EMBED_ACCEPT.
+   */
+  function passThreeBar(): number {
+    return embedder.backend === "hashed-fallback"
+      ? Math.max(config.EMBED_ACCEPT, 0.9)
+      : config.EMBED_ACCEPT;
+  }
+
+  /** Argmax cosine of a query vector over the cached concept embeddings. */
+  function scanBest(queryVec: Float32Array): { nodeId: string; sim: number } | null {
+    let bestId: string | null = null;
+    let bestSim = -Infinity;
+    for (const [nodeId, vec] of embById) {
+      const sim = cosine(queryVec, vec);
+      if (sim > bestSim) {
+        bestSim = sim;
+        bestId = nodeId;
+      }
+    }
+    return bestId ? { nodeId: bestId, sim: bestSim } : null;
+  }
+
+  function resolveOnce(term: string, opts?: ResolveOptions): ResolveResult {
+    const decided = tryExactFuzzy(term, opts);
+    if (decided) return decided;
+
+    // ---- Pass 3 (sync): hashed query embed + linear scan. ----
+    const queryVec = trySyncEmbed(term);
+    const best = queryVec && embById.size > 0 ? scanBest(queryVec) : null;
+    return decideFromNeighbor(term, best, passThreeBar(), opts);
+  }
+
+  async function resolveAsyncOnce(
+    term: string,
+    opts?: ResolveOptions,
+  ): Promise<ResolveResult> {
+    const decided = tryExactFuzzy(term, opts);
+    if (decided) return decided;
+
+    // ---- Pass 3 (async): the REAL semantic query vector + the vector index. ----
+    let best: { nodeId: string; sim: number } | null = null;
+    if (embById.size > 0) {
+      const queryVec = await embedder.embedQuery(term);
+      if (vectorIndex && vectorIndex.size() > 0) {
+        const [hit] = vectorIndex.query(queryVec, 1);
+        best = hit ? { nodeId: hit.nodeId, sim: hit.score } : null;
+      } else {
+        // No index supplied — fall back to the same linear scan, but over the
+        // semantic query vector. Same decision, just no index acceleration.
+        best = scanBest(queryVec);
+      }
+    }
+    return decideFromNeighbor(term, best, passThreeBar(), opts);
+  }
+
+  /**
    * Synchronous query embedding. The offline/hashed embedder is deterministic
    * and synchronous; we reuse its exported `hashedEmbed`. Concept embeddings in
    * offline mode were produced the same way, so cosine is meaningful. When the
    * online transformers embedder is in use, the seeded concept vectors are
-   * semantic but the query path here still uses the hashed embed — acceptable
-   * because Pass 3 is the recall tier and a deliberate miss stays below the bar
-   * regardless. (A future async resolve can plug the semantic query in.)
+   * semantic but this sync path still uses the hashed embed — acceptable because
+   * Pass 3 is the recall tier and a deliberate miss stays below the bar
+   * regardless. Online callers wanting semantic Pass 3 use `resolveAsync`.
    */
   function trySyncEmbed(term: string): Float32Array | null {
-    void embedder; // embedder is retained for the async upgrade path
     try {
-      // Lazy require to avoid a hard import cycle in the type graph.
       return hashedEmbedFn(term);
     } catch {
       return null;
@@ -417,6 +472,10 @@ export function createResolver({
 
   function resolve(term: string, opts?: ResolveOptions): ResolveResult {
     return resolveOnce(term, opts);
+  }
+
+  function resolveAsync(term: string, opts?: ResolveOptions): Promise<ResolveResult> {
+    return resolveAsyncOnce(term, opts);
   }
 
   function resolveWithDisambiguation(
@@ -442,5 +501,5 @@ export function createResolver({
     return result;
   }
 
-  return { resolve, resolveWithDisambiguation };
+  return { resolve, resolveAsync, resolveWithDisambiguation };
 }
