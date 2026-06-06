@@ -125,7 +125,7 @@ export const DEMO_CONVERSATION: UIMessage[] = [
       } as unknown as UIMessage["parts"][number],
       {
         type: "text",
-        text: "Declining, and worth watching: 100% → 100% → 75% → 50% over the last four weeks. Paired with the elevated churn risk, that's the case for keeping sessions short and achievable — exactly why I trimmed Mon to 6 exercises / 35 minutes.",
+        text: "**Declining, and worth watching.** Weekly completion over the last four weeks:\n\n- Week of 05-12 — **100%**\n- Week of 05-19 — **100%**\n- Week of 05-26 — 75%\n- Week of 06-02 — **50%**\n\nPaired with the *elevated* churn risk, that's the case for keeping sessions short and achievable — exactly why I trimmed `Mon` to **6 exercises / 35 minutes**.",
       },
     ],
   },

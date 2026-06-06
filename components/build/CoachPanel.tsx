@@ -40,7 +40,8 @@ function partsToRender(message: UIMessage): { steps: TraceStep[]; proposals: Pro
     if (part.type === "reasoning" && part.text) {
       steps.push({ kind: "thought", text: part.text });
     } else if (part.type === "text" && part.text) {
-      steps.push({ kind: "observation", text: part.text });
+      // The agent's natural-language answer — real markdown (bold, lists, code).
+      steps.push({ kind: "observation", text: part.text, markdown: true });
     } else if (part.type === "tool-propose_edit") {
       const p = part as unknown as { state?: string; input?: ProposeInput };
       if (p.input) proposals.push(proposalFromEdit(message.id, proposals.length, p.input));
@@ -132,10 +133,37 @@ function summarizeOutput(output: unknown): string {
     if ("resolved" in o) {
       return o.resolved ? `Resolved → ${o.label ?? o.nodeId}` : "Unresolved — surfacing candidates for clarification.";
     }
-    const json = JSON.stringify(output);
-    return json.length > 220 ? json.slice(0, 217) + "…" : json;
+    // Unknown shape → a readable summary, NOT a raw JSON blob. Arrays show a
+    // count + the first item's human field; objects show up to 3 primitive
+    // key:value pairs. Truncated so a row stays compact.
+    const readable = readableSummary(output);
+    return readable.length > 160 ? readable.slice(0, 157) + "…" : readable;
   }
   return String(output);
+}
+
+/** A compact, human-readable summary of an unknown tool output (no JSON dump). */
+function readableSummary(value: unknown): string {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "no results";
+    const first = value[0] as Record<string, unknown> | undefined;
+    const label =
+      first && typeof first === "object"
+        ? (first.label ?? first.text ?? first.name ?? first.id ?? "")
+        : String(first);
+    return `${value.length} result${value.length === 1 ? "" : "s"}${label ? `: ${label}` : ""}`;
+  }
+  const o = value as Record<string, unknown>;
+  const pairs: string[] = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (pairs.length >= 3) break;
+    if (v === null || ["string", "number", "boolean"].includes(typeof v)) {
+      pairs.push(`${k}: ${v}`);
+    } else {
+      pairs.push(`${k}: ${Array.isArray(v) ? "[…]" : "{…}"}`);
+    }
+  }
+  return pairs.join(" · ") || "(empty)";
 }
 
 /** Build a plain-text transcript of the whole conversation for the copy-logs button. */
@@ -168,11 +196,14 @@ export type CardStatus = { state: ProposalState; message?: string };
 /** Render one assistant message: the ReAct trace + any proposed-edit cards. */
 function AssistantMessage({
   message,
+  live = false,
   proposalState,
   onApply,
   onReject,
 }: {
   message: UIMessage;
+  /** True only for the single in-flight assistant message (last + streaming). */
+  live?: boolean;
   proposalState: Record<string, CardStatus>;
   onApply: (id: string, proposal: Proposal) => void;
   onReject: (id: string, proposal: Proposal) => void;
@@ -180,7 +211,7 @@ function AssistantMessage({
   const { steps, proposals } = partsToRender(message);
   return (
     <div className="flex flex-shrink-0 flex-col gap-2.5">
-      {steps.length > 0 && <ReActTrace steps={steps} />}
+      {steps.length > 0 && <ReActTrace steps={steps} live={live} />}
       {proposals.map((p) => {
         const id = p.children[0]?.targetId ?? message.id;
         const status = proposalState[id];
@@ -365,7 +396,7 @@ export function CoachPanel({
           </div>
         )}
 
-        {messages.map((m) =>
+        {messages.map((m, i) =>
           m.role === "user" ? (
             <div
               key={m.id}
@@ -381,6 +412,11 @@ export function CoachPanel({
             <AssistantMessage
               key={m.id}
               message={m}
+              // Live ONLY for the single in-flight assistant message (the last
+              // one, while streaming). Drives the thinking-collapse: this
+              // message's last thought stays expanded while it streams, then
+              // collapses to a chip once a step follows or streaming ends.
+              live={thinking && i === messages.length - 1}
               proposalState={proposalState}
               onApply={handleApply}
               onReject={handleReject}
