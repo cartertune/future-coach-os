@@ -505,7 +505,15 @@ async function persist(
   const vectors = await embedder.embed(toEmbed.map((e) => e.label));
 
   // Single synchronous transaction for the whole graph + member + embeddings.
+  // The edge-clear lives INSIDE the tx: edges are append-only (no
+  // INSERT OR REPLACE), so a forced re-seed must wipe prior rows first — but if
+  // that DELETE runs outside the transaction and the insert tx then fails, the
+  // graph is left edgeless (every prior edge gone, none re-inserted). Folding it
+  // in makes the whole clear+rebuild atomic: either the new edge set lands or the
+  // old one is untouched.
   const tx = sqlite.transaction(() => {
+    // edges are append-only; clear any prior rows so a forced re-seed is clean.
+    sqlite.prepare("DELETE FROM edges").run();
     const insertNode = sqlite.prepare(
       "INSERT OR REPLACE INTO nodes (id, type, label, props) VALUES (?, ?, ?, ?)",
     );
@@ -529,8 +537,6 @@ async function persist(
       .run(member.profile.id, member.profile.name, JSON.stringify(member));
   });
 
-  // edges are append-only; clear any prior rows so a forced re-seed is clean.
-  sqlite.prepare("DELETE FROM edges").run();
   tx();
 
   return { backend: embedder.backend };

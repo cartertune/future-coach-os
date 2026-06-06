@@ -20,8 +20,44 @@ export function getSqlite(): Database.Database {
     _sqlite = new Database(DB_PATH);
     _sqlite.pragma("journal_mode = WAL");
     _sqlite.pragma("foreign_keys = ON");
+    registerShutdownCheckpoint(_sqlite);
   }
   return _sqlite;
+}
+
+/**
+ * On a clean shutdown (Railway sends SIGTERM before SIGKILL on redeploy), fold
+ * the WAL back into the main DB file and close the handle. Without this the WAL
+ * can hold the most recent writes when the process dies, and on a fresh container
+ * pointed at the same volume the un-checkpointed WAL is replayed lazily — usually
+ * fine, but a truncating checkpoint here makes the on-disk file self-contained
+ * (cleaner backups/snapshots) and releases the lock promptly. Idempotent + guarded
+ * so repeated signals or a missing handle never throw during teardown.
+ */
+let _shutdownHooked = false;
+function registerShutdownCheckpoint(sqlite: Database.Database): void {
+  if (_shutdownHooked) return;
+  _shutdownHooked = true;
+  const checkpointAndClose = () => {
+    try {
+      if (_sqlite && _sqlite.open) {
+        _sqlite.pragma("wal_checkpoint(TRUNCATE)");
+        _sqlite.close();
+      }
+    } catch {
+      // teardown is best-effort — never let a checkpoint error mask the exit.
+    }
+  };
+  process.once("SIGTERM", () => {
+    checkpointAndClose();
+    process.exit(0);
+  });
+  process.once("SIGINT", () => {
+    checkpointAndClose();
+    process.exit(0);
+  });
+  // Covers a normal event-loop drain (not signal-driven).
+  process.once("beforeExit", checkpointAndClose);
 }
 
 export function getDb() {
