@@ -406,6 +406,10 @@ export function CoachPanel({
   // replaces it from the Server Action's response (Risk R18/R4).
   const reconcile = useArtifactStore((s) => s.reconcile);
   const setPendingProposal = useArtifactStore((s) => s.setPendingProposal);
+  // After an apply, navigate the center panel to the edited day so the change is
+  // visible (the store plan updates, but the rendered day only follows scope).
+  const select = useArtifactStore((s) => s.select);
+  const drillTo = useArtifactStore((s) => s.drillTo);
   // Live per-card lifecycle (keyed by the synthetic card id). Drives the
   // applying/applied/stale/failed states on each ProposalCard.
   const [proposalState, setProposalState] = useState<
@@ -494,7 +498,20 @@ export function CoachPanel({
           baseHash: baseHash ?? "",
         });
         if (res.ok) {
+          // Navigate the center panel to the EDITED day so the change is visible.
+          // Without this, an agent-initiated edit on (say) Thursday is invisible
+          // while the view is pinned to another day — the store plan updates but
+          // the rendered day doesn't change. Prefer the preview's resolved dayId
+          // (a weekday-name target was already mapped to a real id server-side),
+          // captured BEFORE reconcile clears pendingProposal; fall back to the
+          // edit target. Then drill to that day at DAY zoom.
+          const editedDayId =
+            useArtifactStore.getState().pendingProposal?.dayId ?? edit.target;
           reconcile(res.plan);
+          if (editedDayId) {
+            select(editedDayId);
+            drillTo("day", { dayId: editedDayId });
+          }
           setCard(id, "applied");
         } else if (res.reason === "stale") {
           // The plan changed since this proposal was read — refresh + clear the
