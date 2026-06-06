@@ -1,0 +1,34 @@
+# Keep the build context small and never leak local state/secrets into the image.
+node_modules
+.next
+out
+build
+coverage
+
+# Local database + its WAL sidecars (the volume holds the real DB in prod).
+*.db
+*.db-shm
+*.db-wal
+coachos.db*
+
+# Secrets / local env (set as Railway variables instead).
+.env
+.env.local
+.env*.local
+*.pem
+
+# VCS / tooling / editor noise.
+.git
+.gitignore
+.DS_Store
+npm-debug.log*
+.claude
+
+# Tests + design artifacts not needed in the runtime image.
+test
+*.html
+docs/plans
+docs/dogfood-reports
+docs/eval
+
+# Note: docs/source-assessment/data is NOT ignored — the seed reads it at runtime.
