@@ -70,9 +70,20 @@ export function buildTools(ctx: AgentContext) {
     propose_edit: tool({
       description: TOOL_DESCRIPTIONS.propose_edit,
       inputSchema: proposeEditInput,
-      // needsApproval maps onto APPLY/REJECT in the UI; the harness still gates
-      // safety in handleProposeEdit, so approval is over an already-safe proposal.
-      needsApproval: true,
+      // Execute immediately and return the gated proposal as the tool RESULT.
+      //
+      // It must NOT use AI SDK `needsApproval`: that pauses the call awaiting a
+      // client approval the chat never sends back (APPLY/REJECT goes through the
+      // applyProposal Server Action, not the chat stream). The call then has a
+      // tool_use with NO tool_result, so the NEXT turn's message history is
+      // invalid and the Anthropic API rejects it with "Tool result is missing for
+      // tool call …" — breaking every follow-up message after a proposal.
+      //
+      // Approval still happens in the UI: the client renders the APPLY/REJECT card
+      // from THIS completed call's input/output (CoachPanel.partsToRender), and
+      // safety is still enforced inside handleProposeEdit (a blocked proposal
+      // returns ok:false), so executing here changes nothing about the gate — it
+      // just yields a well-formed tool_result that keeps the conversation valid.
       execute: async (input) => handleProposeEdit(ctx, input),
     }),
   };
