@@ -28,6 +28,7 @@ import { hashedEmbed as hashedEmbedFn, type Embedder } from "./embeddings";
 import { SKOS_MAPS } from "./ontology/skos-maps";
 import type { GraphNode, NodeType } from "./types";
 import { RESOLVER_CONFIG, type ResolverConfig } from "./resolver-config";
+import { cosine } from "./vector-math";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -177,21 +178,6 @@ const CURATED_ALIASES: ReadonlyArray<{ term: string; nodeId: string }> = [
   { term: "tricep", nodeId: "muscle:triceps" },
   { term: "deltoid", nodeId: "muscle:deltoids" },
 ];
-
-function cosine(a: Float32Array, b: Float32Array): number {
-  // Vectors are stored unit-norm, but guard anyway.
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  const n = Math.min(a.length, b.length);
-  for (let i = 0; i < n; i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
-  }
-  if (na === 0 || nb === 0) return 0;
-  return dot / (Math.sqrt(na) * Math.sqrt(nb));
-}
 
 export function createResolver({
   graph,
