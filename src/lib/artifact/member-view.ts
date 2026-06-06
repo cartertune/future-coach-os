@@ -34,17 +34,22 @@ export interface MemberView {
   graphView: { nodes: GraphViewNode[]; edges: GraphViewEdge[] };
 }
 
+/** Node category — drives color + which layout rank (column) it sits in. */
+export type GraphViewKind = "injury" | "goal" | "signal" | "anatomy" | "exercise";
+
 export interface GraphViewNode {
   id: string;
   label: string;
   type: string;
-  /** Layout hint (kind shape): goal | injury | anatomy | signal. */
-  shape: "goal" | "injury" | "anatomy" | "signal";
+  /** Layout hint (kind shape): goal | injury | anatomy | signal | exercise. */
+  shape: GraphViewKind;
 }
 export interface GraphViewEdge {
   src: string;
   dst: string;
   type: string;
+  /** True for the injury → joint → exercise SAFETY SPINE (highlighted). */
+  spine?: boolean;
 }
 
 type MemberData = Record<string, unknown>;
@@ -99,15 +104,40 @@ export function buildMemberView(
     status: String(inj.status ?? ""),
   }));
 
-  // --- Graph subgraph: the injury, its anatomy targets, and the member goals. ---
-  const viewIds = new Set<string>(["injury-knee-left-pfp", "719442003", "49076000", "129160003"]);
+  // --- Graph subgraph (FutureFit-shaped safety spine): the injury, the joints it
+  // affects, the member goals + signals, AND a few exercises that STRESS the
+  // injured anatomy — so the view shows the real injury → joint → exercise spine,
+  // not just an isolated injury node. ---
+  // The injured-anatomy nodes are reached from the injury via `affects`/`part_of`
+  // closure; the catalog joint (joint:knee) is what exercises actually `stresses`.
+  const anatomySet = new Set<string>(["719442003", "49076000", "129160003", "joint:knee"]);
+  for (const e of graph.outEdges("injury-knee-left-pfp")) {
+    if (e.type === "affects" || e.type === "exactMatch") anatomySet.add(e.dst);
+  }
+  const viewIds = new Set<string>(["injury-knee-left-pfp", ...anatomySet]);
   for (const n of graph.nodesOfType("goal")) viewIds.add(n.id);
   for (const n of graph.nodesOfType("signal")) viewIds.add(n.id);
 
-  const shapeOf = (n: GraphNode): GraphViewNode["shape"] => {
+  // The safety spine: exercises that `stresses` an injured-anatomy node (capped
+  // so the view stays legible — the highlighted "why this is unsafe" path).
+  const spineEdges = new Set<string>(); // "src|dst" of spine edges
+  let spineExerciseCount = 0;
+  for (const ex of graph.nodesOfType("exercise")) {
+    if (ex.props?.synthetic === true) continue;
+    if (spineExerciseCount >= 5) break;
+    const stressEdges = graph.outEdges(ex.id, "stresses").filter((e) => anatomySet.has(e.dst));
+    if (stressEdges.length > 0) {
+      viewIds.add(ex.id);
+      spineExerciseCount += 1;
+      for (const e of stressEdges) spineEdges.add(`${e.src}|${e.dst}`);
+    }
+  }
+
+  const shapeOf = (n: GraphNode): GraphViewKind => {
     if (n.type === "goal") return "goal";
     if (n.type === "injury") return "injury";
     if (n.type === "signal") return "signal";
+    if (n.type === "exercise") return "exercise";
     return "anatomy";
   };
   const nodes: GraphViewNode[] = [...viewIds]
@@ -116,10 +146,19 @@ export function buildMemberView(
     .map((n) => ({ id: n.id, label: n.label, type: n.type, shape: shapeOf(n) }));
 
   const edges: GraphViewEdge[] = [];
+  const seenEdge = new Set<string>();
   for (const id of viewIds) {
     for (const e of graph.outEdges(id)) {
-      if (viewIds.has(e.dst)) edges.push({ src: e.src, dst: e.dst, type: e.type });
+      if (!viewIds.has(e.dst)) continue;
+      const key = `${e.src}|${e.type}|${e.dst}`;
+      if (seenEdge.has(key)) continue;
+      seenEdge.add(key);
+      edges.push({ src: e.src, dst: e.dst, type: e.type, spine: spineEdges.has(`${e.src}|${e.dst}`) });
     }
+  }
+  // Also mark the injury → anatomy hops as spine (the clinical localization).
+  for (const e of edges) {
+    if (e.src === "injury-knee-left-pfp" && anatomySet.has(e.dst)) e.spine = true;
   }
 
   return {
