@@ -22,8 +22,10 @@ interface Props {
 
 function DrillCorner({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
   return (
+    // Transparent until hover; the fold-back tint only appears on hover (mockup
+    // .drill / .drill:hover — sage selection wash, no resting border).
     <span
-      className="absolute right-0 top-0 z-[2] flex h-[18px] w-[18px] cursor-pointer items-center justify-center border-b border-l border-seam2 bg-panel text-[10px] text-ink4 hover:bg-panel2 hover:text-accent"
+      className="absolute right-0 top-0 z-[2] flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-bl bg-transparent text-[11px] text-ink4 hover:bg-[rgba(var(--accent-rgb),0.12)] hover:text-accent"
       title="Zoom in"
       onClick={(e) => {
         e.stopPropagation();
@@ -48,7 +50,7 @@ function currentDay(week: Week, scope: Props["scope"]): Day {
 export function ArtifactCenter(props: Props) {
   const { plan, zoom } = props;
   return (
-    <div className="px-[14px] pb-10 pt-4">
+    <div style={{ padding: "30px 28px 60px" }}>
       {zoom === "plan" && <PlanView {...props} />}
       {zoom === "block" && <BlockView {...props} block={currentBlock(plan, props.scope)} />}
       {zoom === "week" && (
@@ -68,30 +70,37 @@ function PlanView({ plan, selectedId, onSelect, onDrill }: Props) {
   return (
     <>
       <p className="mb-4 max-w-[62ch] text-[11px] leading-[1.4] text-ink2">{plan.spec.goalSummary}</p>
-      <div className="flex flex-col border border-seam" style={{ borderWidth: "var(--seam-w)" }}>
-        {plan.blocks.map((b) => (
+      <div className="flex flex-col overflow-hidden rounded-md bg-panel" style={{ boxShadow: "var(--shadow-card)" }}>
+        {plan.blocks.map((b, i) => {
+          const isSelected = selectedId === b.id;
+          return (
           <div
             key={b.id}
             onClick={() => onSelect(b.id)}
-            className={`relative grid cursor-pointer grid-cols-[130px_1fr] border-b border-seam bg-panel hover:bg-panel2 ${
-              selectedId === b.id ? "outline outline-1 -outline-offset-1 outline-accent" : ""
-            }`}
-            style={{ borderBottomWidth: "var(--seam-w)" }}
+            className={`relative grid cursor-pointer grid-cols-[150px_1fr] transition-colors ${
+              i > 0 ? "border-t border-seam" : ""
+            } ${isSelected ? "" : b.isCurrent ? "bg-[rgba(var(--green-rgb),0.06)] hover:bg-[rgba(var(--green-rgb),0.09)]" : "bg-panel hover:bg-panel2"}`}
+            style={{
+              borderTopWidth: i > 0 ? "var(--seam-w)" : undefined,
+              ...(isSelected
+                ? { background: "rgba(var(--accent-rgb),0.10)", boxShadow: "inset 0 0 0 1.5px rgba(var(--accent-rgb),0.45)" }
+                : {}),
+            }}
           >
-            <div className="flex flex-col gap-[5px] border-r border-seam2 p-[10px] px-[10px] py-3">
-              <span className={`text-[13px] font-medium ${b.isCurrent ? "text-accent-ink" : "text-ink"}`}>
+            <div className="flex flex-col gap-[5px] border-r border-seam py-[18px] pl-4 pr-4" style={{ borderRightWidth: "var(--seam-w)" }}>
+              <span className={`text-[13px] font-bold ${b.isCurrent ? "text-green-ink" : "text-ink"}`}>
                 {b.name}
               </span>
-              <span className="text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}>
+              <span className="text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.1em" }}>
                 {b.durationWeeks} WK · {b.weekRange}
               </span>
             </div>
-            <div className="flex flex-col gap-2 py-3 pl-[14px] pr-8">
-              <span className="text-[11px] leading-[1.4] text-ink2">{b.spec.intent}</span>
-              <div className="flex items-center gap-2">
-                <div className="relative h-[5px] flex-1 border border-seam bg-seam2">
+            <div className="flex flex-col gap-3 py-[18px] pl-5 pr-10">
+              <span className="text-[11px] leading-[1.6] text-ink2">{b.spec.intent}</span>
+              <div className="flex items-center gap-2.5">
+                <div className="relative h-[7px] flex-1 overflow-hidden rounded-full bg-panel3" style={{ boxShadow: "var(--shadow-inset-well)" }}>
                   <i
-                    className={`absolute left-0 top-0 h-full ${b.isCurrent ? "bg-accent" : "bg-ink4"}`}
+                    className={`absolute left-0 top-0 h-full rounded-full ${b.isCurrent ? "bg-green" : "bg-ink4"}`}
                     style={{ width: `${b.progressPct}%` }}
                   />
                 </div>
@@ -100,7 +109,8 @@ function PlanView({ plan, selectedId, onSelect, onDrill }: Props) {
             </div>
             <DrillCorner onClick={() => onDrill("block", { blockId: b.id })} />
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );
@@ -110,33 +120,45 @@ function BlockView({ block, selectedId, onSelect, onDrill }: Props & { block: Bl
   return (
     <>
       <p className="mb-4 max-w-[60ch] text-[11px] leading-[1.4] text-ink2">{block.spec.intent}</p>
-      <div className="mb-3.5 border border-seam bg-panel2 p-3.5" style={{ borderWidth: "var(--seam-w)" }}>
-        <div className="mb-1.5 text-[13px] font-medium text-ink">{block.name} · {block.durationWeeks} WK</div>
-        <div className="flex flex-wrap gap-[7px]">
+      <div className="mb-[22px] rounded-md bg-panel p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+        <div className="mb-2 text-[13px] font-bold text-ink">{block.name} · {block.durationWeeks} WK</div>
+        <div className="flex flex-wrap gap-[9px]">
           {block.spec.constraints.map((c) => (
             <Pill key={c} severity="flag">{c}</Pill>
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-px border border-seam bg-seam2" style={{ borderWidth: "var(--seam-w)" }}>
-        {block.weeks.map((w) => (
+      {/* Transparent grid — each tile floats on its own shadow-pill (mockup
+          .wkstrip / .wkcell). */}
+      <div className="grid grid-cols-4 gap-2.5">
+        {block.weeks.map((w) => {
+          const isSelected = selectedId === w.id;
+          return (
           <div
             key={w.id}
             onClick={() => onSelect(w.id)}
-            className={`relative flex min-h-[118px] cursor-pointer flex-col gap-2 bg-panel p-[10px] hover:bg-panel2 ${
-              w.isCurrent ? "outline outline-1 -outline-offset-1 outline-accent" : ""
+            className={`relative flex min-h-[138px] cursor-pointer flex-col gap-3 rounded p-4 transition-colors ${
+              isSelected ? "" : w.isCurrent ? "" : "bg-panel2 hover:bg-panel"
             }`}
+            style={
+              isSelected
+                ? { background: "rgba(var(--accent-rgb),0.10)", boxShadow: "var(--shadow-pill), inset 0 0 0 1.5px rgba(var(--accent-rgb),0.45)" }
+                : w.isCurrent
+                ? { background: "rgba(var(--green-rgb),0.07)", boxShadow: "var(--shadow-pill), inset 0 0 0 1.5px rgba(var(--green-rgb),0.40)" }
+                : { boxShadow: "var(--shadow-pill)" }
+            }
           >
             <div className="flex items-center justify-between">
-              <span className={`text-[9px] uppercase ${w.isCurrent ? "text-accent-ink" : "text-mono2"}`} style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+              <span className={`text-[9px] uppercase ${w.isCurrent ? "text-green-ink" : "text-ink3"}`} style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.12em" }}>
                 {w.label}
               </span>
               <StatusPill status={w.status} />
             </div>
-            <div className="text-[11px] leading-[1.4] text-ink2">{w.summary}</div>
+            <div className="text-[11px] leading-[1.55] text-ink2">{w.summary}</div>
             <DrillCorner onClick={() => onDrill("week", { weekId: w.id })} />
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );
@@ -146,28 +168,44 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
   return (
     <>
       <p className="mb-4 max-w-[62ch] text-[11px] leading-[1.4] text-ink2">{week.summary} Select a day for its provenance.</p>
-      <div className="grid grid-cols-7 gap-px border border-seam bg-seam2" style={{ borderWidth: "var(--seam-w)" }}>
-        {week.days.map((d) => (
+      {/* Transparent grid — each cell floats on its own shadow (mockup .weekgrid
+          / .daycell). Rest days are recessed wells. */}
+      <div className="grid grid-cols-7 gap-2">
+        {week.days.map((d) => {
+          const isRest = d.type === "rest";
+          const isSelected = selectedId === d.id;
+          // The flagged day reads as the highlighted/active day (green wash).
+          const highlighted = d.isFlagged;
+          return (
           <div
             key={d.id}
-            onClick={() => d.type !== "rest" && onSelect(d.id)}
-            className={`relative flex min-h-[170px] flex-col gap-[7px] bg-panel p-2 ${
-              d.type === "rest" ? "cursor-default" : "cursor-pointer hover:bg-panel2"
-            } ${d.isFlagged ? "" : ""} ${
-              selectedId === d.id ? "outline outline-1 -outline-offset-1 outline-accent" : ""
+            onClick={() => !isRest && onSelect(d.id)}
+            className={`relative flex min-h-[184px] flex-col gap-[9px] rounded p-[13px] transition-colors ${
+              isRest ? "cursor-default" : isSelected || highlighted ? "cursor-pointer" : "cursor-pointer bg-panel2 hover:bg-panel"
             }`}
+            style={
+              isRest
+                ? { background: "var(--panel3)", boxShadow: "var(--shadow-inset-well)" }
+                : isSelected
+                ? { background: "rgba(var(--accent-rgb),0.10)", boxShadow: "var(--shadow-pill), inset 0 0 0 1.5px rgba(var(--accent-rgb),0.45)" }
+                : highlighted
+                ? { background: "rgba(var(--green-rgb),0.07)", boxShadow: "var(--shadow-pill), inset 0 0 0 1.5px rgba(var(--green-rgb),0.40)" }
+                : { boxShadow: "var(--shadow-pill)" }
+            }
           >
             <div className="flex items-center justify-between">
-              <span className={`text-[9px] uppercase ${d.isFlagged ? "text-accent-ink" : "text-mono2"}`} style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+              <span className={`flex items-center text-[9px] uppercase ${highlighted ? "text-green-ink" : "text-ink3"}`} style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.12em" }}>
                 {d.weekday}
+                {d.isFlagged && <span className="ml-1 font-bold" style={{ color: "var(--red)" }}>·</span>}
               </span>
             </div>
-            <div className="text-[13px] font-medium leading-[1.25] text-ink">{d.primary.split("·")[1]?.trim() ?? d.type}</div>
+            <div className={`text-[13px] font-bold leading-[1.35] ${isRest ? "text-ink2" : "text-ink"}`}>{d.primary.split("·")[1]?.trim() ?? d.type}</div>
             {d.exercises[0] && <div className="text-[11px] text-ink2">{d.exercises[0].displayName}</div>}
             {d.chip && <span className="mt-auto self-start"><Pill severity={d.chip.severity}>{d.chip.label}</Pill></span>}
-            {d.type !== "rest" && <DrillCorner onClick={() => onDrill("day", { dayId: d.id })} />}
+            {!isRest && <DrillCorner onClick={() => onDrill("day", { dayId: d.id })} />}
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );
@@ -228,37 +266,39 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
 
   return (
     <>
-      <div className="mb-3 flex items-start justify-between">
+      <div className="mb-5 flex items-start justify-between">
         <div>
-          <div className="text-[18px] font-extrabold leading-[1.15] text-ink">{day.primary}</div>
-          <div className="mt-[5px] text-[9px] uppercase text-mono2" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+          <div className="text-[19px] font-bold leading-[1.25] text-ink" style={{ letterSpacing: "-0.01em" }}>{day.primary}</div>
+          <div className="mt-2 text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.12em" }}>
             SESSION · {day.isFlagged ? "FLAGGED" : "PLANNED"} · SELECT A ROW FOR PROVENANCE
           </div>
         </div>
         {day.isFlagged && <Pill severity="flag">SESSION · FLAGGED</Pill>}
       </div>
       {day.note && (
-        <div className="mb-3.5 flex items-center gap-2.5 border border-seam bg-panel2 p-[10px] py-2" style={{ borderLeft: "2px solid var(--accent)" }}>
+        // Clinical constraint callout (mockup .day-note): soft red wash, red
+        // left bar, no full border, lifted on shadow-pill.
+        <div className="mb-[22px] flex items-center gap-3.5 rounded bg-red-soft p-[13px] px-4" style={{ borderLeft: "3px solid var(--red)", boxShadow: "var(--shadow-pill)" }}>
           <Pill severity="flag">CONSTRAINT</Pill>
-          <span className="text-[11px] leading-[1.4] text-ink2">{day.note}</span>
+          <span className="text-[11px] leading-[1.6] text-ink2">{day.note}</span>
         </div>
       )}
       {/* A pending-proposal banner so the center panel announces the in-review
           change (mirrors the chat card), matching the original mockup. */}
       {(rows.some((r) => r.kind !== "row") || generateHere) && (
         <div
-          className="mb-2.5 flex items-center gap-2 rounded border px-2.5 py-1.5 text-[10px] uppercase"
-          style={{ borderColor: "var(--accent)", color: "var(--accent-ink)", background: "rgba(var(--accent-rgb),0.08)", fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}
+          className="mb-2.5 flex items-center gap-2 rounded bg-green-soft px-2.5 py-1.5 text-[10px] uppercase text-green-ink"
+          style={{ boxShadow: "var(--shadow-pill)", fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}
         >
           ◇ PROPOSED CHANGE · IN REVIEW
           {generateHere && <span className="text-ink2 normal-case">{generateHere.summary}</span>}
         </div>
       )}
-      <table className="w-full table-fixed border-collapse border border-seam" style={{ borderWidth: "var(--seam-w)" }}>
+      <table className="w-full table-fixed overflow-hidden rounded-md bg-panel" style={{ borderCollapse: "separate", borderSpacing: 0, boxShadow: "var(--shadow-card)" }}>
         <thead>
           <tr>
             {["#", "Exercise", "Sets×Reps", "Load · RPE", "Note"].map((h) => (
-              <th key={h} className="border-b border-seam bg-panel2 px-2 py-[7px] text-left text-[9px] font-normal uppercase text-mono2" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.16em" }}>
+              <th key={h} className="border-b border-seam bg-panel2 px-3 py-3 text-left text-[9px] font-bold uppercase text-ink3" style={{ borderBottomWidth: "var(--seam-w)", fontFamily: "var(--label-font)", letterSpacing: "0.1em" }}>
                 {h}
               </th>
             ))}
@@ -269,26 +309,26 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
             if (r.kind === "proposed-old") {
               return (
                 <tr key={r.ex.id} style={{ background: "var(--red-soft)" }}>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[9px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "40px" }}>
                     {String(r.ex.order).padStart(2, "0")}
                   </td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink4 line-through">{r.ex.displayName}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{r.ex.reps}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{r.ex.loadOrRpe}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--st-flag)" }}>− removing</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[13px] font-bold text-ink4 line-through">{r.ex.displayName}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "88px" }}>{r.ex.reps}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "96px" }}>{r.ex.loadOrRpe}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[9px] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--st-flag)" }}>− removing</td>
                 </tr>
               );
             }
             if (r.kind === "proposed-new") {
               return (
-                <tr key={`new-${i}`} className="bg-[rgba(var(--accent-rgb),0.10)]">
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                <tr key={`new-${i}`} className="bg-green-soft">
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[9px] text-green-ink" style={{ fontFamily: "var(--font-mono)", width: "40px" }}>
                     {String(r.order).padStart(2, "0")}
                   </td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-accent-ink">{r.displayName}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{r.reps}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{r.loadOrRpe}</td>
-                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] uppercase text-accent-ink" style={{ fontFamily: "var(--font-mono)" }}>+ proposed</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[13px] font-bold text-green-ink">{r.displayName}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-green-ink" style={{ fontFamily: "var(--font-mono)", width: "88px" }}>{r.reps}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-green-ink" style={{ fontFamily: "var(--font-mono)", width: "96px" }}>{r.loadOrRpe}</td>
+                  <td className="border-b border-seam2 px-3 py-[14px] align-top text-[9px] uppercase text-green-ink" style={{ fontFamily: "var(--font-mono)" }}>+ proposed</td>
                 </tr>
               );
             }
@@ -297,15 +337,15 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
               <tr
                 key={ex.id}
                 onClick={() => onSelect(ex.id)}
-                className={`cursor-pointer ${selectedId === ex.id ? "bg-[rgba(var(--accent-rgb),0.08)]" : "hover:bg-panel2"}`}
+                className={`cursor-pointer ${selectedId === ex.id ? "bg-[rgba(var(--accent-rgb),0.10)]" : "hover:bg-panel2"}`}
               >
-                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink3" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                <td className="border-b border-seam2 px-3 py-[14px] align-top text-[9px] text-ink3" style={{ fontFamily: "var(--font-mono)", width: "40px" }}>
                   {String(ex.order).padStart(2, "0")}
                 </td>
-                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink">{ex.displayName}</td>
-                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{ex.reps}</td>
-                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink2" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{ex.loadOrRpe}</td>
-                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink3">{ex.note ?? ""}</td>
+                <td className="border-b border-seam2 px-3 py-[14px] align-top text-[13px] font-bold text-ink">{ex.displayName}</td>
+                <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-ink" style={{ fontFamily: "var(--font-mono)", width: "88px" }}>{ex.reps}</td>
+                <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-ink2" style={{ fontFamily: "var(--font-mono)", width: "96px" }}>{ex.loadOrRpe}</td>
+                <td className="border-b border-seam2 px-3 py-[14px] align-top text-[11px] text-ink3">{ex.note ?? ""}</td>
               </tr>
             );
           })}

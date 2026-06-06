@@ -158,8 +158,8 @@ function GraphSvg({
         const label = n.label.length > (big ? 22 : 13) ? n.label.slice(0, (big ? 21 : 12)) + "…" : n.label;
         return (
           <g key={n.id} data-node={n.id}>
-            {hl && <circle cx={p.x} cy={p.y} r={r + 3} fill="none" stroke="var(--accent)" strokeWidth={1.5} />}
-            <circle cx={p.x} cy={p.y} r={r} fill={color} stroke="var(--panel)" strokeWidth={1} />
+            {hl && <circle cx={p.x} cy={p.y} r={r + 3} fill="none" stroke="var(--green)" strokeWidth={1.5} />}
+            <circle cx={p.x} cy={p.y} r={r} fill={color} stroke="var(--mono2)" strokeWidth={1} />
             <text
               x={p.x}
               y={p.y + r + (big ? 9 : 7)}

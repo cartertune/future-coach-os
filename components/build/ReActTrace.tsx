@@ -69,7 +69,7 @@ export function ReActTrace({
   return (
     // flex-shrink-0 so a long trace keeps its natural height (the chat container
     // scrolls instead of squashing it).
-    <div className="flex-shrink-0 rounded-[14px] border border-seam bg-panel" style={{ borderWidth: "var(--seam-w)", boxShadow: "var(--shadow)" }}>
+    <div className="flex-shrink-0 overflow-hidden rounded-md bg-panel" style={{ boxShadow: "var(--shadow-card)" }}>
       {steps.map((s, i) => {
         const isLast = i === steps.length - 1;
         if (s.kind === "thought") {

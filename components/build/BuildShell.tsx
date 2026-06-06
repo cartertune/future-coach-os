@@ -42,6 +42,10 @@ export function BuildShell({
   const { zoom, scope, selectedId, setPlan, setZoom, select, drillTo } =
     useArtifactStore();
   const [drawer, setDrawer] = useState<DrawerState>("closed");
+  // Power-user "full member rail": the » button widens the left column to a 23%
+  // panel showing every member block stacked (mockup .cols.rail-open); « collapses
+  // it back to the glyph spine.
+  const [railOpen, setRailOpen] = useState(false);
 
   // Seed the store from the server load (initial state only — see Risk R18).
   useEffect(() => {
@@ -82,17 +86,32 @@ export function BuildShell({
   return (
     <HighlightProvider>
       <div
-        className="relative grid flex-1 grid-cols-[44px_1fr_26%]"
-        style={{ minHeight: 0, gridTemplateRows: "minmax(0, 1fr)" }}
+        className="relative grid flex-1"
+        style={{
+          minHeight: 0,
+          gridTemplateRows: "minmax(0, 1fr)",
+          // Left track widens from the 86px glyph spine to a 23% full member rail.
+          gridTemplateColumns: railOpen ? "23% 1fr 27%" : "86px 1fr 27%",
+          transition: "grid-template-columns .26s ease",
+        }}
       >
-        {/* LEFT — member spine */}
-        <div className="border-r border-seam" style={{ borderRightWidth: "var(--seam-w)" }}>
-          <MemberSpine view={memberView} />
+        {/* LEFT — member spine. The column is warm canvas; the spine floats as a
+            white card inside it (mockup .col.left padding 14/10/14/14). */}
+        <div className="min-h-0 bg-bg" style={{ padding: "14px 10px 14px 14px" }}>
+          <MemberSpine
+            view={memberView}
+            railOpen={railOpen}
+            onExpand={() => setRailOpen(true)}
+            onCollapse={() => setRailOpen(false)}
+          />
         </div>
 
-        {/* CENTER — artifact */}
-        <div className="relative flex min-w-0 flex-col border-r border-seam bg-center-bg" style={{ borderRightWidth: "var(--seam-w)" }}>
-          <div className="flex items-center gap-3 border-b border-seam bg-center-head px-3 py-[7px]" style={{ borderBottomWidth: "var(--seam-w)" }}>
+        {/* CENTER — artifact. The header + scroll body together form ONE white
+            floating card on the warm canvas (mockup .col.center > .arthead +
+            .artwrap), held up by shadow-card with rounded corners. */}
+        <div className="relative flex min-w-0 flex-col bg-bg" style={{ padding: "14px 14px 14px 14px" }}>
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-panel" style={{ boxShadow: "var(--shadow-card)" }}>
+          <div className="flex items-center gap-3 bg-panel px-5 py-[14px]">
             <ConstraintsButton
               count={constraintCounts[zoom]}
               active={drawer !== "closed"}
@@ -129,12 +148,13 @@ export function BuildShell({
             onClose={() => { setDrawer("closed"); select(null); }}
             onLipClick={() => setDrawer((d) => (d === "open" ? "min" : d === "min" ? "open" : "open"))}
           />
+          </div>
         </div>
 
         {/* RIGHT — coach panel. The cell is `min-h-0 overflow-hidden` so the
             panel's own grid (which has a 1fr scroll row) is bounded by the column
             row height; the panel fills it with h-full. */}
-        <div className="min-h-0 overflow-hidden">
+        <div className="min-h-0 overflow-hidden bg-bg" style={{ padding: "14px 14px 14px 12px" }}>
           <CoachPanel
             charts={charts}
             plan={activePlan}

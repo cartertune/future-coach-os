@@ -20,8 +20,8 @@ export function EvidenceChip({
   return (
     <div
       data-target={nodeId}
-      className="flex cursor-pointer items-center gap-1.5 rounded border border-seam bg-panel px-2 py-[5px] text-[9.5px] text-ink2 hover:border-accent hover:text-accent-ink"
-      style={{ fontFamily: "var(--font-mono)", borderWidth: "var(--seam-w)" }}
+      className="flex cursor-pointer items-center gap-1.5 rounded-full bg-panel px-3 py-2 text-[9.5px] text-ink2 transition-colors hover:bg-green-soft hover:text-green-ink"
+      style={{ fontFamily: "var(--font-mono)", boxShadow: "var(--shadow-pill)" }}
       onMouseEnter={() => {
         ensureGraphVisible();
         highlight(nodeId);
