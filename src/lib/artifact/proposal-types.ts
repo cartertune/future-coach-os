@@ -38,6 +38,16 @@ export type ProposalPreview =
       baseHash: string;
     }
   | {
+      kind: "retarget";
+      dayId: string;
+      /** The day's current label (e.g. "THU · LOWER"). */
+      fromLabel: string;
+      /** The day's label after retarget (e.g. "THU · UPPER"). */
+      toLabel: string;
+      summary: string;
+      baseHash: string;
+    }
+  | {
       kind: "remove";
       dayId: string;
       /** The instance ids being removed (struck in the center panel). */

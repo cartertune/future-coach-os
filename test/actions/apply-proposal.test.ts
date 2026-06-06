@@ -358,6 +358,91 @@ describe("applyProposalCore — weekday-name target fallback", () => {
   });
 });
 
+describe("applyProposalCore — retarget (change WHAT a day is)", () => {
+  function lowerDay(plan: Plan): { id: string; primary: string } {
+    for (const b of plan.blocks)
+      for (const w of b.weeks)
+        for (const d of w.days)
+          if (d.sessionType === "strength_lower" && d.exercises.some((e) => e.phase === "main")) return d;
+    throw new Error("no lower-body training day in the seeded plan");
+  }
+
+  it("flips the day's label + sessionType + targets AND regenerates the session", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const lower = lowerDay(before.document);
+    expect(lower.primary).toMatch(/LOWER/);
+
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "retarget",
+      target: lower.id,
+      focus: "upper",
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, lower.id);
+    if (after?.kind === "day") {
+      // The VISIBLE identity changed — this is what "make it upper" means.
+      expect(after.node.primary).toMatch(/UPPER/);
+      expect(after.node.primary).not.toMatch(/LOWER/);
+      expect(after.node.sessionType).toBe("strength_upper");
+      expect(after.node.targetMuscleGroups).toEqual(["chest", "back", "shoulders"]);
+      // The session was regenerated (has main work) and the weekday prefix is kept.
+      expect(after.node.exercises.some((e) => e.phase === "main")).toBe(true);
+      expect(after.node.primary.split("·")[0].trim()).toBe(lower.primary.split("·")[0].trim());
+    }
+  });
+
+  it("re-gates the regenerated session — every exercise is in the safe set", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const lower = lowerDay(before.document);
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID, op: "retarget", target: lower.id, focus: "push", baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    const safeSet = new Set(safetyFilter({ graph, constraints }).included.map((i) => i.exerciseId));
+    const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, lower.id);
+    if (after?.kind === "day") {
+      for (const ex of after.node.exercises) expect(safeSet.has(ex.exerciseId)).toBe(true);
+    }
+  });
+
+  it("refuses retarget with an unknown focus", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const lower = lowerDay(before.document);
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID, op: "retarget", target: lower.id,
+      focus: "sideways" as unknown as string, baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toBe("invalid");
+    // The day is untouched.
+    expect(loadPlan(sqlite, PLAN_ID)!.contentHash).toBe(before.contentHash);
+  });
+
+  it("retarget preview reports the from→to labels and matches apply", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const lower = lowerDay(before.document);
+    const preview = await previewProposalCore(env, {
+      planId: PLAN_ID, op: "retarget", target: lower.id, focus: "upper",
+    });
+    expect(preview?.kind).toBe("retarget");
+    if (preview?.kind === "retarget") {
+      expect(preview.fromLabel).toMatch(/LOWER/);
+      expect(preview.toLabel).toMatch(/UPPER/);
+      // Apply and confirm the persisted label equals the preview's toLabel.
+      const res = await applyProposalCore(env, {
+        planId: PLAN_ID, op: "retarget", target: lower.id, focus: "upper", baseHash: before.contentHash,
+      });
+      expect(res.ok).toBe(true);
+      const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, lower.id);
+      if (after?.kind === "day") expect(after.node.primary).toBe(preview.toLabel);
+    }
+  });
+});
+
 describe("applyProposalCore — generate", () => {
   it("persists a regenerated safe session; all exercises are in the safe set", async () => {
     const res = await applyProposalCore(env, {

@@ -48,7 +48,7 @@ export interface ApplyEnv {
 
 export interface ApplyProposalInput {
   planId: string;
-  op: "swap" | "generate" | "remove";
+  op: "swap" | "generate" | "remove" | "retarget";
   /** The target day id (the artifact node being edited). */
   target: string;
   /** For swap: the replacement catalog exercise id. */
@@ -60,6 +60,13 @@ export interface ApplyProposalInput {
   /** For generate: the session prompt + time window. */
   prompt?: string;
   timeWindowMinutes?: number;
+  /**
+   * For retarget: the named focus the day should become (e.g. "upper", "lower",
+   * "push", "core"). Maps deterministically to the day's sessionType/type/label
+   * and target muscles (see DAY_FOCUS), then the session is re-derived from those
+   * targets. The agent passes the focus word — it does NOT hand-craft labels.
+   */
+  focus?: string;
   /** Content hash of the plan the client read (staleness guard). */
   baseHash: string;
 }
@@ -133,6 +140,31 @@ export async function applyProposalCore(
       return { ok: false, reason: "invalid", message: "remove requires removeExerciseInstanceIds" };
     }
     newExercises = removeExercises(day, ids);
+  } else if (input.op === "retarget") {
+    // Change WHAT the day is (its spec), then re-derive the session for the new
+    // focus. The label/type/targets change AND the exercises regenerate — this is
+    // what "make Thursday an upper-body day" actually means (generate alone only
+    // swaps exercises and leaves the day labeled LOWER).
+    const focus = resolveDayFocus(input.focus);
+    if (!focus) {
+      return {
+        ok: false,
+        reason: "invalid",
+        message: `retarget requires a known focus (one of: ${Object.keys(DAY_FOCUS).join(", ")})`,
+      };
+    }
+    const gen = generateSession({
+      prompt: focus.label,
+      focusTerms: focus.targetMuscleGroups,
+      timeWindowMinutes: input.timeWindowMinutes ?? day.durationMin ?? 50,
+      graph,
+      constraints,
+      resolver,
+    });
+    if (gen.status !== "generated") {
+      return { ok: false, reason: "blocked_unresolved", message: gen.reason };
+    }
+    newExercises = gen.exercises;
   } else {
     return { ok: false, reason: "invalid", message: `unknown op "${String(input.op)}"` };
   }
@@ -161,8 +193,18 @@ export async function applyProposalCore(
     }
   }
 
-  // 4. Splice the new day into a cloned plan and persist atomically.
-  const nextPlan = swapDayExercises(loaded.document, input.target, newExercises);
+  // 4. Splice the new day into a cloned plan and persist atomically. A retarget
+  //    ALSO rewrites the day's identity (label/type/targets) — so the day visibly
+  //    becomes e.g. "THU · UPPER" — via the spec patch; other ops touch only the
+  //    exercises. The `primary` label is rebuilt from the day's weekday + the
+  //    focus suffix so it stays in the "WEEKDAY · FOCUS" shape.
+  let specPatch: Partial<Day> | undefined;
+  if (input.op === "retarget") {
+    const focus = resolveDayFocus(input.focus)!; // validated above
+    const weekday = day.primary.split("·")[0]?.trim() || day.weekday.toUpperCase();
+    specPatch = { ...focus.patch, primary: `${weekday} · ${focus.labelSuffix}` };
+  }
+  const nextPlan = swapDayExercises(loaded.document, input.target, newExercises, specPatch);
   const { version } = savePlan(sqlite, {
     plan: nextPlan,
     activity: "apply",
@@ -171,6 +213,7 @@ export async function applyProposalCore(
       target: input.target,
       exerciseId: input.exerciseId,
       prompt: input.prompt,
+      focus: input.focus,
     },
   });
 
@@ -218,13 +261,14 @@ export async function refreshArtifactCore(
 
 export interface PreviewInput {
   planId: string;
-  op: "swap" | "generate" | "remove";
+  op: "swap" | "generate" | "remove" | "retarget";
   target: string;
   exerciseId?: string;
   targetExerciseInstanceId?: string;
   removeExerciseInstanceIds?: string[];
   prompt?: string;
   timeWindowMinutes?: number;
+  focus?: string;
 }
 
 /**
@@ -274,6 +318,33 @@ export async function previewProposalCore(
       dayId: input.target,
       removedInstanceIds: removed.map((e) => e.id),
       removedLines: removed.map(toLine),
+      baseHash: loaded.contentHash,
+    };
+  }
+
+  if (input.op === "retarget") {
+    // Same re-derivation apply runs, so the preview is honest about feasibility.
+    const focus = resolveDayFocus(input.focus);
+    if (!focus) return null;
+    const mins = input.timeWindowMinutes ?? day.durationMin ?? 50;
+    const gen = generateSession({
+      prompt: focus.label,
+      focusTerms: focus.targetMuscleGroups,
+      timeWindowMinutes: mins,
+      graph: env.graph,
+      constraints: env.constraints,
+      resolver: env.resolver,
+    });
+    if (gen.status !== "generated" || !gen.exercises.some((e) => e.phase === "main")) {
+      return null; // apply would block — no confident preview.
+    }
+    const weekday = day.primary.split("·")[0]?.trim() || day.weekday.toUpperCase();
+    return {
+      kind: "retarget",
+      dayId: input.target,
+      fromLabel: day.primary,
+      toLabel: `${weekday} · ${focus.labelSuffix}`,
+      summary: `Retarget ${day.primary} → ${weekday} · ${focus.labelSuffix} · ${gen.exercises.length} exercises · ~${mins} min.`,
       baseHash: loaded.contentHash,
     };
   }
@@ -478,21 +549,96 @@ function makeInstance(
   };
 }
 
-/** Return a new plan with the target day's exercises replaced. */
+/**
+ * Return a new plan with the target day's exercises replaced, and — for a
+ * retarget — its identity fields (label/type/sessionType/targetMuscleGroups)
+ * patched too. `specPatch` is a partial Day; when present its fields overwrite the
+ * day's spec so a retargeted day visibly changes (e.g. "THU · LOWER" → "THU ·
+ * UPPER"). The day's own id/weekday are preserved (the patch never carries them).
+ */
 function swapDayExercises(
   plan: Plan,
   dayId: string,
   exercises: ExerciseInstance[],
+  specPatch?: Partial<Day>,
 ): Plan {
   const next = clonePlan(plan);
   for (const block of next.blocks) {
     for (const week of block.weeks) {
       const idx = week.days.findIndex((d) => d.id === dayId);
       if (idx >= 0) {
-        week.days[idx] = { ...week.days[idx], exercises };
+        week.days[idx] = { ...week.days[idx], ...(specPatch ?? {}), exercises };
         return next;
       }
     }
   }
   return next;
 }
+
+// ── Day focus (retarget) ──────────────────────────────────────────────────────
+
+/**
+ * The named focuses a day can be retargeted to. Each maps to the day-spec patch
+ * (the visible identity change) plus the muscle terms the session re-derives from.
+ * Keep the muscle terms as concept words the resolver knows; the SAFETY FILTER
+ * still decides what's actually safe, so an "upper" retarget for a knee-injured
+ * member just regenerates from the safe upper-body set — focus is a preference,
+ * never a safety override.
+ *
+ * `labelSuffix` is appended to the weekday at splice time (the day keeps its
+ * weekday prefix). Lowercase aliases let the agent say "upper"/"upper body"/etc.
+ */
+interface DayFocus {
+  /** Concept muscle terms the regenerate focuses on. */
+  targetMuscleGroups: string[];
+  /** A human label for the generate prompt (not safety-bearing). */
+  label: string;
+  /** The DISPLAY suffix appended after the weekday, e.g. "UPPER" → "THU · UPPER". */
+  labelSuffix: string;
+  /** The spec patch applied to the day (its visible identity, minus `primary`). */
+  patch: Partial<Day>;
+}
+
+const DAY_FOCUS: Record<string, DayFocus> = {
+  upper: {
+    targetMuscleGroups: ["chest", "back", "shoulders", "arms"],
+    label: "upper-body strength session",
+    labelSuffix: "UPPER",
+    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["chest", "back", "shoulders"] },
+  },
+  lower: {
+    targetMuscleGroups: ["glutes", "hamstrings", "quads", "core"],
+    label: "lower-body strength session",
+    labelSuffix: "LOWER",
+    patch: { type: "strength", sessionType: "strength_lower", targetMuscleGroups: ["glutes", "hamstrings", "core"] },
+  },
+  push: {
+    targetMuscleGroups: ["chest", "shoulders", "triceps"],
+    label: "upper-body push session",
+    labelSuffix: "PUSH",
+    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["chest", "shoulders", "triceps"] },
+  },
+  pull: {
+    targetMuscleGroups: ["back", "biceps"],
+    label: "upper-body pull session",
+    labelSuffix: "PULL",
+    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["back", "biceps"] },
+  },
+  core: {
+    targetMuscleGroups: ["core", "obliques"],
+    label: "core session",
+    labelSuffix: "CORE",
+    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["core", "obliques"] },
+  },
+};
+
+/** Map an agent-supplied focus word ("upper", "upper body", "PUSH") to a DayFocus. */
+function resolveDayFocus(focus: string | undefined): DayFocus | null {
+  if (!focus) return null;
+  const key = focus.toLowerCase().replace(/[\s_-]*body\b/, "").trim();
+  // Direct hit, or a first-word fallback ("upper body strength" → "upper").
+  return DAY_FOCUS[key] ?? DAY_FOCUS[key.split(/\s+/)[0]] ?? null;
+}
+
+/** The named focuses available to retarget — exported for the agent tool + tests. */
+export const DAY_FOCUS_KEYS = Object.keys(DAY_FOCUS);
