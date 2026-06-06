@@ -19,10 +19,14 @@ DB_DIR="$(dirname "$DB_PATH")"
 
 echo "[entrypoint] DATABASE_URL=$DB_PATH"
 
-# 1. The DB directory must exist and be writable (it's the mounted volume in prod).
-mkdir -p "$DB_DIR"
-if [ ! -w "$DB_DIR" ]; then
-  echo "[entrypoint] FATAL: $DB_DIR is not writable — is the persistent volume mounted there?" >&2
+# 1. The DB directory must exist and be writable. Use a real write PROBE, not
+#    `[ -w ]`: the container runs as root, and root bypasses DAC permission bits,
+#    so `[ -w ]` false-passes a non-writable-as-root dir. A touch-then-remove
+#    actually fails on a read-only mount and gives a loud, specific error instead
+#    of an opaque crash mid-migrate.
+mkdir -p "$DB_DIR" 2>/dev/null || true
+if ! ( touch "$DB_DIR/.write-probe" && rm -f "$DB_DIR/.write-probe" ) 2>/dev/null; then
+  echo "[entrypoint] FATAL: $DB_DIR is not writable — is the persistent volume mounted there (read-write)?" >&2
   exit 1
 fi
 

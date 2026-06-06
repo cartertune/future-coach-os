@@ -53,6 +53,13 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/tsconfig.json ./tsconfig.json
 COPY --from=build /app/next.config.ts ./next.config.ts
 
+# Defense-in-depth: even though .dockerignore keeps secrets/DBs out of the build
+# context and the runner copies only named paths, scrub any stray secret or DB
+# artifact that could have ridden along inside a copied dir. Belt-and-suspenders
+# so a misplaced .env.local or coachos.db can never end up baked into a layer.
+RUN find . \( -name '.env' -o -name '.env.*' -o -name 'coachos.db*' -o -name '*.db' \) \
+    -not -path './node_modules/*' -delete 2>/dev/null || true
+
 # Entrypoint: migrate → seed --if-missing --offline → exec next standalone server.
 COPY scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 RUN chmod +x ./scripts/docker-entrypoint.sh
