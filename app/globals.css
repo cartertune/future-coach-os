@@ -1,76 +1,143 @@
 @import "tailwindcss";
 
 /* ============================================================
-   PELOTON CARBON — the single design language.
-   The :root block below is pasted VERBATIM from mockup-v2.html (lines 13-62).
-   Do not edit the values here — they are the locked design tokens. New utility
-   aliases go in the @theme block, referencing these via var() (never retyped hex).
+   COACH·OS v3c — SOFT PREMIUM NEUMORPHIC (Direction C).
+   The :root block below is the locked design language, pasted from
+   mockup-v3c.html (the token block, lines 16-125). Warm off-white canvas,
+   pure-white floating cards, sage accent, friendly green/amber/red signals.
+   Do not retype hex values elsewhere — new utility aliases go in @theme and
+   reference these via var().
    ============================================================ */
 :root {
-  /* ---- surfaces ---- */
-  --bg: #0c0b0c;
-  --panel: #171517;
-  --panel2: #201d20;
-  --seam: #332e32;
-  --seam2: #262225;
-  /* ---- text ramp (T1 primary -> T4 faint) ---- */
-  --ink: #f7f4f5;
-  --ink2: #c2bcbf;
-  --ink3: #8b858a;
-  --ink4: #5c565a;
-  --mono: #d4ced1;
-  --mono2: #9a9498;
-  /* ---- accent (ember) ---- */
-  --accent: #e83a35;
-  --accent-ink: #fff2f1;
-  --accent-rgb: 232, 58, 53; /* for rgba(var(--accent-rgb), X) washes */
-  /* ---- misc surfaces ---- */
-  --pill-br: #43363a;
-  --scroll-thumb: #2a2528;
-  --center-bg: #221f22; /* center artifact column — lifted above side panels */
-  --center-head-bg: #2a262a;
-  /* ---- status pill family (text + border) ---- */
-  --st-flag: #ff7a5c;
-  --st-flag-br: #5a2f28;
-  --st-decline: #f0b15a;
-  --st-decline-br: #523c22;
-  --st-constraint: #b6a9f0;
-  --st-constraint-br: #3a3258;
-  --st-safe: #5fcf94;
-  --st-safe-br: #234735;
-  --st-elevated: #ff7a5c;
-  --st-elevated-br: #5a2f28;
+  /* ---- surfaces (warm grey canvas, pure-white floating cards) ---- */
+  --bg: #f3f2f0;
+  --bg-deep: #eceae7;
+  --panel: #ffffff;
+  --panel2: #f7f6f4;
+  --panel3: #f1efec;
+  --seam: #ece9e5;
+  --seam2: #f1efec;
 
-  /* ---- typography (bold sans throughout, no monospace UI) ---- */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-sans);
+  /* ---- CENTER artifact surfaces (now LIGHT, cohesive with spine + coach) ---- */
+  --hero: #ffffff;
+  --hero-2: #f7f6f4;
+  --hero-3: #f1efec;
+  --hero-rim: #ece9e5;
+  --hero-seam: #ece9e5;
+  --hero-sheen: rgba(255, 255, 255, 0);
+  --on-hero: #23242a;
+  --on-hero-2: #5b5c64;
+  --on-hero-3: #8d8e96;
+  --on-hero-4: #b7b7bd;
+
+  /* ---- text ramp (T1 ink primary -> T4 faint) — on LIGHT ---- */
+  --ink: #23242a;
+  --ink2: #5b5c64;
+  --ink3: #8d8e96;
+  --ink4: #b7b7bd;
+  --mono: #6c6d74;
+  --mono2: #9b9ba1;
+
+  /* ---- PRIMARY accent: calm sage tie-in (signals lead) ---- */
+  --accent: #7f9b86;
+  --accent-ink: #3c4d40;
+  --accent-rgb: 127, 155, 134;
+
+  /* ---- COLOR SIGNALS (friendly + precise) ---- */
+  --green: #34b27b;
+  --green-ink: #1f7a52;
+  --green-rgb: 52, 178, 123;
+  --green-soft: #e6f6ee;
+
+  --amber: #f0a64a;
+  --amber-ink: #9a6212;
+  --amber-rgb: 240, 166, 74;
+  --amber-soft: #fdf1e1;
+
+  --red: #e8654e;
+  --red-ink: #b23a26;
+  --red-rgb: 232, 101, 78;
+  --red-soft: #fdeae6;
+
+  /* ---- legacy "on-dark" signal aliases repointed to the light palette ---- */
+  --green-on-dark: #34b27b;
+  --amber-on-dark: #f0a64a;
+  --red-on-dark: #e8654e;
+  --accent-on-dark: #7f9b86;
+
+  /* ---- misc surfaces ---- */
+  --pill-br: transparent;
+  --scroll-thumb: #dcd9d4;
+  --center-bg: var(--bg);
+  --center-head-bg: var(--panel);
+
+  /* ---- status pill family (soft tinted capsules; bg added) ---- */
+  --st-flag: var(--red-ink);
+  --st-flag-br: transparent;
+  --st-flag-bg: var(--red-soft);
+  --st-decline: var(--amber-ink);
+  --st-decline-br: transparent;
+  --st-decline-bg: var(--amber-soft);
+  --st-constraint: #6c6d74;
+  --st-constraint-br: transparent;
+  --st-constraint-bg: #f0eeeb;
+  --st-safe: var(--green-ink);
+  --st-safe-br: transparent;
+  --st-safe-bg: var(--green-soft);
+  --st-elevated: var(--amber-ink);
+  --st-elevated-br: transparent;
+  --st-elevated-bg: var(--amber-soft);
+
+  /* ---- typography (system sans; uppercase RESERVED for tiny labels) ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-display: var(--font-sans);
   --label-font: var(--font-sans);
   --label-transform: uppercase;
-  --label-spacing: 0.06em;
+  --label-spacing: 0.12em;
   --weight-label: 700;
-  --weight-title: 800;
-  /* ---- shape / borders ---- */
-  --radius: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --weight-title: 700;
+
+  /* ---- shape / borders (very rounded; hairlines nearly vanish) ---- */
+  --radius: 14px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
   --border-w: 1px;
   --seam-w: 1px;
-  /* ---- depth / density ---- */
-  --shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.55);
-  --ui-scale: 1.02;
+
+  /* ---- DEPTH: neumorphic dual-shadow tokens (soft, diffuse) ---- */
+  --shadow: 0 1px 2px rgba(40, 38, 34, 0.03);
+  --shadow-card: 0 10px 26px -12px rgba(40, 38, 34, 0.18), 0 2px 6px -2px rgba(40, 38, 34, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+  --shadow-card-hover: 0 16px 36px -12px rgba(40, 38, 34, 0.24), 0 3px 10px -2px rgba(40, 38, 34, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+  --shadow-pop: 0 22px 48px -16px rgba(40, 38, 34, 0.30), 0 6px 16px -6px rgba(40, 38, 34, 0.12);
+  --shadow-pill: 0 2px 6px -2px rgba(40, 38, 34, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+  --inset-well: inset 0 2px 4px rgba(40, 38, 34, 0.10), inset 0 -1px 1px rgba(255, 255, 255, 0.7);
+
+  /* warm-charcoal primary CTA (Apply + Send) */
+  --cta: #26231f;
+  --cta-hover: #1a1814;
+  --shadow-cta: 0 8px 18px -8px rgba(40, 38, 34, 0.34), 0 2px 6px -3px rgba(40, 38, 34, 0.20), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  --shadow-cta-hover: 0 14px 30px -10px rgba(40, 38, 34, 0.42), 0 3px 9px -3px rgba(40, 38, 34, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.10) inset;
+
+  /* center surface light embossing (repurposed from the former dark hero) */
+  --hero-emboss: none;
+  --hero-card-shadow: var(--shadow-card);
+  --hero-inset-btn: var(--inset-well);
+
+  --ui-scale: 1.0;
 }
 
 /* ============================================================
-   Tailwind v4 theme — ALIAS the Carbon tokens into utility namespaces.
+   Tailwind v4 theme — ALIAS the v3c tokens into utility namespaces.
    These reference the :root vars via var() so values stay single-sourced.
-   Yields utilities like bg-bg, text-accent, rounded-md, etc.
    ============================================================ */
 @theme {
   --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
   --color-panel: var(--panel);
   --color-panel2: var(--panel2);
+  --color-panel3: var(--panel3);
   --color-seam: var(--seam);
   --color-seam2: var(--seam2);
   --color-center-bg: var(--center-bg);
@@ -86,6 +153,15 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
 
+  /* signal colors — now first-class utilities */
+  --color-green: var(--green);
+  --color-green-ink: var(--green-ink);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-red: var(--red);
+  --color-red-ink: var(--red-ink);
+  --color-cta: var(--cta);
+
   --color-st-flag: var(--st-flag);
   --color-st-decline: var(--st-decline);
   --color-st-constraint: var(--st-constraint);
@@ -95,6 +171,7 @@
   --radius-DEFAULT: var(--radius);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -118,6 +195,7 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: calc(13px * var(--ui-scale));
-  line-height: 1.45;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }

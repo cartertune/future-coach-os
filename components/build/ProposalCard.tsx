@@ -148,15 +148,15 @@ export function ProposalCard({
       {showControls && (
         <div className="flex gap-[7px] border-t border-seam px-[9px] py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
           <button
-            className="flex-1 cursor-pointer rounded border px-2 py-1.5 text-[9.5px] uppercase disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ borderColor: "var(--accent)", color: "var(--accent-ink)", background: "rgba(var(--accent-rgb),0.22)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
+            className="flex-1 cursor-pointer rounded-full px-2 py-1.5 text-[9.5px] uppercase disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
             onClick={() => onApply(clean.map((c) => c.targetId))}
             disabled={clean.length === 0}
           >
             {state === "failed" ? "RETRY" : multi ? "APPLY ALL" : "APPLY"}
           </button>
           <button
-            className="flex-1 cursor-pointer rounded border border-seam px-2 py-1.5 text-[9.5px] uppercase text-ink2 hover:text-ink"
+            className="flex-1 cursor-pointer rounded-full border border-seam bg-panel2 px-2 py-1.5 text-[9.5px] uppercase text-ink2 hover:text-ink"
             style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
             onClick={onReject}
           >

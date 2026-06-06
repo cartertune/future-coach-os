@@ -596,8 +596,8 @@ export function CoachPanel({
           }}
         />
         <button
-          className="cursor-pointer rounded border border-seam px-2.5 py-1.5 text-[9px] uppercase text-ink3 hover:border-accent hover:text-accent-ink disabled:opacity-50"
-          style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em", borderWidth: "var(--seam-w)" }}
+          className="cursor-pointer rounded-full px-3 py-1.5 text-[9px] uppercase disabled:opacity-50"
+          style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
           disabled={thinking}
           onClick={() => {
             submit(input);

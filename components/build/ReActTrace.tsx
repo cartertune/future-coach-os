@@ -144,11 +144,11 @@ function ThoughtStep({ text, wantCollapsed }: { text: string; wantCollapsed: boo
         className="flex w-full items-center gap-1.5 border-b border-seam2 px-[9px] py-1.5 text-left last:border-b-0 hover:bg-panel2"
         title="Show reasoning"
       >
-        <span className="text-[10px] text-ink4">💭</span>
-        <span className="text-[9px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}>
+        <span className="text-[10px] text-ink3">💭</span>
+        <span className="text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}>
           Thought
         </span>
-        <span className="text-[9px] text-ink4">▸</span>
+        <span className="text-[9px] text-ink3">▸</span>
       </button>
     );
   }
@@ -182,7 +182,7 @@ function SafetyPathViz({
   verdict: { safe: boolean; label?: string };
   path: SafetyStep[];
 }) {
-  const accent = verdict.safe ? "var(--st-safe, #5fcf94)" : "var(--st-flag, #ff7a5c)";
+  const accent = verdict.safe ? "var(--st-safe, #1f7a52)" : "var(--st-flag, #b23a26)";
 
   return (
     <div
@@ -210,7 +210,7 @@ function SafetyPathViz({
           {path.map((step, i) => (
             <span key={i} className="flex flex-wrap items-center gap-1">
               <PathNode label={step.from.label} tone="var(--ink)" />
-              <span className="text-[9px] text-ink4">{`—${step.edge}→`}</span>
+              <span className="text-[9px] text-ink3">{`—${step.edge}→`}</span>
               <PathNode label={step.to.label} tone="var(--ink)" />
             </span>
           ))}

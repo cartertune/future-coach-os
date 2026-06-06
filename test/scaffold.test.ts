@@ -47,17 +47,21 @@ describe("U1 scaffold — DB layer", () => {
   });
 });
 
-describe("U1 scaffold — Carbon tokens", () => {
-  it("globals.css carries the verbatim Carbon accent token", async () => {
+describe("U1 scaffold — v3c design tokens", () => {
+  it("globals.css carries the v3c (soft premium neumorphic) tokens", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const css = readFileSync(
       fileURLToPath(new URL("../app/globals.css", import.meta.url)),
       "utf8",
     );
-    // The ember accent and its rgb triple must be present verbatim.
-    expect(css).toContain("--accent: #e83a35;");
-    expect(css).toContain("--accent-rgb: 232, 58, 53;");
+    // v3c: warm off-white canvas, sage accent, friendly signal colors.
+    expect(css).toContain("--bg: #f3f2f0;");
+    expect(css).toContain("--accent: #7f9b86;");
+    expect(css).toContain("--accent-rgb: 127, 155, 134;");
+    // The signal palette + the warm-charcoal CTA the design leans on.
+    expect(css).toContain("--green: #34b27b;");
+    expect(css).toContain("--cta: #26231f;");
     // The @theme alias references the token via var() (never retyped hex).
     expect(css).toContain("--color-accent: var(--accent);");
   });

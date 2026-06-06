@@ -261,7 +261,7 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
           {rows.map((r, i) => {
             if (r.kind === "proposed-old") {
               return (
-                <tr key={r.ex.id} style={{ background: "rgba(255,122,92,0.05)" }}>
+                <tr key={r.ex.id} style={{ background: "var(--red-soft)" }}>
                   <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
                     {String(r.ex.order).padStart(2, "0")}
                   </td>
@@ -332,14 +332,16 @@ function Pill({
     flag: "var(--st-flag)", decline: "var(--st-decline)", constraint: "var(--st-constraint)",
     safe: "var(--st-safe)", elevated: "var(--st-elevated)",
   }[severity];
-  const border = {
-    flag: "var(--st-flag-br)", decline: "var(--st-decline-br)", constraint: "var(--st-constraint-br)",
-    safe: "var(--st-safe-br)", elevated: "var(--st-elevated-br)",
+  // v3c: pills are soft tinted CAPSULES (a -bg wash, no border) rather than
+  // outlined chips — the border tokens are transparent on the light theme.
+  const bg = {
+    flag: "var(--st-flag-bg)", decline: "var(--st-decline-bg)", constraint: "var(--st-constraint-bg)",
+    safe: "var(--st-safe-bg)", elevated: "var(--st-elevated-bg)",
   }[severity];
   return (
     <span
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-[5px] pb-[2px] pt-[3px] text-[9px] font-bold uppercase leading-none"
-      style={{ color, borderColor: border, letterSpacing: "0.06em", fontFamily: "var(--font-mono)" }}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-[7px] pb-[3px] pt-[4px] text-[8.5px] font-bold uppercase leading-none"
+      style={{ color, background: bg, letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
     >
       {children}
     </span>
