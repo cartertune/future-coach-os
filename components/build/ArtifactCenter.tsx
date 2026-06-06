@@ -41,8 +41,17 @@ function currentBlock(plan: Plan, scope: Props["scope"]): Block {
 function currentWeek(block: Block, scope: Props["scope"]): Week {
   return block.weeks.find((w) => w.id === scope.weekId) ?? block.weeks.find((w) => w.isCurrent) ?? block.weeks[0];
 }
-function currentDay(week: Week, scope: Props["scope"]): Day {
-  return week.days.find((d) => d.id === scope.dayId) ?? week.days.find((d) => d.isFlagged) ?? week.days[0];
+function currentDay(week: Week, scope: Props["scope"], selectedId: string | null): Day {
+  // Prefer the explicitly scoped day, then a SELECTED day (so picking a day at
+  // week zoom and zooming in shows it), then the flagged-day fallback. Without
+  // the selectedId step, multiple flagged days made the fallback always resolve
+  // to the first one (Monday) — so every un-drilled day-view showed Monday.
+  return (
+    week.days.find((d) => d.id === scope.dayId) ??
+    week.days.find((d) => d.id === selectedId) ??
+    week.days.find((d) => d.isFlagged) ??
+    week.days[0]
+  );
 }
 
 export function ArtifactCenter(props: Props) {
@@ -57,7 +66,11 @@ export function ArtifactCenter(props: Props) {
       {zoom === "day" && (
         <DayView
           {...props}
-          day={currentDay(currentWeek(currentBlock(plan, props.scope), props.scope), props.scope)}
+          day={currentDay(
+            currentWeek(currentBlock(plan, props.scope), props.scope),
+            props.scope,
+            props.selectedId,
+          )}
         />
       )}
     </div>
@@ -150,7 +163,16 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
         {week.days.map((d) => (
           <div
             key={d.id}
-            onClick={() => d.type !== "rest" && onSelect(d.id)}
+            onClick={() => {
+              if (d.type === "rest") return;
+              // Select (highlight + provenance drawer) AND pin scope.dayId — so a
+              // subsequent DAY zoom (⤢ or the zoom control) renders THIS day, not
+              // the flagged-day fallback (which strands every day-view on Monday).
+              // drillTo shallow-merges scope, so passing the current "week" zoom
+              // keeps the week grid in place; only scope.dayId changes.
+              onSelect(d.id);
+              onDrill("week", { dayId: d.id });
+            }}
             className={`relative flex min-h-[170px] flex-col gap-[7px] bg-panel p-2 ${
               d.type === "rest" ? "cursor-default" : "cursor-pointer hover:bg-panel2"
             } ${d.isFlagged ? "" : ""} ${

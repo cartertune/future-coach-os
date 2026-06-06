@@ -52,14 +52,18 @@ export function BuildShell({
   const segments = useMemo<Record<Zoom, string>>(() => {
     const block = plan.blocks.find((b) => b.id === scope.blockId) ?? plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
     const week = block?.weeks.find((w) => w.id === scope.weekId) ?? block?.weeks.find((w) => w.isCurrent) ?? block?.weeks[0];
-    const day = week?.days.find((d) => d.id === scope.dayId) ?? week?.days.find((d) => d.isFlagged) ?? week?.days[0];
+    const day =
+      week?.days.find((d) => d.id === scope.dayId) ??
+      week?.days.find((d) => d.id === selectedId) ??
+      week?.days.find((d) => d.isFlagged) ??
+      week?.days[0];
     return {
       plan: plan.title.split(" ").slice(0, 2).join(" "),
       block: block?.name ?? "BLOCK",
       week: week?.label ?? "WEEK",
       day: day?.weekday?.toUpperCase() ?? "DAY",
     };
-  }, [plan, scope]);
+  }, [plan, scope, selectedId]);
 
   const activePlan = useArtifactStore((s) => s.plan) ?? plan;
 
@@ -74,9 +78,19 @@ export function BuildShell({
   }, [selectedId, activePlan]);
 
   // Selecting a cell opens the drawer; clearing selection closes it.
+  //
+  // When the selected cell is a DAY, also set scope.dayId. Without this, clicking
+  // a day only highlighted it (selectedId) but left scope.dayId untouched, so
+  // zooming into DAY fell back to the flagged day (always Monday) — making every
+  // day-view look like Monday's session regardless of which day was picked. Now
+  // the picked day becomes the scoped day, so DAY zoom shows THAT day.
   const onSelect = (id: string) => {
     select(id);
     setDrawer("open");
+    const located = findNode(activePlan, id);
+    if (located?.kind === "day") {
+      drillTo(zoom, { dayId: id });
+    }
   };
 
   return (
