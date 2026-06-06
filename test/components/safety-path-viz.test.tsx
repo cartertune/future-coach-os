@@ -66,7 +66,45 @@ describe("SafetyPathViz in the trace", () => {
   it("does NOT render the viz for a non-safety observation", () => {
     const step: TraceStep = { kind: "observation", text: "10 results: Dumbbell Press" };
     render(<ReActTrace steps={[step]} />);
-    expect(screen.queryByText("TRAVERSAL ·")).not.toBeInTheDocument();
+    expect(screen.queryByText("TRAVERSAL")).not.toBeInTheDocument();
     expect(screen.getByText("10 results: Dumbbell Press")).toBeInTheDocument();
+  });
+});
+
+describe("SafeExercisesViz in the trace", () => {
+  it("renders the safe-options node list (not a bare JSON dump)", () => {
+    const step: TraceStep = {
+      kind: "observation",
+      text: "10 safe + available exercises",
+      safeListTotal: 10,
+      safeList: [
+        { exerciseId: "ex1", label: "Glute Bridge", muscleGroups: ["glutes", "hamstrings"], equipment: ["Mat"] },
+        { exerciseId: "ex2", label: "Dumbbell RDL", muscleGroups: ["hamstrings"], equipment: ["Dumbbell"] },
+      ],
+    };
+    render(<ReActTrace steps={[step]} />);
+    expect(screen.getByText(/10 SAFE · AVAILABLE/)).toBeInTheDocument();
+    expect(screen.getByText("Glute Bridge")).toBeInTheDocument();
+    expect(screen.getByText("Dumbbell RDL")).toBeInTheDocument();
+    expect(screen.getByText(/glutes · hamstrings/)).toBeInTheDocument();
+  });
+
+  it("caps the list and shows a '+N more' tail + the filter note", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      exerciseId: `ex${i}`,
+      label: `Exercise ${i}`,
+      muscleGroups: [],
+      equipment: [],
+    }));
+    const step: TraceStep = {
+      kind: "observation",
+      text: "12 safe + available exercises",
+      safeListTotal: 12,
+      safeList: many,
+      safeListNote: "couldn't resolve \"glutes\" — showing all available options.",
+    };
+    render(<ReActTrace steps={[step]} />);
+    expect(screen.getByText("+4 more")).toBeInTheDocument(); // 12 total, 8 shown
+    expect(screen.getByText(/couldn't resolve/)).toBeInTheDocument();
   });
 });

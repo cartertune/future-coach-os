@@ -144,8 +144,23 @@ export const DEMO_CONVERSATION: UIMessage[] = [
       },
       {
         type: "text",
-        text: "Good question — and to be clear, I don't decide safety myself; the knowledge graph does, by traversal. Let me verify the picks against the injury constraints so the explanation is grounded.",
+        text: "Good question — and to be clear, I don't decide safety myself; the knowledge graph does, by traversal. Let me pull the safe + available set first, then verify the picks against the injury constraints so the explanation is grounded.",
       },
+      {
+        type: "tool-list_safe_exercises",
+        state: "output-available",
+        input: {},
+        output: {
+          total: 10,
+          exercises: [
+            { exerciseId: "ex:hamstring-walkout", label: "One-Kettlebell Hamstring Walkout", muscleGroups: ["hamstrings", "glutes"], equipment: ["Kettlebell"] },
+            { exerciseId: "ex:glute-bridge", label: "Resistance Band Glute Bridge", muscleGroups: ["glutes"], equipment: ["Loop Band"] },
+            { exerciseId: "ex:db-press", label: "Alternating Dumbbell Overhead Press", muscleGroups: ["deltoids", "triceps"], equipment: ["Dumbbell"] },
+            { exerciseId: "ex:dead-bug", label: "Dead Bug", muscleGroups: ["core"], equipment: ["Yoga Mat"] },
+            { exerciseId: "ex:pike", label: "Bodyweight Pike", muscleGroups: ["core", "deltoids"], equipment: ["Yoga Mat"] },
+          ],
+        },
+      } as unknown as UIMessage["parts"][number],
       {
         type: "tool-query_movement_graph",
         state: "output-available",

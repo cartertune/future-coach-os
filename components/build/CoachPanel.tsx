@@ -12,7 +12,7 @@ import { useArtifactStore } from "@/store/artifact-store";
 import { applyProposal, rejectProposal, refreshArtifact, previewProposal } from "@/app/(app)/build/actions";
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
-import { ReActTrace, type TraceStep } from "./ReActTrace";
+import { ReActTrace, type TraceStep, type SafeExerciseRow } from "./ReActTrace";
 import { ProposalCard, type Proposal, type ProposalState } from "./ProposalCard";
 import { DEMO_CONVERSATION } from "./demo-conversation";
 
@@ -136,16 +136,39 @@ function compactArgs(input: unknown): string {
 }
 
 /**
- * Pull the safety verdict + walked traversal out of a query_movement_graph tool
- * output, so the observation can render the inline approval/rejection path viz.
- * Returns nothing for tool outputs that aren't an exercise-safety result.
+ * Pull a structured viz out of a graph-tool output so the observation can render
+ * it as a small node tree (not a bare "total: N · exercises: [...]" string):
+ *   - query_movement_graph safety → the approval/rejection path viz
+ *   - list_safe_exercises → the safe-options node list (with muscle tags)
+ * Returns nothing for tool outputs without a recognized structure.
  */
 function extractSafety(output: unknown): {
   safetyVerdict?: { safe: boolean; label?: string };
   safetyPath?: SafetyPathStep[];
+  safeList?: SafeExerciseRow[];
+  safeListNote?: string;
+  safeListTotal?: number;
 } {
   if (!output || typeof output !== "object") return {};
   const o = output as Record<string, unknown>;
+
+  // list_safe_exercises result.
+  if (Array.isArray(o.exercises) && typeof o.total === "number") {
+    const rows = (o.exercises as unknown[])
+      .filter((e): e is Record<string, unknown> => !!e && typeof e === "object")
+      .map((e) => ({
+        exerciseId: String(e.exerciseId ?? ""),
+        label: String(e.label ?? e.exerciseId ?? ""),
+        muscleGroups: Array.isArray(e.muscleGroups) ? (e.muscleGroups as string[]) : [],
+        equipment: Array.isArray(e.equipment) ? (e.equipment as string[]) : [],
+      }));
+    return {
+      safeList: rows,
+      safeListTotal: o.total as number,
+      safeListNote: typeof o.note === "string" ? o.note : undefined,
+    };
+  }
+
   const s = o.exerciseSafety as { safe?: boolean; reason?: string } | undefined;
   if (!s || typeof s.safe !== "boolean") return {};
   // Keep only well-formed steps — a malformed path step never reaches the viz
@@ -168,6 +191,10 @@ function extractSafety(output: unknown): {
 function summarizeOutput(output: unknown): string {
   if (output && typeof output === "object") {
     const o = output as Record<string, unknown>;
+    // list_safe_exercises → the viz renders the list; the text is a short header.
+    if (Array.isArray(o.exercises) && typeof o.total === "number") {
+      return `${o.total} safe + available exercise${o.total === 1 ? "" : "s"}`;
+    }
     if ("exerciseSafety" in o) {
       const s = o.exerciseSafety as { safe?: boolean; reason?: string } | undefined;
       return s?.safe ? `Safe: ${o.label ?? ""}` : `Unsafe: ${s?.reason ?? ""}`;

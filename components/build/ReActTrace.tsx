@@ -29,6 +29,14 @@ export interface SafetyStep {
   to: { id: string; label: string };
 }
 
+/** One row of a list_safe_exercises result, for the safe-options viz. */
+export interface SafeExerciseRow {
+  exerciseId: string;
+  label: string;
+  muscleGroups: string[];
+  equipment: string[];
+}
+
 export type TraceStep =
   | { kind: "thought"; text: string }
   | { kind: "action"; fn: string; args: string }
@@ -41,6 +49,10 @@ export type TraceStep =
       safetyVerdict?: { safe: boolean; label?: string };
       /** The walked traversal (exercise → anatomy/equipment) for the viz. */
       safetyPath?: SafetyStep[];
+      /** A list_safe_exercises result — renders the safe-options node list. */
+      safeList?: SafeExerciseRow[];
+      safeListTotal?: number;
+      safeListNote?: string;
     };
 
 export function ReActTrace({
@@ -86,6 +98,13 @@ export function ReActTrace({
                 )}
                 {s.safetyVerdict && (
                   <SafetyPathViz verdict={s.safetyVerdict} path={s.safetyPath ?? []} />
+                )}
+                {s.safeList && (
+                  <SafeExercisesViz
+                    rows={s.safeList}
+                    total={s.safeListTotal ?? s.safeList.length}
+                    note={s.safeListNote}
+                  />
                 )}
                 {s.evidence && s.evidence.length > 0 && (
                   <div className="mt-1.5 flex flex-col gap-1.5">
@@ -231,6 +250,51 @@ function PathNode({ label, tone }: { label: string; tone: string }) {
     >
       {label}
     </span>
+  );
+}
+
+/**
+ * The list_safe_exercises result as a compact node list — each safe option a
+ * sage dot with its muscle tags — so the coach SEES the available catalog rather
+ * than a bare "total: N · exercises: [...]" string. Bounded to a handful of rows
+ * with an "+N more" tail; surfaces the filter note when present.
+ */
+function SafeExercisesViz({
+  rows,
+  total,
+  note,
+}: {
+  rows: SafeExerciseRow[];
+  total: number;
+  note?: string;
+}) {
+  const shown = rows.slice(0, 8);
+  const more = total - shown.length;
+  return (
+    <div
+      className="mt-2 flex flex-col gap-1 rounded border px-2 py-1.5"
+      style={{ borderColor: "var(--seam)", background: "var(--panel2)", fontFamily: "var(--font-mono)" }}
+    >
+      <span className="flex items-center gap-1.5 text-[8px] uppercase text-mono2" style={{ letterSpacing: "0.12em" }}>
+        <span className="h-[6px] w-[6px] rounded-full" style={{ background: "var(--st-safe)" }} />
+        {total} SAFE · AVAILABLE
+      </span>
+      {note && <span className="text-[9px] text-ink3" style={{ fontFamily: "var(--font-sans)" }}>{note}</span>}
+      <div className="mt-0.5 flex flex-col gap-0.5">
+        {shown.map((ex) => (
+          <div key={ex.exerciseId} className="flex items-center gap-1.5">
+            <span className="h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: "var(--accent)" }} />
+            <span className="text-[10px] text-ink" style={{ fontFamily: "var(--font-sans)", fontWeight: 600 }}>
+              {ex.label}
+            </span>
+            {ex.muscleGroups.length > 0 && (
+              <span className="truncate text-[8.5px] text-ink3">{ex.muscleGroups.slice(0, 3).join(" · ")}</span>
+            )}
+          </div>
+        ))}
+        {more > 0 && <span className="text-[9px] text-ink4">+{more} more</span>}
+      </div>
+    </div>
   );
 }
 
