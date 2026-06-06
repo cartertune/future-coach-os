@@ -19,6 +19,7 @@
 
 import { stepCountIs, streamText, tool, type ModelMessage } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
+import { getTracedStreamText } from "./langsmith";
 import {
   handleProposeEdit,
   handleQueryMemberGraph,
@@ -87,7 +88,11 @@ export function runCoach({ ctx, messages, viewContext, model }: RunCoachArgs) {
   const system = viewContext
     ? `${SYSTEM_PROMPT}\n\nCURRENT VIEW — the coach is looking at this right now. When they say "this workout", "this day", "this block", etc., resolve it to what's described here rather than asking which one (only ask if it's genuinely ambiguous):\n${viewContext}`
     : SYSTEM_PROMPT;
-  return streamText({
+  // The LangSmith-traced streamText when LANGSMITH_TRACING=true, else the plain
+  // one (zero overhead, no dependency loaded). The agent behaves identically
+  // either way — tracing is observe-only.
+  const streamTextFn = getTracedStreamText();
+  return streamTextFn({
     model: model ?? anthropic(COACH_MODEL),
     system,
     messages,
