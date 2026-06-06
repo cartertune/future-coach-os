@@ -75,16 +75,56 @@ export function handleQueryMovementGraph(
   // If the query is a known exercise id, report its current safety status.
   const exNode = ctx.graph.node(input.query);
   if (exNode?.type === "exercise") {
+    // A synthetic/history node (props.synthetic) is NOT a selectable catalog
+    // exercise — it can never be a swap target. Say so explicitly so the agent
+    // doesn't propose it (and so the answer doesn't contradict the apply gate).
+    if (exNode.props?.synthetic === true) {
+      return {
+        resolved: true,
+        nodeId: input.query,
+        label: exNode.label,
+        exerciseSafety: {
+          safe: false,
+          reason: `"${exNode.label}" is a workout-history entry, not a selectable catalog exercise — it cannot be used as a swap target`,
+        },
+        evidence: [input.query],
+      };
+    }
+    // The tool's verdict MUST equal the per-child cascade gate's verdict, or the
+    // agent gets told "safe" for an exercise gateChildExercises will reject.
+    // "Not in the excluded list" is NOT "safe": an exercise that was never a
+    // candidate is neither included nor excluded, yet also not in the safe set.
+    // Delegate to the single source of truth — the gate.
     const safety = safetyFilter({ graph: ctx.graph, constraints: ctx.constraints });
     const excluded = safety.excluded.find((e) => e.exerciseId === input.query);
+    const probe: ExerciseInstance = {
+      id: "probe",
+      order: 1,
+      exerciseId: input.query,
+      displayName: "",
+      phase: "main",
+      sets: 1,
+      reps: "",
+      loadOrRpe: "",
+      restSeconds: null,
+      note: null,
+      supersetGroup: null,
+      diffState: "proposed-new",
+      provenance: null,
+    };
+    const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe]);
     return {
       resolved: true,
       nodeId: input.query,
       label: exNode.label,
-      exerciseSafety: excluded
-        ? { safe: false, reason: excluded.reason }
-        : { safe: true },
-      evidence: excluded ? excluded.path.flatMap((s) => [s.from, s.to]) : [input.query],
+      exerciseSafety: gate.safe ? { safe: true } : { safe: false, reason: gate.reason },
+      // Cite the excluded traversal path when one exists (injury/equipment);
+      // otherwise fall back to the node itself (a not-in-safe-set exercise has no
+      // exclusion path because it was never a candidate).
+      evidence:
+        excluded && excluded.path.length > 0
+          ? excluded.path.flatMap((s) => [s.from, s.to])
+          : [input.query],
     };
   }
 

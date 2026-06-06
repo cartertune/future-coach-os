@@ -14,6 +14,8 @@ import {
   handleQueryMovementGraph,
   type AgentContext,
 } from "@/src/lib/agent/tools";
+import { gateChildExercises } from "@/src/lib/artifact/cascade";
+import type { ExerciseInstance } from "@/src/lib/artifact/model";
 
 /**
  * U9 agent-safety tests. The load-bearing guarantee: the SAFETY ENFORCEMENT is in
@@ -129,6 +131,60 @@ describe("U9 — query_movement_graph reports real safety status", () => {
     if (!ans.resolved) {
       expect(Array.isArray(ans.candidates)).toBe(true);
     }
+  });
+
+  it("reports a SYNTHETIC/history exercise as unsafe (it is not a swap target)", () => {
+    // The bug: query_movement_graph used to report a synthetic/history node as
+    // safe:true (it was never in the excluded list), but the apply gate rejects
+    // it. A synthetic node is a history entry, never a selectable catalog exercise.
+    const syntheticId = ctx.graph
+      .nodesOfType("exercise")
+      .find((n) => n.props?.synthetic === true)!.id;
+    const ans = handleQueryMovementGraph(ctx, { query: syntheticId });
+    expect(ans.resolved).toBe(true);
+    expect(ans.exerciseSafety?.safe).toBe(false);
+    expect(ans.exerciseSafety?.reason).toMatch(/history|not.*selectable|not in the.*safe set/i);
+    expect(ans.evidence.length).toBeGreaterThan(0);
+  });
+
+  it("reports a genuinely safe real exercise as safe", () => {
+    const ans = handleQueryMovementGraph(ctx, { query: safeId });
+    expect(ans.exerciseSafety?.safe).toBe(true);
+  });
+
+  it("reports an equipment-infeasible exercise as unsafe (matches the gate)", () => {
+    const ans = handleQueryMovementGraph(ctx, { query: barbellId });
+    expect(ans.exerciseSafety?.safe).toBe(false);
+    expect(ans.exerciseSafety?.reason).toBeTruthy();
+  });
+});
+
+describe("U9 — tool verdict EQUALS the apply gate for EVERY exercise (no drift)", () => {
+  it("query_movement_graph safety === gateChildExercises safety for every exercise node", () => {
+    const probe = (exerciseId: string): ExerciseInstance => ({
+      id: "p",
+      order: 1,
+      exerciseId,
+      displayName: "",
+      phase: "main",
+      sets: 1,
+      reps: "",
+      loadOrRpe: "",
+      restSeconds: null,
+      note: null,
+      supersetGroup: null,
+      diffState: "proposed-new",
+      provenance: null,
+    });
+    const mismatches: string[] = [];
+    for (const node of ctx.graph.nodesOfType("exercise")) {
+      const toolSafe = handleQueryMovementGraph(ctx, { query: node.id }).exerciseSafety?.safe;
+      const gateSafe = gateChildExercises(ctx.graph, ctx.constraints, [probe(node.id)]).safe;
+      if (toolSafe !== gateSafe) mismatches.push(`${node.id}: tool=${toolSafe} gate=${gateSafe}`);
+    }
+    // The whole point of the fix: the agent is never told "safe" for an exercise
+    // the gate would reject (and vice versa).
+    expect(mismatches).toEqual([]);
   });
 });
 
