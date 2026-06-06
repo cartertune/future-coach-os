@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import type { KnowledgeGraph } from "../graph/knowledge-graph";
+import type { EdgeType } from "../graph/types";
 import type { Resolver } from "../graph/resolver";
 import type { MemberConstraints } from "../safety/constraints";
 import { safetyFilter } from "../safety/safety-filter";
@@ -49,7 +50,7 @@ export const listSafeExercisesInput = z.object({
     .string()
     .optional()
     .describe('Optional movement-pattern filter, e.g. "hip-hinge", "squat".'),
-  limit: z.number().optional().describe("Max exercises to return (default 15)."),
+  limit: z.number().int().min(1).optional().describe("Max exercises to return (default 15)."),
 });
 
 export type QueryMovementGraphInput = z.infer<typeof queryMovementGraphInput>;
@@ -219,6 +220,15 @@ export function handleListSafeExercises(
 ): SafeExercisesAnswer {
   const safety = safetyFilter({ graph: ctx.graph, constraints: ctx.constraints });
   const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
+  // Member-derived "safe" wording (don't hardcode "knee-safe" — a future member
+  // may have a different injury).
+  const injuryLabel =
+    ctx.constraints.injuries.map((i) => i.label).join(", ") || "the member's constraints";
+  // Resolve safety-critical filter terms under the SAME bars query_movement_graph
+  // uses, so a term like "knee" resolves consistently across both tools.
+  const activeConstraintNodes = new Set(
+    ctx.constraints.injuries.flatMap((i) => [...i.affectedAnatomy]),
+  );
 
   // Enrich each safe exercise with its muscle/equipment taxonomy.
   const enriched: SafeExercise[] = safety.included.map((rec) => ({
@@ -228,35 +238,39 @@ export function handleListSafeExercises(
     equipment: ctx.graph.outEdges(rec.exerciseId, "requires").map((e) => labelOf(e.dst)),
   }));
 
-  // Resolve an optional muscle/pattern filter to a node id, then keep exercises
-  // that link to it (via `targets` for muscles, `has_pattern` for patterns). A
-  // filter that doesn't resolve returns the full safe set with a note.
+  // Apply each provided filter (muscle via `targets`, pattern via `has_pattern`)
+  // as an INTERSECTION — both filters narrow when both are given. A filter that
+  // doesn't resolve or matches nothing degrades to the broader set with a note;
+  // it never blocks.
   let filtered = enriched;
-  let note: string | undefined;
-  const filterTerm = input.muscle ?? input.pattern;
-  if (filterTerm) {
-    const r = ctx.resolver.resolve(filterTerm);
-    if (r.status === "resolved") {
-      const targetId = r.node.id;
-      const matches = enriched.filter((ex) => {
-        const node = ctx.graph.node(ex.exerciseId);
-        if (!node) return false;
-        return (
-          ctx.graph.outEdges(ex.exerciseId, "targets").some((e) => e.dst === targetId) ||
-          ctx.graph.outEdges(ex.exerciseId, "has_pattern").some((e) => e.dst === targetId)
-        );
-      });
-      if (matches.length > 0) {
-        filtered = matches;
-      } else {
-        note = `No safe exercises matched "${filterTerm}"; showing all knee-safe + available options.`;
-      }
-    } else {
-      note = `Couldn't resolve the filter "${filterTerm}"; showing all knee-safe + available options.`;
+  const notes: string[] = [];
+  const applyFilter = (term: string, edgeTypes: EdgeType[]) => {
+    const r = ctx.resolver.resolve(term, { activeConstraintNodes });
+    if (r.status !== "resolved") {
+      notes.push(`couldn't resolve "${term}"`);
+      return;
     }
-  }
+    const targetId = r.node.id;
+    const matches = filtered.filter((ex) =>
+      edgeTypes.some((t) => ctx.graph.outEdges(ex.exerciseId, t).some((e) => e.dst === targetId)),
+    );
+    if (matches.length > 0) {
+      filtered = matches;
+    } else {
+      notes.push(`no safe exercises matched "${term}"`);
+    }
+  };
+  if (input.muscle) applyFilter(input.muscle, ["targets"]);
+  if (input.pattern) applyFilter(input.pattern, ["has_pattern"]);
 
-  const limit = input.limit ?? 15;
+  const note =
+    notes.length > 0
+      ? `${notes.join("; ")} — showing all available options safe for ${injuryLabel}.`
+      : undefined;
+
+  // Clamp the limit defensively (schema enforces int>=1, but never let total and
+  // the returned slice disagree, e.g. a 0/negative slip-through emptying the list).
+  const limit = Math.max(1, Math.floor(input.limit ?? 15));
   return {
     total: filtered.length,
     exercises: filtered.slice(0, limit),

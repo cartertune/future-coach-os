@@ -183,38 +183,39 @@ function SafetyPathViz({
   path: SafetyStep[];
 }) {
   const accent = verdict.safe ? "var(--st-safe, #5fcf94)" : "var(--st-flag, #ff7a5c)";
-  const startLabel = path[0]?.from.label ?? verdict.label ?? "exercise";
 
   return (
     <div
-      className="mt-2 flex flex-wrap items-center gap-1 rounded border px-2 py-1.5"
+      className="mt-2 flex flex-col gap-1 rounded border px-2 py-1.5"
       style={{ borderColor: "var(--seam)", background: "var(--panel2)", fontFamily: "var(--font-mono)" }}
     >
       <span className="text-[8px] uppercase text-mono2" style={{ letterSpacing: "0.12em" }}>
-        TRAVERSAL ·{" "}
+        TRAVERSAL
       </span>
-      {/* The exercise node (start). */}
-      <PathNode label={startLabel} tone={verdict.safe ? accent : "var(--ink)"} />
       {verdict.safe ? (
-        <>
-          <span className="px-0.5 text-[10px]" style={{ color: accent }}>
-            ✓
-          </span>
+        <span className="flex flex-wrap items-center gap-1">
+          <PathNode label={verdict.label ?? "exercise"} tone={accent} />
+          <span className="text-[10px]" style={{ color: accent }}>✓</span>
           <span className="text-[9px] text-ink3">passed injury · equipment · pattern gates</span>
-        </>
+        </span>
       ) : (
+        // Render each hop as a DISCRETE from →edge→ to triple. The walked path is
+        // not always a head-to-tail chain (an equipment exclusion is several
+        // parallel `requires` hops from the same exercise; a pattern
+        // contraindication cites the exercise→pattern edge AND the
+        // injury→contraindicated_for→pattern edges) — so we show each edge's real
+        // endpoints rather than assuming step[i].to === step[i+1].from, which
+        // would duplicate nodes and drop the injury.
         <>
           {path.map((step, i) => (
-            <span key={i} className="flex items-center gap-1">
+            <span key={i} className="flex flex-wrap items-center gap-1">
+              <PathNode label={step.from.label} tone="var(--ink)" />
               <span className="text-[9px] text-ink4">{`—${step.edge}→`}</span>
-              <PathNode
-                label={step.to.label}
-                tone={i === path.length - 1 ? accent : "var(--ink)"}
-              />
+              <PathNode label={step.to.label} tone="var(--ink)" />
             </span>
           ))}
-          <span className="ml-0.5 text-[11px]" style={{ color: accent }} title="rejected">
-            ⊘
+          <span className="text-[9px]" style={{ color: accent }} title="rejected">
+            ⊘ rejected
           </span>
         </>
       )}

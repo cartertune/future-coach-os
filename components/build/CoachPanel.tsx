@@ -142,7 +142,17 @@ function extractSafety(output: unknown): {
   const o = output as Record<string, unknown>;
   const s = o.exerciseSafety as { safe?: boolean; reason?: string } | undefined;
   if (!s || typeof s.safe !== "boolean") return {};
-  const path = Array.isArray(o.safetyPath) ? (o.safetyPath as SafetyPathStep[]) : [];
+  // Keep only well-formed steps — a malformed path step never reaches the viz
+  // (which reads step.from.label / step.to.label without further guards).
+  const raw = Array.isArray(o.safetyPath) ? o.safetyPath : [];
+  const path = raw.filter(
+    (st): st is SafetyPathStep =>
+      !!st &&
+      typeof st === "object" &&
+      typeof (st as SafetyPathStep).edge === "string" &&
+      typeof (st as SafetyPathStep).from?.label === "string" &&
+      typeof (st as SafetyPathStep).to?.label === "string",
+  );
   return {
     safetyVerdict: { safe: s.safe, label: typeof o.label === "string" ? o.label : undefined },
     safetyPath: path,

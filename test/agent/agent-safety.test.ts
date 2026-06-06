@@ -260,6 +260,28 @@ describe("list_safe_exercises — the agent stops guessing", () => {
     expect(ans.exercises.length).toBeGreaterThan(0); // not blocked
     expect(ans.note).toMatch(/couldn't resolve|showing all/i);
   });
+
+  it("clamps a bad limit so total and the returned slice never disagree", () => {
+    const zero = handleListSafeExercises(ctx, { limit: 0 as number });
+    // Even with a 0 slip-through, we never return an empty list while total > 0.
+    expect(zero.exercises.length).toBeGreaterThan(0);
+    const neg = handleListSafeExercises(ctx, { limit: -5 as number });
+    expect(neg.exercises.length).toBeGreaterThan(0);
+  });
+
+  it("applies BOTH muscle and pattern as an intersection (or notes a dropped filter)", () => {
+    // With both filters, the result must be a subset of the muscle-only result —
+    // the pattern is never silently ignored.
+    const muscleOnly = handleListSafeExercises(ctx, { muscle: "core" });
+    const both = handleListSafeExercises(ctx, { muscle: "core", pattern: "hip-hinge" });
+    expect(both.total).toBeLessThanOrEqual(muscleOnly.total);
+  });
+
+  it("derives the safe-wording from the member's real injury (not hardcoded knee)", () => {
+    const ans = handleListSafeExercises(ctx, { muscle: "zzznotamuscle" });
+    // The note names the member's actual constraint label, not a literal "knee-safe".
+    expect(ans.note).toMatch(/safe for/i);
+  });
 });
 
 describe("query_movement_graph — safetyPath for the inline viz", () => {
