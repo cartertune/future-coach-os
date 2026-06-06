@@ -30,6 +30,7 @@ import type { GraphNode, NodeType } from "./types";
 import { RESOLVER_CONFIG, type ResolverConfig } from "./resolver-config";
 import { cosine } from "./vector-math";
 import type { VectorIndex } from "./vector-index";
+import { safeEmit, type TraceSink } from "./trace";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -72,6 +73,12 @@ export interface ResolveOptions {
    * of node type.
    */
   activeConstraintNodes?: ReadonlySet<string>;
+  /**
+   * Optional observability sink (B-U6). When present, the resolver emits a
+   * `resolve.result` event with the outcome. Emits are wrapped (`safeEmit`) so a
+   * throwing sink can never break a resolve. Defaults to no tracing.
+   */
+  sink?: TraceSink;
 }
 
 export interface Resolver {
@@ -470,12 +477,31 @@ export function createResolver({
     }
   }
 
-  function resolve(term: string, opts?: ResolveOptions): ResolveResult {
-    return resolveOnce(term, opts);
+  /** Emit a `resolve.result` trace event for a finished resolve (never throws). */
+  function traceResult(term: string, result: ResolveResult, sink?: TraceSink): void {
+    safeEmit(sink, "resolve.result", {
+      term,
+      status: result.status,
+      node: result.status === "resolved" ? result.node.id : undefined,
+      pass: result.status === "resolved" ? result.pass : undefined,
+      confidence: result.status === "resolved" ? result.confidence : undefined,
+      safetyCritical: "safetyCritical" in result ? result.safetyCritical : undefined,
+    });
   }
 
-  function resolveAsync(term: string, opts?: ResolveOptions): Promise<ResolveResult> {
-    return resolveAsyncOnce(term, opts);
+  function resolve(term: string, opts?: ResolveOptions): ResolveResult {
+    const result = resolveOnce(term, opts);
+    traceResult(term, result, opts?.sink);
+    return result;
+  }
+
+  async function resolveAsync(
+    term: string,
+    opts?: ResolveOptions,
+  ): Promise<ResolveResult> {
+    const result = await resolveAsyncOnce(term, opts);
+    traceResult(term, result, opts?.sink);
+    return result;
   }
 
   function resolveWithDisambiguation(
