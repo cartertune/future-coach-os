@@ -53,6 +53,8 @@ export interface ApplyProposalInput {
   target: string;
   /** For swap: the replacement catalog exercise id. */
   exerciseId?: string;
+  /** For swap: which exercise instance to replace (the coach's selected slot). */
+  targetExerciseInstanceId?: string;
   /** For generate: the session prompt + time window. */
   prompt?: string;
   timeWindowMinutes?: number;
@@ -105,7 +107,7 @@ export async function applyProposalCore(
     if (!input.exerciseId) {
       return { ok: false, reason: "invalid", message: "swap requires an exerciseId" };
     }
-    newExercises = swapInExercise(graph, day, input.exerciseId);
+    newExercises = swapInExercise(graph, day, input.exerciseId, input.targetExerciseInstanceId);
   } else if (input.op === "generate") {
     const gen = generateSession({
       prompt: input.prompt ?? "",
@@ -204,6 +206,7 @@ export interface PreviewInput {
   op: "swap" | "generate";
   target: string;
   exerciseId?: string;
+  targetExerciseInstanceId?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -226,7 +229,7 @@ export async function previewProposalCore(
 
   if (input.op === "swap") {
     if (!input.exerciseId) return null;
-    const { exercises, removed, added } = computeSwap(env.graph, day, input.exerciseId, "proposed-new");
+    const { exercises, removed, added } = computeSwap(env.graph, day, input.exerciseId, "proposed-new", input.targetExerciseInstanceId);
     // Don't preview a confident diff for a swap apply would reject. Re-gate with
     // the SAME check apply uses, so the preview is honest if the safe set shifted
     // since the proposal was made.
@@ -303,11 +306,22 @@ export function computeSwap(
   day: Day,
   exerciseId: string,
   newDiffState: ExerciseInstance["diffState"] = "applied",
+  /** Which exercise INSTANCE to replace (the coach's selected slot). Falls back
+   * to the first main-phase exercise when absent or not found. */
+  targetInstanceId?: string,
 ): SwapComputation {
   const node = graph.node(exerciseId);
   const displayName = node?.label ?? exerciseId;
   const exercises = day.exercises.map((e) => ({ ...e }));
-  const targetIdx = exercises.findIndex((e) => e.phase === "main");
+  // Prefer the explicitly targeted instance (the slot the coach selected); only
+  // fall back to "first main exercise" when no valid target was given — fixing
+  // the bug where a swap silently hit slot 02 regardless of intent.
+  let targetIdx = targetInstanceId
+    ? exercises.findIndex((e) => e.id === targetInstanceId)
+    : -1;
+  if (targetIdx === -1) {
+    targetIdx = exercises.findIndex((e) => e.phase === "main");
+  }
 
   if (targetIdx === -1) {
     // No main exercise to replace — append the new one.
@@ -333,8 +347,9 @@ function swapInExercise(
   graph: KnowledgeGraph,
   day: Day,
   exerciseId: string,
+  targetInstanceId?: string,
 ): ExerciseInstance[] {
-  return computeSwap(graph, day, exerciseId, "applied").exercises;
+  return computeSwap(graph, day, exerciseId, "applied", targetInstanceId).exercises;
 }
 
 /** A fresh main-phase instance for a swapped/appended exercise. */

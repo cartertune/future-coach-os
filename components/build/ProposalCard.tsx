@@ -40,6 +40,8 @@ export interface ProposalEdit {
   /** The real artifact day id being edited (NOT the synthetic card id). */
   target: string;
   exerciseId?: string;
+  /** For swap: which exercise instance to replace (the coach's selected slot). */
+  targetExerciseInstanceId?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }

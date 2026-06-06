@@ -37,6 +37,12 @@ export const proposeEditInput = z.object({
   target: z.string().describe("The artifact node id to edit (a day id)"),
   op: z.enum(["swap", "generate"]).describe("swap one exercise, or generate a session"),
   exerciseId: z.string().optional().describe("For swap: the replacement catalog exercise id"),
+  targetExerciseInstanceId: z
+    .string()
+    .optional()
+    .describe(
+      "For swap: the id of the exercise INSTANCE in the day to replace (e.g. the slot the coach selected, like 'gen-5'). If omitted, the first main-phase exercise is replaced. ALWAYS set this to the exercise the coach actually wants changed — the selected cell id is in the view context.",
+    ),
   prompt: z.string().optional().describe("For generate: the session prompt"),
   timeWindowMinutes: z.number().optional().describe("For generate: the time window"),
 });
@@ -306,7 +312,7 @@ export function handleQueryMemberGraph(
 // ── propose_edit (safety-gated) ──────────────────────────────────────────────
 
 export type ProposeEditResult =
-  | { ok: true; target: string; op: "swap"; exerciseId: string }
+  | { ok: true; target: string; op: "swap"; exerciseId: string; targetExerciseInstanceId?: string }
   | { ok: true; op: "generate"; target: string; prompt: string; timeWindowMinutes: number }
   | { ok: false; blocked: true; reason: string };
 
@@ -344,7 +350,13 @@ export function handleProposeEdit(
     if (!gate.safe) {
       return { ok: false, blocked: true, reason: gate.reason };
     }
-    return { ok: true, target: input.target, op: "swap", exerciseId: input.exerciseId };
+    return {
+      ok: true,
+      target: input.target,
+      op: "swap",
+      exerciseId: input.exerciseId,
+      targetExerciseInstanceId: input.targetExerciseInstanceId,
+    };
   }
 
   // generate: defer to U7 at apply time; the proposal just carries the request.
@@ -367,5 +379,5 @@ export const TOOL_DESCRIPTIONS = {
   query_member_graph:
     "Retrieve the member's context (adherence, sleep, injuries, morning brief, churn risk, goals, equipment). Call this to ground any answer about the member in their real data — never invent member facts.",
   propose_edit:
-    "Propose an edit to the training plan (swap an exercise, or generate a session for a day). REQUIRES coach approval. Only propose an exercise from list_safe_exercises (or one you verified safe via query_movement_graph). An unsafe proposal is blocked by the harness.",
+    "Propose an edit to the training plan (swap an exercise, or generate a session for a day). REQUIRES coach approval. For a SWAP, set targetExerciseInstanceId to the id of the exercise the coach wants changed — if they selected a cell, that id is in the view context (e.g. 'gen-5'); if they named a slot ('exercise 8'), use that row's instance id. Omitting it silently swaps the first exercise, which is usually NOT what the coach meant. Only propose an exercise from list_safe_exercises (or one you verified safe via query_movement_graph). An unsafe proposal is blocked by the harness.",
 } as const;

@@ -67,6 +67,7 @@ interface ProposeInput {
   target?: string;
   op?: string;
   exerciseId?: string;
+  targetExerciseInstanceId?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -116,7 +117,12 @@ function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Prop
       },
     ],
     state: "pending",
-    edit: { op: "swap", target: realTarget, exerciseId: input.exerciseId },
+    edit: {
+      op: "swap",
+      target: realTarget,
+      exerciseId: input.exerciseId,
+      targetExerciseInstanceId: input.targetExerciseInstanceId,
+    },
   };
 }
 
@@ -363,7 +369,9 @@ export function CoachPanel({
   const planHash = useArtifactStore((s) => s.planHash);
   const pendingEdits = collectPendingEdits(messages, proposalState);
   const active = pendingEdits[pendingEdits.length - 1];
-  const activeKey = active ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}` : "";
+  const activeKey = active
+    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}`
+    : "";
   useEffect(() => {
     if (!active) {
       setPendingProposal(null);
@@ -376,6 +384,7 @@ export function CoachPanel({
         op: active.edit.op,
         target: active.edit.target,
         exerciseId: active.edit.exerciseId,
+        targetExerciseInstanceId: active.edit.targetExerciseInstanceId,
         prompt: active.edit.prompt,
         timeWindowMinutes: active.edit.timeWindowMinutes,
       });
@@ -418,6 +427,7 @@ export function CoachPanel({
           op: edit.op,
           target: edit.target,
           exerciseId: edit.exerciseId,
+          targetExerciseInstanceId: edit.targetExerciseInstanceId,
           prompt: edit.prompt,
           timeWindowMinutes: edit.timeWindowMinutes,
           baseHash: baseHash ?? "",

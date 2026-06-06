@@ -91,6 +91,16 @@ function findTrainingDay(plan: Plan): { id: string } {
   throw new Error("no training day with exercises in the seeded plan");
 }
 
+function findDayWithMultipleMains(plan: Plan): { id: string; mains: { id: string; exerciseId: string }[] } {
+  for (const b of plan.blocks)
+    for (const w of b.weeks)
+      for (const d of w.days) {
+        const mains = d.exercises.filter((e) => e.phase === "main");
+        if (mains.length >= 2) return { id: d.id, mains };
+      }
+  throw new Error("no day with 2+ main exercises in the seeded plan");
+}
+
 function currentHash(): string {
   return loadPlan(sqlite, PLAN_ID)!.contentHash;
 }
@@ -164,6 +174,54 @@ describe("applyProposalCore — swap", () => {
     expect(res.reason).toBe("invalid");
     // the day is untouched.
     expect(loadPlan(sqlite, PLAN_ID)!.contentHash).toBe(before.contentHash);
+  });
+
+  it("swaps the TARGETED exercise instance, not just the first main one", async () => {
+    // The bug: a swap always replaced the first main-phase exercise, ignoring
+    // which slot the coach selected. Now it targets the named instance.
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const { id: dayId, mains } = findDayWithMultipleMains(before.document);
+    const firstMain = mains[0];
+    const lastMain = mains[mains.length - 1];
+    expect(firstMain.id).not.toBe(lastMain.id);
+
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: dayId,
+      exerciseId: safeId,
+      targetExerciseInstanceId: lastMain.id, // target the LAST slot, not the first
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+
+    const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, dayId);
+    if (after?.kind === "day") {
+      // The targeted (last) slot now carries the new exercise.
+      expect(after.node.exercises.find((e) => e.id === lastMain.id)!.exerciseId).toBe(safeId);
+      // The first main slot is UNCHANGED (the bug would have swapped this one).
+      expect(after.node.exercises.find((e) => e.id === firstMain.id)!.exerciseId).toBe(
+        firstMain.exerciseId,
+      );
+    }
+  });
+
+  it("falls back to the first main exercise when no instance is targeted", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const { id: dayId, mains } = findDayWithMultipleMains(before.document);
+    const firstMain = mains[0];
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: dayId,
+      exerciseId: safeId,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    const after = findNode(loadPlan(sqlite, PLAN_ID)!.document, dayId);
+    if (after?.kind === "day") {
+      expect(after.node.exercises.find((e) => e.id === firstMain.id)!.exerciseId).toBe(safeId);
+    }
   });
 
   it("rejects a stale apply and does not mutate the plan", async () => {

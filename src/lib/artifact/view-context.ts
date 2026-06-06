@@ -51,7 +51,11 @@ export function buildViewContext(plan: Plan, view: ViewState): string {
     if (day.exercises.length > 0) {
       lines.push(`  Exercises (${day.exercises.length}):`);
       for (const ex of day.exercises) {
-        lines.push(`    ${ex.order}. ${ex.displayName} — ${ex.reps} ${ex.loadOrRpe} [${ex.phase}]`);
+        // Include the instance id so a swap can target THIS exercise (pass it as
+        // propose_edit's targetExerciseInstanceId) — not just the first one.
+        lines.push(
+          `    ${ex.order}. ${ex.displayName} — ${ex.reps} ${ex.loadOrRpe} [${ex.phase}] id="${ex.id}"`,
+        );
       }
     } else {
       lines.push(`  (no session generated for this day yet)`);

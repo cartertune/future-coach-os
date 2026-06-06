@@ -103,12 +103,17 @@ function makeDay(
 
 function makeWeek(
   args: BuildArgs,
+  blockSlug: string,
   index: number,
   isCurrent: boolean,
   status: Week["status"],
 ): Week {
+  // Week and day ids MUST be globally unique across the whole plan — every block
+  // has a "week 3" and a "Mon", so ids scoped only to the week index collide
+  // across blocks. findNode then returns the WRONG (first) day, so an edit
+  // targeting the visible day silently hits a placeholder. Scope by block.
   return {
-    id: `wk-${index}`,
+    id: `${blockSlug}-wk-${index}`,
     index,
     label: `WK ${index}`,
     spec: { intent: null },
@@ -116,10 +121,19 @@ function makeWeek(
     densityBars: [6, 9, 7, 5, 8].map((h) => (isCurrent ? h + 3 : h)),
     status,
     isCurrent,
-    days: ALL_DAYS.map((wd) => ({
-      ...makeDay(args, wd, isCurrent),
-      id: `wk${index}-${wd.toLowerCase()}`,
-    })),
+    days: ALL_DAYS.map((wd) => {
+      const dayId = `${blockSlug}-wk${index}-${wd.toLowerCase()}`;
+      const base = makeDay(args, wd, isCurrent);
+      return {
+        ...base,
+        id: dayId,
+        // Re-id exercise instances to be GLOBALLY unique. The generator emits
+        // `gen-N` per day, so the same id repeats in every day — findNode then
+        // resolves a selected/targeted exercise to the wrong day's instance.
+        // Prefix with the unique day id so a swap targets the right slot.
+        exercises: base.exercises.map((e) => ({ ...e, id: `${dayId}-${e.id}` })),
+      };
+    }),
     provenance: null,
   };
 }
@@ -136,8 +150,9 @@ function makeBlock(
   progressPct: number,
   currentWeek: number | null,
 ): Block {
+  const blockSlug = `block-${name.toLowerCase().replace(/\s+/g, "-")}`;
   return {
-    id: `block-${name.toLowerCase().replace(/\s+/g, "-")}`,
+    id: blockSlug,
     index,
     name,
     spec: {
@@ -152,6 +167,7 @@ function makeBlock(
     weeks: Array.from({ length: weeks }, (_, i) =>
       makeWeek(
         args,
+        blockSlug,
         i + 1,
         isCurrent && currentWeek === i + 1,
         isCurrent && currentWeek === i + 1
