@@ -282,6 +282,82 @@ describe("applyProposalCore — swap", () => {
   });
 });
 
+describe("applyProposalCore — weekday-name target fallback", () => {
+  // Belt-and-suspenders for the `wk3-thursday` hallucination: even if the agent
+  // passes a weekday NAME instead of the exact day id, the apply resolves it to
+  // the real day rather than 404-ing with "day not found".
+  function thursdayDay(plan: Plan): { id: string } {
+    for (const b of plan.blocks)
+      for (const w of b.weeks)
+        for (const d of w.days)
+          if (d.weekday === "Thu" && d.exercises.some((e) => e.phase === "main")) return d;
+    throw new Error("no Thursday training day in the seeded plan");
+  }
+
+  it("resolves a 'wk3-thursday' style target to the real block-scoped day id", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const realThu = thursdayDay(before.document);
+    // The agent's hallucinated form — weekday spelled out, week index present,
+    // but NOT the real block-scoped id.
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: "wk3-thursday",
+      exerciseId: safeId,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    // The swap landed on the REAL Thursday day.
+    const day = findNode(loadPlan(sqlite, PLAN_ID)!.document, realThu.id);
+    if (day?.kind === "day") {
+      expect(day.node.exercises.some((e) => e.exerciseId === safeId)).toBe(true);
+    }
+  });
+
+  it("resolves a bare 'thursday' target within the current week", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const realThu = thursdayDay(before.document);
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: "thursday",
+      exerciseId: safeId,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    const day = findNode(loadPlan(sqlite, PLAN_ID)!.document, realThu.id);
+    if (day?.kind === "day") {
+      expect(day.node.exercises.some((e) => e.exerciseId === safeId)).toBe(true);
+    }
+  });
+
+  it("still 404s a target that names no day at all", async () => {
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: "not-a-day-or-weekday",
+      exerciseId: safeId,
+      baseHash: currentHash(),
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toBe("not_found");
+  });
+
+  it("a weekday-name target previews against the resolved day", async () => {
+    const preview = await previewProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: "wk3-thursday",
+      exerciseId: safeId,
+    });
+    expect(preview).not.toBeNull();
+    if (preview?.kind === "swap") {
+      // The preview's dayId is the RESOLVED real id, not the guessed token.
+      expect(preview.dayId).toMatch(/-wk\d+-thu$/);
+    }
+  });
+});
+
 describe("applyProposalCore — generate", () => {
   it("persists a regenerated safe session; all exercises are in the safe set", async () => {
     const res = await applyProposalCore(env, {
