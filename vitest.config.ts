@@ -27,6 +27,7 @@ export default defineConfig({
             "test/agent/**/*.test.ts",
             "test/db/**/*.test.ts",
             "test/actions/**/*.test.ts",
+            "test/auth/**/*.test.ts",
           ],
         },
       },
