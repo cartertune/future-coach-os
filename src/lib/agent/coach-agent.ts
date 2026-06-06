@@ -21,9 +21,11 @@ import { stepCountIs, streamText, tool, type ModelMessage } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { getTracedStreamText } from "./langsmith";
 import {
+  handleListSafeExercises,
   handleProposeEdit,
   handleQueryMemberGraph,
   handleQueryMovementGraph,
+  listSafeExercisesInput,
   proposeEditInput,
   queryMemberGraphInput,
   queryMovementGraphInput,
@@ -38,7 +40,9 @@ const SYSTEM_PROMPT = `You are the COACH agent for a fitness coaching dashboard.
 
 CRITICAL: You are NOT the safety authority. Exercise safety is enforced by a deterministic knowledge-graph traversal in the tools — never claim an exercise is safe on your own judgement. Before proposing ANY exercise substitution, call query_movement_graph to verify it. Ground every claim about the member in query_member_graph data; never invent member facts.
 
-Work in a ReAct loop: think briefly, call a tool, observe, then act. When you have enough grounding, call propose_edit — it requires coach approval and an unsafe proposal will be blocked by the harness. If a safety-relevant term is ambiguous, ask the coach to clarify rather than guessing.`;
+Work in a ReAct loop: think briefly, call a tool, observe, then act. When you have enough grounding, call propose_edit — it requires coach approval and an unsafe proposal will be blocked by the harness. If a safety-relevant term is ambiguous, ask the coach to clarify rather than guessing.
+
+FINDING A REPLACEMENT OR ALTERNATIVE EXERCISE: call list_safe_exercises FIRST. It returns the member's actual safe + available catalog (already filtered for their injuries and equipment), optionally narrowed by muscle or movement pattern. Do NOT guess exercise names and probe them one-by-one with query_movement_graph — the catalog is small and most guessed names won't resolve, wasting turns. Pick a real id from list_safe_exercises and propose it. Use query_movement_graph only to double-check a specific exercise or resolve a concept term.`;
 
 /**
  * Build the AI SDK tool set bound to a request context. The `execute` functions
@@ -46,6 +50,11 @@ Work in a ReAct loop: think briefly, call a tool, observe, then act. When you ha
  */
 export function buildTools(ctx: AgentContext) {
   return {
+    list_safe_exercises: tool({
+      description: TOOL_DESCRIPTIONS.list_safe_exercises,
+      inputSchema: listSafeExercisesInput,
+      execute: async (input) => handleListSafeExercises(ctx, input),
+    }),
     query_movement_graph: tool({
       description: TOOL_DESCRIPTIONS.query_movement_graph,
       inputSchema: queryMovementGraphInput,

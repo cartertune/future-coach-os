@@ -40,9 +40,22 @@ export const proposeEditInput = z.object({
   timeWindowMinutes: z.number().optional().describe("For generate: the time window"),
 });
 
+export const listSafeExercisesInput = z.object({
+  muscle: z
+    .string()
+    .optional()
+    .describe('Optional muscle/region filter, e.g. "glutes", "hamstrings", "core".'),
+  pattern: z
+    .string()
+    .optional()
+    .describe('Optional movement-pattern filter, e.g. "hip-hinge", "squat".'),
+  limit: z.number().optional().describe("Max exercises to return (default 15)."),
+});
+
 export type QueryMovementGraphInput = z.infer<typeof queryMovementGraphInput>;
 export type QueryMemberGraphInput = z.infer<typeof queryMemberGraphInput>;
 export type ProposeEditInput = z.infer<typeof proposeEditInput>;
+export type ListSafeExercisesInput = z.infer<typeof listSafeExercisesInput>;
 
 // ── Handler context ──────────────────────────────────────────────────────────
 
@@ -56,6 +69,13 @@ export interface AgentContext {
 
 // ── query_movement_graph ─────────────────────────────────────────────────────
 
+/** One labeled hop of the safety traversal, for the inline path viz. */
+export interface SafetyPathStep {
+  from: { id: string; label: string };
+  edge: string;
+  to: { id: string; label: string };
+}
+
 export interface MovementGraphAnswer {
   resolved: boolean;
   nodeId?: string;
@@ -64,6 +84,12 @@ export interface MovementGraphAnswer {
   exerciseSafety?: { safe: boolean; reason?: string };
   /** Evidence node ids the UI can highlight. */
   evidence: string[];
+  /**
+   * The walked safety traversal as labeled steps (the SAME path that justified
+   * the verdict), for the inline approval/rejection viz. Present for an exercise
+   * safety result; empty for a trivially-safe exercise with no disqualifying path.
+   */
+  safetyPath?: SafetyPathStep[];
   /** If unresolved/ambiguous, the candidates to surface for clarification. */
   candidates?: { nodeId: string; label: string }[];
 }
@@ -113,6 +139,18 @@ export function handleQueryMovementGraph(
       provenance: null,
     };
     const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe]);
+    const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
+    // The walked path (exercise → anatomy/equipment) as labeled steps — the same
+    // traversal that justified the verdict, drawn as the inline approval/rejection
+    // viz. A trivially-safe exercise has no disqualifying path → empty.
+    const safetyPath: SafetyPathStep[] =
+      excluded && excluded.path.length > 0
+        ? excluded.path.map((s) => ({
+            from: { id: s.from, label: labelOf(s.from) },
+            edge: s.edge,
+            to: { id: s.to, label: labelOf(s.to) },
+          }))
+        : [];
     return {
       resolved: true,
       nodeId: input.query,
@@ -125,6 +163,7 @@ export function handleQueryMovementGraph(
         excluded && excluded.path.length > 0
           ? excluded.path.flatMap((s) => [s.from, s.to])
           : [input.query],
+      safetyPath,
     };
   }
 
@@ -145,6 +184,84 @@ export function handleQueryMovementGraph(
     };
   }
   return { resolved: false, evidence: [] };
+}
+
+// ── list_safe_exercises ──────────────────────────────────────────────────────
+
+export interface SafeExercise {
+  exerciseId: string;
+  label: string;
+  muscleGroups: string[];
+  equipment: string[];
+}
+
+export interface SafeExercisesAnswer {
+  /** Total safe + available exercises (before the limit, after any filter). */
+  total: number;
+  /** The bounded list of real catalog ids ready to pass to propose_edit. */
+  exercises: SafeExercise[];
+  /** A note when a filter term didn't resolve (the unfiltered safe set is returned). */
+  note?: string;
+}
+
+/**
+ * Return the member's SAFE + available exercises directly — the antidote to the
+ * agent guessing exercise names. REUSES `safetyFilter` (the deterministic safe
+ * set, identical to the apply gate's `included`), so it can never disagree with
+ * gateChildExercises. Optionally narrows by a muscle or movement-pattern filter;
+ * a filter MISS degrades to the full safe set with a note (never blocks). Each
+ * row carries the muscle/equipment taxonomy + a real catalog id the agent passes
+ * straight to propose_edit — no name-resolution round-trip, no guessing.
+ */
+export function handleListSafeExercises(
+  ctx: AgentContext,
+  input: ListSafeExercisesInput,
+): SafeExercisesAnswer {
+  const safety = safetyFilter({ graph: ctx.graph, constraints: ctx.constraints });
+  const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
+
+  // Enrich each safe exercise with its muscle/equipment taxonomy.
+  const enriched: SafeExercise[] = safety.included.map((rec) => ({
+    exerciseId: rec.exerciseId,
+    label: labelOf(rec.exerciseId),
+    muscleGroups: ctx.graph.outEdges(rec.exerciseId, "targets").map((e) => labelOf(e.dst)),
+    equipment: ctx.graph.outEdges(rec.exerciseId, "requires").map((e) => labelOf(e.dst)),
+  }));
+
+  // Resolve an optional muscle/pattern filter to a node id, then keep exercises
+  // that link to it (via `targets` for muscles, `has_pattern` for patterns). A
+  // filter that doesn't resolve returns the full safe set with a note.
+  let filtered = enriched;
+  let note: string | undefined;
+  const filterTerm = input.muscle ?? input.pattern;
+  if (filterTerm) {
+    const r = ctx.resolver.resolve(filterTerm);
+    if (r.status === "resolved") {
+      const targetId = r.node.id;
+      const matches = enriched.filter((ex) => {
+        const node = ctx.graph.node(ex.exerciseId);
+        if (!node) return false;
+        return (
+          ctx.graph.outEdges(ex.exerciseId, "targets").some((e) => e.dst === targetId) ||
+          ctx.graph.outEdges(ex.exerciseId, "has_pattern").some((e) => e.dst === targetId)
+        );
+      });
+      if (matches.length > 0) {
+        filtered = matches;
+      } else {
+        note = `No safe exercises matched "${filterTerm}"; showing all knee-safe + available options.`;
+      }
+    } else {
+      note = `Couldn't resolve the filter "${filterTerm}"; showing all knee-safe + available options.`;
+    }
+  }
+
+  const limit = input.limit ?? 15;
+  return {
+    total: filtered.length,
+    exercises: filtered.slice(0, limit),
+    note,
+  };
 }
 
 // ── query_member_graph ───────────────────────────────────────────────────────
@@ -229,10 +346,12 @@ export function handleProposeEdit(
 // ── Tool descriptions (prescriptive triggers — Opus under-reaches by default) ─
 
 export const TOOL_DESCRIPTIONS = {
+  list_safe_exercises:
+    "List the member's SAFE + available catalog exercises (already filtered for their injuries and owned equipment). Call this FIRST whenever you need a replacement or alternative exercise — do NOT guess exercise names with query_movement_graph (the catalog is small and most names won't resolve). Optionally filter by `muscle` (e.g. 'glutes') or `pattern` (e.g. 'hip-hinge'). Returns real catalog ids you can pass straight to propose_edit. This is the right way to answer 'replace this with something different' or 'suggest a knee-safe option'.",
   query_movement_graph:
-    "Inspect the movement/clinical knowledge graph. Call this BEFORE proposing ANY exercise substitution to verify the replacement is not contraindicated and is in the member's safe set. Also use it to resolve a free-text term (e.g. 'knee', 'kettlebell') to a graph concept.",
+    "Inspect ONE exercise or concept in the movement/clinical graph. Use it to double-check a specific exercise's safety verdict (and see WHY via the traversal), or to resolve a concept term ('knee', 'kettlebell'). To FIND candidate exercises, use list_safe_exercises instead — query_movement_graph resolves concepts, not exercise names, so guessing names here wastes turns.",
   query_member_graph:
     "Retrieve the member's context (adherence, sleep, injuries, morning brief, churn risk, goals, equipment). Call this to ground any answer about the member in their real data — never invent member facts.",
   propose_edit:
-    "Propose an edit to the training plan (swap an exercise, or generate a session for a day). REQUIRES coach approval. Only call after a query_movement_graph safety check for any exercise you introduce. An unsafe proposal is blocked by the harness.",
+    "Propose an edit to the training plan (swap an exercise, or generate a session for a day). REQUIRES coach approval. Only propose an exercise from list_safe_exercises (or one you verified safe via query_movement_graph). An unsafe proposal is blocked by the harness.",
 } as const;

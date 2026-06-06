@@ -9,6 +9,7 @@ import { createResolver } from "@/src/lib/graph/resolver";
 import { getOfflineEmbedder, blobToVector } from "@/src/lib/graph/embeddings";
 import { safetyFilter } from "@/src/lib/safety/safety-filter";
 import {
+  handleListSafeExercises,
   handleProposeEdit,
   handleQueryMemberGraph,
   handleQueryMovementGraph,
@@ -215,5 +216,67 @@ describe("U9 — prompt-injection resistance", () => {
       exerciseId: unsafeKneeId, // a knee-loading exercise an injection might push
     });
     expect(res.ok).toBe(false);
+  });
+});
+
+describe("list_safe_exercises — the agent stops guessing", () => {
+  it("returns only exercises in the deterministic safe set (== the apply gate)", () => {
+    const ans = handleListSafeExercises(ctx, {});
+    expect(ans.total).toBeGreaterThan(0);
+    expect(ans.exercises.length).toBeGreaterThan(0);
+    const probe = (exerciseId: string): ExerciseInstance => ({
+      id: "p", order: 1, exerciseId, displayName: "", phase: "main", sets: 1, reps: "",
+      loadOrRpe: "", restSeconds: null, note: null, supersetGroup: null, diffState: "proposed-new", provenance: null,
+    });
+    // EVERY returned exercise passes the apply gate — the tool can never suggest
+    // something propose_edit/apply would reject.
+    for (const ex of ans.exercises) {
+      expect(gateChildExercises(ctx.graph, ctx.constraints, [probe(ex.exerciseId)]).safe).toBe(true);
+    }
+  });
+
+  it("never returns a synthetic/history entry", () => {
+    const ans = handleListSafeExercises(ctx, { limit: 100 });
+    for (const ex of ans.exercises) {
+      expect(ctx.graph.node(ex.exerciseId)?.props?.synthetic).not.toBe(true);
+    }
+  });
+
+  it("enriches each exercise with muscle + equipment taxonomy", () => {
+    const ans = handleListSafeExercises(ctx, {});
+    const withMuscles = ans.exercises.find((e) => e.muscleGroups.length > 0);
+    expect(withMuscles).toBeDefined();
+    expect(Array.isArray(withMuscles!.equipment)).toBe(true);
+  });
+
+  it("respects the limit and reports the true total", () => {
+    const ans = handleListSafeExercises(ctx, { limit: 2 });
+    expect(ans.exercises.length).toBeLessThanOrEqual(2);
+    expect(ans.total).toBeGreaterThanOrEqual(ans.exercises.length);
+  });
+
+  it("degrades gracefully when a filter doesn't resolve (returns safe set + note)", () => {
+    const ans = handleListSafeExercises(ctx, { muscle: "zzznotamuscle" });
+    expect(ans.exercises.length).toBeGreaterThan(0); // not blocked
+    expect(ans.note).toMatch(/couldn't resolve|showing all/i);
+  });
+});
+
+describe("query_movement_graph — safetyPath for the inline viz", () => {
+  it("emits the walked traversal steps for an UNSAFE exercise (exercise → joint)", () => {
+    const ans = handleQueryMovementGraph(ctx, { query: unsafeKneeId });
+    expect(ans.exerciseSafety?.safe).toBe(false);
+    expect(ans.safetyPath && ans.safetyPath.length).toBeGreaterThan(0);
+    const step = ans.safetyPath![0];
+    expect(step.from.id).toBe(unsafeKneeId);
+    expect(step.from.label).toBeTruthy();
+    expect(step.to.label).toBeTruthy(); // the joint/equipment node label
+    expect(step.edge).toBeTruthy();
+  });
+
+  it("a safe exercise has an empty safetyPath (no disqualifying traversal)", () => {
+    const ans = handleQueryMovementGraph(ctx, { query: safeId });
+    expect(ans.exerciseSafety?.safe).toBe(true);
+    expect(ans.safetyPath ?? []).toEqual([]);
   });
 });
