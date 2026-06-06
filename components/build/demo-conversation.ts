@@ -149,14 +149,27 @@ export const DEMO_CONVERSATION: UIMessage[] = [
       {
         type: "tool-query_movement_graph",
         state: "output-available",
-        input: { query: "one-kettlebell hamstring walkout" },
-        output: { resolved: true, label: "One-Kettlebell Hamstring Walkout", exerciseSafety: { safe: true } },
+        input: { query: "barbell back squat" },
+        output: {
+          resolved: true,
+          label: "Barbell Back Squat",
+          exerciseSafety: { safe: false, reason: "stresses knee, within the Left-knee patellofemoral pain affected region" },
+          // The walked rejection path — drives the inline ⊘ viz.
+          safetyPath: [
+            { from: { id: "ex-bbsquat", label: "Barbell Back Squat" }, edge: "stresses", to: { id: "joint:knee", label: "knee" } },
+          ],
+        },
       } as unknown as UIMessage["parts"][number],
       {
         type: "tool-query_movement_graph",
         state: "output-available",
-        input: { query: "glute bridge" },
-        output: { resolved: true, label: "Glute Bridge", exerciseSafety: { safe: true } },
+        input: { query: "one-kettlebell hamstring walkout" },
+        output: {
+          resolved: true,
+          label: "One-Kettlebell Hamstring Walkout",
+          exerciseSafety: { safe: true },
+          safetyPath: [],
+        },
       } as unknown as UIMessage["parts"][number],
       {
         type: "text",

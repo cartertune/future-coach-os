@@ -22,6 +22,13 @@ import { EvidenceChip } from "./EvidenceChip";
  * plain text so a stray `*`/`_` in tool data isn't misread as emphasis.
  */
 
+/** One labeled hop of a safety traversal (mirrors SafetyPathStep from tools). */
+export interface SafetyStep {
+  from: { id: string; label: string };
+  edge: string;
+  to: { id: string; label: string };
+}
+
 export type TraceStep =
   | { kind: "thought"; text: string }
   | { kind: "action"; fn: string; args: string }
@@ -30,6 +37,10 @@ export type TraceStep =
       text: string;
       markdown?: boolean;
       evidence?: { nodeId: string; label: string; edge?: string }[];
+      /** A movement-graph safety verdict — renders the inline path viz. */
+      safetyVerdict?: { safe: boolean; label?: string };
+      /** The walked traversal (exercise → anatomy/equipment) for the viz. */
+      safetyPath?: SafetyStep[];
     };
 
 export function ReActTrace({
@@ -72,6 +83,9 @@ export function ReActTrace({
                   <Markdown text={s.text} />
                 ) : (
                   <span className="text-[11px] leading-[1.4] text-ink2">{s.text}</span>
+                )}
+                {s.safetyVerdict && (
+                  <SafetyPathViz verdict={s.safetyVerdict} path={s.safetyPath ?? []} />
                 )}
                 {s.evidence && s.evidence.length > 0 && (
                   <div className="mt-1.5 flex flex-col gap-1.5">
@@ -150,6 +164,72 @@ function ThoughtStep({ text, wantCollapsed }: { text: string; wantCollapsed: boo
       </button>
       <span className="block text-[11px] leading-[1.4] text-ink2">{text}</span>
     </div>
+  );
+}
+
+/**
+ * The inline safety-traversal viz: a node-chain showing the walked path that
+ * produced the safe/unsafe verdict. UNSAFE → the exercise node, the labeled
+ * edge(s), and the terminal anatomy/equipment node marked ⊘ (rejected). SAFE →
+ * the exercise node marked ✓ with a "passed all gates" note (a safe exercise has
+ * no disqualifying path). The path data comes from the REAL traversal the safety
+ * filter walked — it's evidence, not a reconstruction.
+ */
+function SafetyPathViz({
+  verdict,
+  path,
+}: {
+  verdict: { safe: boolean; label?: string };
+  path: SafetyStep[];
+}) {
+  const accent = verdict.safe ? "var(--st-safe, #5fcf94)" : "var(--st-flag, #ff7a5c)";
+  const startLabel = path[0]?.from.label ?? verdict.label ?? "exercise";
+
+  return (
+    <div
+      className="mt-2 flex flex-wrap items-center gap-1 rounded border px-2 py-1.5"
+      style={{ borderColor: "var(--seam)", background: "var(--panel2)", fontFamily: "var(--font-mono)" }}
+    >
+      <span className="text-[8px] uppercase text-mono2" style={{ letterSpacing: "0.12em" }}>
+        TRAVERSAL ·{" "}
+      </span>
+      {/* The exercise node (start). */}
+      <PathNode label={startLabel} tone={verdict.safe ? accent : "var(--ink)"} />
+      {verdict.safe ? (
+        <>
+          <span className="px-0.5 text-[10px]" style={{ color: accent }}>
+            ✓
+          </span>
+          <span className="text-[9px] text-ink3">passed injury · equipment · pattern gates</span>
+        </>
+      ) : (
+        <>
+          {path.map((step, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <span className="text-[9px] text-ink4">{`—${step.edge}→`}</span>
+              <PathNode
+                label={step.to.label}
+                tone={i === path.length - 1 ? accent : "var(--ink)"}
+              />
+            </span>
+          ))}
+          <span className="ml-0.5 text-[11px]" style={{ color: accent }} title="rejected">
+            ⊘
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PathNode({ label, tone }: { label: string; tone: string }) {
+  return (
+    <span
+      className="rounded border px-1.5 py-0.5 text-[9.5px]"
+      style={{ borderColor: "var(--seam)", background: "var(--panel)", color: tone }}
+    >
+      {label}
+    </span>
   );
 }
 

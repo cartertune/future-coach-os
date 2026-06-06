@@ -6,6 +6,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import type { Plan } from "@/src/lib/artifact/model";
 import { formatExerciseLine } from "@/src/lib/artifact/model";
 import type { ProposalPreview } from "@/src/lib/artifact/proposal-types";
+import type { SafetyPathStep } from "@/src/lib/agent/tools";
 import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-context";
 import { useArtifactStore } from "@/store/artifact-store";
 import { applyProposal, rejectProposal, refreshArtifact, previewProposal } from "@/app/(app)/build/actions";
@@ -52,7 +53,10 @@ function partsToRender(message: UIMessage): { steps: TraceStep[]; proposals: Pro
       const fn = p.type.replace(/^tool-/, "");
       steps.push({ kind: "action", fn, args: p.input ? compactArgs(p.input) : "" });
       if (p.state === "output-available" && p.output !== undefined) {
-        steps.push({ kind: "observation", text: summarizeOutput(p.output) });
+        // For a movement-graph safety result, carry the walked traversal + verdict
+        // so the observation renders the inline approval/rejection path viz.
+        const safety = extractSafety(p.output);
+        steps.push({ kind: "observation", text: summarizeOutput(p.output), ...safety });
       }
     }
   }
@@ -123,6 +127,26 @@ function compactArgs(input: unknown): string {
       .join(", ");
   }
   return String(input);
+}
+
+/**
+ * Pull the safety verdict + walked traversal out of a query_movement_graph tool
+ * output, so the observation can render the inline approval/rejection path viz.
+ * Returns nothing for tool outputs that aren't an exercise-safety result.
+ */
+function extractSafety(output: unknown): {
+  safetyVerdict?: { safe: boolean; label?: string };
+  safetyPath?: SafetyPathStep[];
+} {
+  if (!output || typeof output !== "object") return {};
+  const o = output as Record<string, unknown>;
+  const s = o.exerciseSafety as { safe?: boolean; reason?: string } | undefined;
+  if (!s || typeof s.safe !== "boolean") return {};
+  const path = Array.isArray(o.safetyPath) ? (o.safetyPath as SafetyPathStep[]) : [];
+  return {
+    safetyVerdict: { safe: s.safe, label: typeof o.label === "string" ? o.label : undefined },
+    safetyPath: path,
+  };
 }
 
 function summarizeOutput(output: unknown): string {
