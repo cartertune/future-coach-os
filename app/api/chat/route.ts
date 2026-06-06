@@ -26,7 +26,16 @@ export async function POST(req: Request) {
   const { messages, viewContext }: { messages: UIMessage[]; viewContext?: string } =
     await req.json();
   const ctx = buildContext();
-  const modelMessages = await convertToModelMessages(messages);
+  // `ignoreIncompleteToolCalls` drops any tool call that has no matching result
+  // before the history reaches the model. This is the safety net for an ORPHANED
+  // tool call — a stream interrupted mid-call, or a reload while a proposal card
+  // was still pending — which would otherwise make the next turn's history
+  // invalid ("Tool result is missing for tool call …") and break every follow-up
+  // message. (propose_edit now executes and returns a result, so the normal path
+  // is already complete; this only repairs the genuinely-interrupted case.)
+  const modelMessages = await convertToModelMessages(messages, {
+    ignoreIncompleteToolCalls: true,
+  });
   const result = runCoach({ ctx, messages: modelMessages, viewContext });
   return result.toUIMessageStreamResponse();
 }

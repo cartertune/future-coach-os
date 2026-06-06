@@ -568,6 +568,19 @@ export function CoachPanel({
     }
   };
 
+  // NEW — clear the conversation and all per-conversation UI state. Clears the
+  // chat history (so the next message starts a fresh model context with no
+  // dangling tool calls), the in-flight composer text, and every proposal/preview
+  // map keyed by message id. The persisted PLAN is untouched — this only resets
+  // the chat, not any applied edits. Also tears down the center-panel overlay.
+  const newChat = () => {
+    setMessages([]);
+    setInput("");
+    setProposalState({});
+    setPreviews({});
+    setPendingProposal(null);
+  };
+
   return (
     // Bulletproof chat layout: a CSS grid with explicit rows where the message
     // list row is `minmax(0, 1fr)`. This is what robust web chats use — a grid
@@ -581,6 +594,15 @@ export function CoachPanel({
     >
       <div className="flex items-center gap-2 bg-transparent px-1.5 pb-3 pt-1">
         <span className="text-[9px] uppercase text-ink" style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700 }}>03 / COACH</span>
+        <button
+          onClick={newChat}
+          disabled={messages.length === 0}
+          title="Start a new chat — clears the conversation (the plan + applied edits are untouched)"
+          className="ml-auto cursor-pointer rounded border border-seam px-1.5 py-0.5 text-[8px] uppercase text-mono2 hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          style={{ letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
+        >
+          + NEW
+        </button>
         <button
           onClick={copyLogs}
           disabled={messages.length === 0}
