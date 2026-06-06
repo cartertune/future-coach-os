@@ -3,9 +3,9 @@ import { AUTH_COOKIE, expectedToken } from "@/src/lib/auth/shared-password";
 
 /**
  * Shared-password login. Verifies the submitted password against APP_PASSWORD and,
- * on match, sets the httpOnly `coachos_auth` cookie the middleware checks. The
+ * on match, sets the httpOnly `coachos_auth` cookie the proxy checks. The
  * cookie holds the sha256 token (never the raw password), so a leaked cookie does
- * not reveal the password. Pairs with middleware.ts.
+ * not reveal the password. Pairs with proxy.ts (Next 16 request interceptor).
  *
  * When APP_PASSWORD is unset (local dev), any submit succeeds — the gate is open
  * anyway, so this keeps the login page from blocking local work.
