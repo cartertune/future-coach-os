@@ -1,6 +1,6 @@
 ---
 title: "Vector / Knowledge-Graph Index Upgrade (MVP-local)"
-status: active
+status: completed
 created: 2026-06-05
 plan_id: 2026-06-05-003
 type: feat
