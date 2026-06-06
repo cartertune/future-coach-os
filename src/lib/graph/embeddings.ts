@@ -19,8 +19,22 @@
 export const EMBED_DIM = 384;
 
 export interface Embedder {
-  /** Embed a batch of texts into unit-norm Float32 vectors of length EMBED_DIM. */
+  /**
+   * Embed a batch of DOCUMENTS (concept labels) into unit-norm Float32 vectors of
+   * length EMBED_DIM. This is the seed-time/document side.
+   */
   embed(texts: string[]): Promise<Float32Array[]>;
+  /**
+   * Embed a single QUERY into a unit-norm Float32 vector of length EMBED_DIM.
+   *
+   * Names the query side of the document/query asymmetry (adopted from
+   * futurefit's embed_documents/embed_query). Today it produces the same vectors
+   * as `embed([text])[0]` — both sides are the same model — but the named seam is
+   * where a query-specific provider (or instruction-prefixed query embedding)
+   * plugs in later without touching callers. `resolveAsync` (U4) calls this for
+   * the semantic Pass-3 query vector.
+   */
+  embedQuery(text: string): Promise<Float32Array>;
   /** Which backend actually produced the most recent embeddings. */
   readonly backend: "transformers" | "hashed-fallback";
 }
@@ -119,6 +133,24 @@ class LocalEmbedder implements Embedder {
       return texts.map(hashedEmbed);
     }
   }
+
+  async embedQuery(text: string): Promise<Float32Array> {
+    // Same model as the document side today — the asymmetry is a named seam, not
+    // yet a behavioral split. Guard the dimension so a provider that returns a
+    // wrong-width vector fails loud rather than producing garbage cosine.
+    const [v] = await this.embed([text]);
+    return assertDim(v);
+  }
+}
+
+/** Assert a produced vector is EMBED_DIM-wide (fail loud at the embedder edge). */
+function assertDim(v: Float32Array): Float32Array {
+  if (v.length !== EMBED_DIM) {
+    throw new Error(
+      `embedding dimension mismatch: got ${v.length}, expected ${EMBED_DIM}`,
+    );
+  }
+  return v;
 }
 
 let _default: Embedder | null = null;
@@ -137,6 +169,7 @@ export function getOfflineEmbedder(): Embedder {
   return {
     backend: "hashed-fallback",
     embed: async (texts: string[]) => texts.map(hashedEmbed),
+    embedQuery: async (text: string) => hashedEmbed(text),
   };
 }
 
