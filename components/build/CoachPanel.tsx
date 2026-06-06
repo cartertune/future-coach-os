@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import type { Plan } from "@/src/lib/artifact/model";
+import { formatExerciseLine } from "@/src/lib/artifact/model";
+import type { ProposalPreview } from "@/src/lib/artifact/proposal-types";
 import { buildViewContext, type ViewState } from "@/src/lib/artifact/view-context";
 import { useArtifactStore } from "@/store/artifact-store";
-import { applyProposal, rejectProposal, refreshArtifact } from "@/app/(app)/build/actions";
+import { applyProposal, rejectProposal, refreshArtifact, previewProposal } from "@/app/(app)/build/actions";
 import { MemberCharts, type MemberChartsData } from "./MemberCharts";
 import { QuickPrompts } from "./QuickPrompts";
 import { ReActTrace, type TraceStep } from "./ReActTrace";
@@ -193,11 +195,63 @@ function buildLogText(messages: UIMessage[], viewContext: string): string {
 /** The live per-card state, keyed by the synthetic card id. */
 export type CardStatus = { state: ProposalState; message?: string };
 
+/**
+ * Collect every still-pending proposal (not yet applied/rejected) across all
+ * messages, in order, with its synthetic card id + the real edit. The last one
+ * is the proposal currently in review — the one we preview + overlay.
+ */
+function collectPendingEdits(
+  messages: UIMessage[],
+  proposalState: Record<string, CardStatus>,
+): { id: string; edit: NonNullable<Proposal["edit"]> }[] {
+  const out: { id: string; edit: NonNullable<Proposal["edit"]> }[] = [];
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    const { proposals } = partsToRender(m);
+    for (const p of proposals) {
+      const id = p.children[0]?.targetId ?? m.id;
+      const decided = proposalState[id]?.state;
+      const isPending = !decided || decided === "pending" || decided === "failed" || decided === "stale";
+      if (isPending && p.edit?.target) out.push({ id, edit: p.edit });
+    }
+  }
+  return out;
+}
+
+/**
+ * Enrich a proposal's child diff with the REAL before→after from its preview
+ * (computed server-side = what apply does), so the card shows
+ * "04 · Nordic Curl · 3×6 · BW → 04 · Single-Leg RDL · 3×8/side · RPE 6" instead
+ * of the generic placeholder. Falls back to the original child when no preview.
+ */
+function enrichProposal(p: Proposal, preview: ProposalPreview | undefined): Proposal {
+  if (!preview || p.children.length === 0) return p;
+  const child = p.children[0];
+  if (preview.kind === "swap") {
+    return {
+      ...p,
+      children: [
+        {
+          ...child,
+          before: preview.before ? formatExerciseLine(preview.before) : "current exercise",
+          after: formatExerciseLine(preview.after),
+        },
+      ],
+    };
+  }
+  // generate — a readable summary line.
+  return {
+    ...p,
+    children: [{ ...child, before: "current session", after: preview.summary }],
+  };
+}
+
 /** Render one assistant message: the ReAct trace + any proposed-edit cards. */
 function AssistantMessage({
   message,
   live = false,
   proposalState,
+  previews,
   onApply,
   onReject,
 }: {
@@ -205,6 +259,7 @@ function AssistantMessage({
   /** True only for the single in-flight assistant message (last + streaming). */
   live?: boolean;
   proposalState: Record<string, CardStatus>;
+  previews: Record<string, ProposalPreview>;
   onApply: (id: string, proposal: Proposal) => void;
   onReject: (id: string, proposal: Proposal) => void;
 }) {
@@ -215,9 +270,10 @@ function AssistantMessage({
       {proposals.map((p) => {
         const id = p.children[0]?.targetId ?? message.id;
         const status = proposalState[id];
+        const enriched = enrichProposal(p, previews[id]);
         const proposal: Proposal = status
-          ? { ...p, state: status.state, statusMessage: status.message }
-          : p;
+          ? { ...enriched, state: status.state, statusMessage: status.message }
+          : enriched;
         return (
           <ProposalCard
             key={id}
@@ -250,14 +306,49 @@ export function CoachPanel({
   // The store's authoritative reconcile — the client never writes the plan; it
   // replaces it from the Server Action's response (Risk R18/R4).
   const reconcile = useArtifactStore((s) => s.reconcile);
+  const setPendingProposal = useArtifactStore((s) => s.setPendingProposal);
   // Live per-card lifecycle (keyed by the synthetic card id). Drives the
   // applying/applied/stale/failed states on each ProposalCard.
   const [proposalState, setProposalState] = useState<
     Record<string, { state: ProposalState; message?: string }>
   >({});
+  // The fetched before→after preview per pending proposal card, populating both
+  // the card's explicit diff and (via the store overlay) the center panel.
+  const [previews, setPreviews] = useState<Record<string, ProposalPreview>>({});
 
   const setCard = (id: string, state: ProposalState, message?: string) =>
     setProposalState((s) => ({ ...s, [id]: { state, message } }));
+
+  // Fetch the explicit preview for the LAST still-pending proposal and overlay
+  // it on the center panel. The preview is computed server-side (same logic as
+  // apply), so the diff shown is exactly what apply will persist.
+  const pendingEdits = collectPendingEdits(messages, proposalState);
+  const active = pendingEdits[pendingEdits.length - 1];
+  const activeKey = active ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}` : "";
+  useEffect(() => {
+    if (!active) {
+      setPendingProposal(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const preview = await previewProposal({
+        planId: PLAN_ID,
+        op: active.edit.op,
+        target: active.edit.target,
+        exerciseId: active.edit.exerciseId,
+        prompt: active.edit.prompt,
+        timeWindowMinutes: active.edit.timeWindowMinutes,
+      });
+      if (cancelled) return;
+      setPendingProposal(preview);
+      if (preview) setPreviews((p) => ({ ...p, [active.id]: preview }));
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
 
   /**
    * APPLY — call the Server Action, then reconcile from the returned plan. This
@@ -418,6 +509,7 @@ export function CoachPanel({
               // collapses to a chip once a step follows or streaming ends.
               live={thinking && i === messages.length - 1}
               proposalState={proposalState}
+              previews={previews}
               onApply={handleApply}
               onReject={handleReject}
             />

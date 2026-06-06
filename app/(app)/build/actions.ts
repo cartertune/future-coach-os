@@ -19,11 +19,14 @@ import {
   applyProposalCore,
   rejectProposalCore,
   refreshArtifactCore,
+  previewProposalCore,
   type ApplyEnv,
   type ApplyProposalInput,
   type ApplyResult,
   type RejectProposalInput,
   type RefreshInput,
+  type PreviewInput,
+  type ProposalPreview,
 } from "./apply-core";
 import type { Plan } from "@/src/lib/artifact/model";
 
@@ -51,4 +54,16 @@ export async function refreshArtifact(
   input: RefreshInput,
 ): Promise<{ ok: true; plan: Plan } | { ok: false; reason: string }> {
   return refreshArtifactCore(buildEnv(), input);
+}
+
+/**
+ * Compute the explicit before→after preview for a pending proposal — the same
+ * computation apply uses, so the diff shown matches what apply will persist.
+ * Returns null when there's no meaningful preview (the client shows the generic
+ * card). Read-only: mutates nothing.
+ */
+export async function previewProposal(
+  input: PreviewInput,
+): Promise<ProposalPreview | null> {
+  return previewProposalCore(buildEnv(), input);
 }

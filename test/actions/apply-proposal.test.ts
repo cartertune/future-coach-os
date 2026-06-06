@@ -17,6 +17,7 @@ import {
   applyProposalCore,
   rejectProposalCore,
   refreshArtifactCore,
+  previewProposalCore,
   type ApplyEnv,
 } from "@/app/(app)/build/apply-core";
 
@@ -235,6 +236,78 @@ describe("applyProposalCore — empty/main-less guard", () => {
     expect(res.reason).toBe("blocked_unresolved");
     // The day was NOT emptied — the plan is untouched.
     expect(loadPlan(sqlite, PLAN_ID)!.contentHash).toBe(before.contentHash);
+  });
+});
+
+describe("previewProposalCore — the preview MATCHES what apply persists", () => {
+  it("swap preview's `after` equals the exercise apply actually swaps in", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const preview = await previewProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: targetDayId,
+      exerciseId: safeId,
+    });
+    expect(preview).not.toBeNull();
+    if (!preview || preview.kind !== "swap") throw new Error("expected a swap preview");
+
+    // The preview claims this exercise + position will be the result.
+    expect(preview.after.displayName).toBe(graph.node(safeId)!.label);
+
+    // Now actually apply and confirm the persisted day matches the preview.
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: targetDayId,
+      exerciseId: safeId,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(true);
+    const day = findNode(loadPlan(sqlite, PLAN_ID)!.document, targetDayId);
+    if (day?.kind === "day") {
+      const swapped = day.node.exercises.find((e) => e.exerciseId === safeId)!;
+      // The preview's after line describes the SAME instance apply produced.
+      expect(swapped.displayName).toBe(preview.after.displayName);
+      expect(swapped.order).toBe(preview.after.order);
+      expect(swapped.reps).toBe(preview.after.reps);
+      expect(swapped.loadOrRpe).toBe(preview.after.loadOrRpe);
+      // And the removed instance the preview named is gone.
+      expect(day.node.exercises.some((e) => e.id === preview.removedInstanceId)).toBe(false);
+    }
+  });
+
+  it("preview is read-only (does not mutate the plan)", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    await previewProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: targetDayId,
+      exerciseId: safeId,
+    });
+    const after = loadPlan(sqlite, PLAN_ID)!;
+    expect(after.contentHash).toBe(before.contentHash);
+    expect(after.version).toBe(before.version);
+  });
+
+  it("generate preview returns a summary, swap fields absent", async () => {
+    const preview = await previewProposalCore(env, {
+      planId: PLAN_ID,
+      op: "generate",
+      target: targetDayId,
+      timeWindowMinutes: 35,
+    });
+    expect(preview?.kind).toBe("generate");
+    if (preview?.kind === "generate") expect(preview.summary).toMatch(/regenerate/i);
+  });
+
+  it("returns null for a non-existent day (no meaningful preview)", async () => {
+    const preview = await previewProposalCore(env, {
+      planId: PLAN_ID,
+      op: "swap",
+      target: "no-such-day",
+      exerciseId: safeId,
+    });
+    expect(preview).toBeNull();
   });
 });
 

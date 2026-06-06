@@ -1,7 +1,8 @@
 "use client";
 
-import type { Block, Day, Plan, Week } from "@/src/lib/artifact/model";
-import type { Zoom } from "@/store/artifact-store";
+import type { Block, Day, ExerciseInstance, Plan, Week } from "@/src/lib/artifact/model";
+import { useArtifactStore, type Zoom } from "@/store/artifact-store";
+import type { ProposalPreview } from "@/src/lib/artifact/proposal-types";
 
 /**
  * The center artifact panel (U10). Renders the four zoom levels with fidelity
@@ -172,7 +173,52 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
   );
 }
 
+/** A render row: a committed exercise, or a proposed-old/new diff row. */
+type DiffRow =
+  | { kind: "row"; ex: ExerciseInstance }
+  | { kind: "proposed-old"; ex: ExerciseInstance }
+  | { kind: "proposed-new"; order: number; displayName: string; reps: string; loadOrRpe: string };
+
+/** Build the day's render rows, overlaying a pending swap preview in place. */
+function buildDiffRows(day: Day, preview: ProposalPreview | null): DiffRow[] {
+  const rows: DiffRow[] = [];
+  const isSwapHere = preview?.kind === "swap" && preview.dayId === day.id;
+  for (const ex of day.exercises) {
+    if (isSwapHere && preview.removedInstanceId === ex.id) {
+      // Strike the replaced exercise, then insert the proposed replacement.
+      rows.push({ kind: "proposed-old", ex });
+      rows.push({
+        kind: "proposed-new",
+        order: preview.after.order,
+        displayName: preview.after.displayName,
+        reps: preview.after.reps,
+        loadOrRpe: preview.after.loadOrRpe,
+      });
+    } else {
+      rows.push({ kind: "row", ex });
+    }
+  }
+  // A swap that appends (no removed instance) shows the new row at the end.
+  if (isSwapHere && preview.removedInstanceId === null) {
+    rows.push({
+      kind: "proposed-new",
+      order: preview.after.order,
+      displayName: preview.after.displayName,
+      reps: preview.after.reps,
+      loadOrRpe: preview.after.loadOrRpe,
+    });
+  }
+  return rows;
+}
+
 function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
+  const pendingProposal = useArtifactStore((s) => s.pendingProposal);
+  const generateHere =
+    pendingProposal?.kind === "generate" && pendingProposal.dayId === day.id
+      ? pendingProposal
+      : null;
+  const rows = buildDiffRows(day, pendingProposal);
+
   return (
     <>
       <div className="mb-3 flex items-start justify-between">
@@ -190,6 +236,17 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
           <span className="text-[11px] leading-[1.4] text-ink2">{day.note}</span>
         </div>
       )}
+      {/* A pending-proposal banner so the center panel announces the in-review
+          change (mirrors the chat card), matching the original mockup. */}
+      {(rows.some((r) => r.kind !== "row") || generateHere) && (
+        <div
+          className="mb-2.5 flex items-center gap-2 rounded border px-2.5 py-1.5 text-[10px] uppercase"
+          style={{ borderColor: "var(--accent)", color: "var(--accent-ink)", background: "rgba(var(--accent-rgb),0.08)", fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}
+        >
+          ◇ PROPOSED CHANGE · IN REVIEW
+          {generateHere && <span className="text-ink2 normal-case">{generateHere.summary}</span>}
+        </div>
+      )}
       <table className="w-full table-fixed border-collapse border border-seam" style={{ borderWidth: "var(--seam-w)" }}>
         <thead>
           <tr>
@@ -201,22 +258,51 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
           </tr>
         </thead>
         <tbody>
-          {day.exercises.map((ex) => (
-            <tr
-              key={ex.id}
-              onClick={() => onSelect(ex.id)}
-              className={`cursor-pointer ${selectedId === ex.id ? "bg-[rgba(var(--accent-rgb),0.08)]" : "hover:bg-panel2"}`}
-            >
-              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink3" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
-                {String(ex.order).padStart(2, "0")}
-              </td>
-              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink">{ex.displayName}</td>
-              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{ex.reps}</td>
-              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink2" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{ex.loadOrRpe}</td>
-              <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink3">{ex.note ?? ""}</td>
-            </tr>
-          ))}
-          {day.exercises.length === 0 && (
+          {rows.map((r, i) => {
+            if (r.kind === "proposed-old") {
+              return (
+                <tr key={r.ex.id} style={{ background: "rgba(255,122,92,0.05)" }}>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                    {String(r.ex.order).padStart(2, "0")}
+                  </td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink4 line-through">{r.ex.displayName}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{r.ex.reps}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink4 line-through" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{r.ex.loadOrRpe}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--st-flag)" }}>− removing</td>
+                </tr>
+              );
+            }
+            if (r.kind === "proposed-new") {
+              return (
+                <tr key={`new-${i}`} className="bg-[rgba(var(--accent-rgb),0.10)]">
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                    {String(r.order).padStart(2, "0")}
+                  </td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-accent-ink">{r.displayName}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{r.reps}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-accent-ink" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{r.loadOrRpe}</td>
+                  <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] uppercase text-accent-ink" style={{ fontFamily: "var(--font-mono)" }}>+ proposed</td>
+                </tr>
+              );
+            }
+            const ex = r.ex;
+            return (
+              <tr
+                key={ex.id}
+                onClick={() => onSelect(ex.id)}
+                className={`cursor-pointer ${selectedId === ex.id ? "bg-[rgba(var(--accent-rgb),0.08)]" : "hover:bg-panel2"}`}
+              >
+                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[9px] text-ink3" style={{ fontFamily: "var(--font-mono)", width: "34px" }}>
+                  {String(ex.order).padStart(2, "0")}
+                </td>
+                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[13px] font-medium text-ink">{ex.displayName}</td>
+                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink" style={{ fontFamily: "var(--font-mono)", width: "84px" }}>{ex.reps}</td>
+                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink2" style={{ fontFamily: "var(--font-mono)", width: "92px" }}>{ex.loadOrRpe}</td>
+                <td className="border-b border-seam2 px-2 py-[9px] align-top text-[11px] text-ink3">{ex.note ?? ""}</td>
+              </tr>
+            );
+          })}
+          {day.exercises.length === 0 && !generateHere && (
             <tr><td colSpan={5} className="px-2 py-6 text-center text-[11px] text-ink3">No session generated for this day yet.</td></tr>
           )}
         </tbody>

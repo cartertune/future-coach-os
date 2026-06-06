@@ -208,3 +208,22 @@ export function findNode(plan: Plan, id: string): ArtifactNode | null {
 export function clonePlan(plan: Plan): Plan {
   return structuredClone(plan);
 }
+
+/**
+ * Format one exercise as a single display line: "04 · Name · 3×8 · @ RPE 7".
+ * The shared formatter used by the proposal card, the center-panel diff, and the
+ * agent view-context — so the "what's changing" line reads identically everywhere
+ * (previously assembled ad-hoc in three places).
+ */
+export function formatExerciseLine(ex: {
+  order: number;
+  displayName: string;
+  reps: string;
+  loadOrRpe: string;
+}): string {
+  const order = String(ex.order).padStart(2, "0");
+  const parts = [order, ex.displayName, ex.reps, ex.loadOrRpe].filter(
+    (p) => p !== "" && p != null,
+  );
+  return parts.join(" · ");
+}

@@ -33,6 +33,10 @@ import {
   type Plan,
 } from "@/src/lib/artifact/model";
 import { appendProvenance, loadPlan, savePlan } from "@/src/lib/db/plan-store";
+import type { PreviewLine, ProposalPreview } from "@/src/lib/artifact/proposal-types";
+
+// Re-export so existing importers (actions.ts) keep working from this module.
+export type { PreviewLine, ProposalPreview };
 
 /** The dependencies a core call needs — injected so the logic stays pure. */
 export interface ApplyEnv {
@@ -193,19 +197,92 @@ export async function refreshArtifactCore(
   return { ok: true, plan: loaded.document };
 }
 
+// ── Preview (the explicit before→after diff, computed = what apply will do) ────
+
+export interface PreviewInput {
+  planId: string;
+  op: "swap" | "generate";
+  target: string;
+  exerciseId?: string;
+  prompt?: string;
+  timeWindowMinutes?: number;
+}
+
+/**
+ * Compute the proposal preview WITHOUT mutating anything. Uses the SAME
+ * computeSwap the apply path uses, so the preview matches what apply will
+ * persist. Returns null on any condition that has no meaningful preview (missing
+ * plan/day, invalid op) — the client then just shows the generic card.
+ */
+export async function previewProposalCore(
+  env: ApplyEnv,
+  input: PreviewInput,
+): Promise<ProposalPreview | null> {
+  const loaded = loadPlan(env.sqlite, input.planId);
+  if (!loaded) return null;
+  const located = findNode(loaded.document, input.target);
+  if (!located || located.kind !== "day") return null;
+  const day = located.node;
+
+  if (input.op === "swap") {
+    if (!input.exerciseId) return null;
+    const { removed, added } = computeSwap(env.graph, day, input.exerciseId, "proposed-new");
+    return {
+      kind: "swap",
+      dayId: input.target,
+      removedInstanceId: removed?.id ?? null,
+      before: removed ? toLine(removed) : null,
+      after: toLine(added),
+      baseHash: loaded.contentHash,
+    };
+  }
+
+  // generate: a light summary — the concrete new exercises only exist after apply.
+  const mins = input.timeWindowMinutes ?? day.durationMin ?? 50;
+  return {
+    kind: "generate",
+    dayId: input.target,
+    summary: `Regenerate ${day.primary} as a new safe session (~${mins} min, knee-safe).`,
+    baseHash: loaded.contentHash,
+  };
+}
+
+function toLine(ex: ExerciseInstance): PreviewLine {
+  return {
+    order: ex.order,
+    displayName: ex.displayName,
+    reps: ex.reps,
+    loadOrRpe: ex.loadOrRpe,
+  };
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 /**
- * Build the day's new exercise list with `exerciseId` swapped in for the first
- * `main`-phase exercise (or appended if the day has none). The replacement
- * inherits the replaced instance's set/rep scaffolding so the swap is a true
- * one-for-one substitution; only the safety re-gate decides whether it stands.
+ * The shared swap computation — the SINGLE source of truth for "what a swap
+ * does." Both the apply path and the preview (previewProposalCore) call this, so
+ * the preview shown to the coach is exactly what apply will persist (no drift).
+ *
+ * Replaces the first `main`-phase exercise with `exerciseId` (keeping its
+ * set/rep scaffolding — a true one-for-one substitution), or appends it if the
+ * day has no main exercise. Returns the new list AND the before/after instances
+ * so callers can render the diff. `diffState` on the new instance is the caller's
+ * choice (apply uses "applied"; preview uses "proposed-new").
  */
-function swapInExercise(
+export interface SwapComputation {
+  exercises: ExerciseInstance[];
+  /** The instance that was replaced (null when the new one was appended). */
+  removed: ExerciseInstance | null;
+  /** The new instance (the swapped-in or appended exercise). */
+  added: ExerciseInstance;
+}
+
+export function computeSwap(
   graph: KnowledgeGraph,
   day: Day,
   exerciseId: string,
-): ExerciseInstance[] {
+  newDiffState: ExerciseInstance["diffState"] = "applied",
+): SwapComputation {
   const node = graph.node(exerciseId);
   const displayName = node?.label ?? exerciseId;
   const exercises = day.exercises.map((e) => ({ ...e }));
@@ -213,19 +290,30 @@ function swapInExercise(
 
   if (targetIdx === -1) {
     // No main exercise to replace — append the new one.
-    exercises.push(makeInstance(exercises.length + 1, exerciseId, displayName));
-    return exercises;
+    const added = { ...makeInstance(exercises.length + 1, exerciseId, displayName), diffState: newDiffState };
+    exercises.push(added);
+    return { exercises, removed: null, added };
   }
 
   const replaced = exercises[targetIdx];
-  exercises[targetIdx] = {
+  const added: ExerciseInstance = {
     ...replaced,
     exerciseId,
     displayName,
-    diffState: "applied",
+    diffState: newDiffState,
     provenance: null,
   };
-  return exercises;
+  exercises[targetIdx] = added;
+  return { exercises, removed: replaced, added };
+}
+
+/** Build just the new exercise list for a swap (apply path). */
+function swapInExercise(
+  graph: KnowledgeGraph,
+  day: Day,
+  exerciseId: string,
+): ExerciseInstance[] {
+  return computeSwap(graph, day, exerciseId, "applied").exercises;
 }
 
 /** A fresh main-phase instance for a swapped/appended exercise. */
