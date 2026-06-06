@@ -226,7 +226,13 @@ export async function previewProposalCore(
 
   if (input.op === "swap") {
     if (!input.exerciseId) return null;
-    const { removed, added } = computeSwap(env.graph, day, input.exerciseId, "proposed-new");
+    const { exercises, removed, added } = computeSwap(env.graph, day, input.exerciseId, "proposed-new");
+    // Don't preview a confident diff for a swap apply would reject. Re-gate with
+    // the SAME check apply uses, so the preview is honest if the safe set shifted
+    // since the proposal was made.
+    if (!gateChildExercises(env.graph, env.constraints, exercises).safe) {
+      return null;
+    }
     return {
       kind: "swap",
       dayId: input.target,
@@ -237,12 +243,27 @@ export async function previewProposalCore(
     };
   }
 
-  // generate: a light summary — the concrete new exercises only exist after apply.
+  // generate: run the SAME generateSession apply runs, so the preview is honest
+  // — it reports the actual resulting exercise count and, critically, returns
+  // null when apply would refuse (no safe main work). The preview must never
+  // promise a "safe session" apply can't deliver.
   const mins = input.timeWindowMinutes ?? day.durationMin ?? 50;
+  const gen = generateSession({
+    prompt: input.prompt ?? "",
+    focusTerms: day.targetMuscleGroups,
+    timeWindowMinutes: mins,
+    graph: env.graph,
+    constraints: env.constraints,
+    resolver: env.resolver,
+  });
+  if (gen.status !== "generated" || !gen.exercises.some((e) => e.phase === "main")) {
+    // Apply would block this (blocked_unresolved) — no confident preview.
+    return null;
+  }
   return {
     kind: "generate",
     dayId: input.target,
-    summary: `Regenerate ${day.primary} as a new safe session (~${mins} min, knee-safe).`,
+    summary: `Regenerate ${day.primary} as a knee-safe session · ${gen.exercises.length} exercises · ~${mins} min.`,
     baseHash: loaded.contentHash,
   };
 }

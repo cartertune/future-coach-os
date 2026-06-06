@@ -79,6 +79,12 @@ beforeEach(async () => {
 });
 
 function findTrainingDay(plan: Plan): { id: string } {
+  // Prefer a day with a main-phase exercise so a swap exercises the REPLACE path
+  // (computeSwap replaces the first main exercise; with none it appends).
+  for (const b of plan.blocks)
+    for (const w of b.weeks)
+      for (const d of w.days)
+        if (d.exercises.some((e) => e.phase === "main")) return d;
   for (const b of plan.blocks)
     for (const w of b.weeks)
       for (const d of w.days) if (d.exercises.length > 0) return d;
@@ -271,8 +277,15 @@ describe("previewProposalCore — the preview MATCHES what apply persists", () =
       expect(swapped.order).toBe(preview.after.order);
       expect(swapped.reps).toBe(preview.after.reps);
       expect(swapped.loadOrRpe).toBe(preview.after.loadOrRpe);
-      // And the removed instance the preview named is gone.
-      expect(day.node.exercises.some((e) => e.id === preview.removedInstanceId)).toBe(false);
+      // For an in-place replace, computeSwap reuses the replaced instance's id,
+      // so the named removedInstanceId is exactly the instance now carrying the
+      // new exercise (the center overlay diffs against this id pre-apply). For an
+      // append (no main exercise to replace) removedInstanceId is null.
+      if (preview.removedInstanceId !== null) {
+        expect(swapped.id).toBe(preview.removedInstanceId);
+        const atPosition = day.node.exercises.find((e) => e.id === preview.removedInstanceId)!;
+        expect(atPosition.exerciseId).toBe(safeId);
+      }
     }
   });
 
@@ -289,7 +302,7 @@ describe("previewProposalCore — the preview MATCHES what apply persists", () =
     expect(after.version).toBe(before.version);
   });
 
-  it("generate preview returns a summary, swap fields absent", async () => {
+  it("generate preview reports the real exercise count (honest — runs generateSession)", async () => {
     const preview = await previewProposalCore(env, {
       planId: PLAN_ID,
       op: "generate",
@@ -297,7 +310,10 @@ describe("previewProposalCore — the preview MATCHES what apply persists", () =
       timeWindowMinutes: 35,
     });
     expect(preview?.kind).toBe("generate");
-    if (preview?.kind === "generate") expect(preview.summary).toMatch(/regenerate/i);
+    if (preview?.kind === "generate") {
+      expect(preview.summary).toMatch(/regenerate/i);
+      expect(preview.summary).toMatch(/\d+ exercises/); // a concrete count, not a canned promise
+    }
   });
 
   it("returns null for a non-existent day (no meaningful preview)", async () => {

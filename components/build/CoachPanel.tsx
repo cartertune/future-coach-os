@@ -321,7 +321,12 @@ export function CoachPanel({
 
   // Fetch the explicit preview for the LAST still-pending proposal and overlay
   // it on the center panel. The preview is computed server-side (same logic as
-  // apply), so the diff shown is exactly what apply will persist.
+  // apply), so the diff shown is exactly what apply will persist. We re-fetch on
+  // planHash too: after any reconcile (an apply elsewhere) the overlay was
+  // cleared and a still-pending proposal must be re-previewed against the new
+  // plan — otherwise its center diff silently vanishes (and its cached card diff
+  // would go stale, computed against the old first-main exercise).
+  const planHash = useArtifactStore((s) => s.planHash);
   const pendingEdits = collectPendingEdits(messages, proposalState);
   const active = pendingEdits[pendingEdits.length - 1];
   const activeKey = active ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}` : "";
@@ -342,13 +347,22 @@ export function CoachPanel({
       });
       if (cancelled) return;
       setPendingProposal(preview);
-      if (preview) setPreviews((p) => ({ ...p, [active.id]: preview }));
+      // Recompute the cached card preview against the current plan (stale entries
+      // from before a reconcile are overwritten, never left to mislead).
+      setPreviews((p) => (preview ? { ...p, [active.id]: preview } : p));
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey]);
+  }, [activeKey, planHash]);
+
+  // Tear down the overlay when the panel leaves the tree, so the module-level
+  // store doesn't keep a stale "in review" diff after unmount/navigation.
+  useEffect(() => {
+    return () => setPendingProposal(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /**
    * APPLY — call the Server Action, then reconcile from the returned plan. This
