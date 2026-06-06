@@ -92,14 +92,17 @@ export async function applyProposalCore(
   }
   const day = located.node;
 
-  // 2. Build the new day's exercises for the requested op.
+  // 2. Build the new day's exercises for the requested op. `op` is validated
+  //    explicitly — Server Action inputs are untrusted at runtime (the TS union
+  //    is erased), so an unknown op must be a clean refusal, never a silent
+  //    fall-through into the generate branch.
   let newExercises: ExerciseInstance[];
   if (input.op === "swap") {
     if (!input.exerciseId) {
       return { ok: false, reason: "invalid", message: "swap requires an exerciseId" };
     }
     newExercises = swapInExercise(graph, day, input.exerciseId);
-  } else {
+  } else if (input.op === "generate") {
     const gen = generateSession({
       prompt: input.prompt ?? "",
       focusTerms: day.targetMuscleGroups,
@@ -112,6 +115,8 @@ export async function applyProposalCore(
       return { ok: false, reason: "blocked_unresolved", message: gen.reason };
     }
     newExercises = gen.exercises;
+  } else {
+    return { ok: false, reason: "invalid", message: `unknown op "${String(input.op)}"` };
   }
 
   // 3. Server-side safety re-gate (the R1 invariant). Even a "generated" set is
@@ -119,6 +124,20 @@ export async function applyProposalCore(
   const gate = gateChildExercises(graph, constraints, newExercises);
   if (!gate.safe) {
     return { ok: false, reason: "unsafe", message: gate.reason };
+  }
+
+  // 3b. An empty (or main-less) result passes the gate vacuously — but persisting
+  //     an empty "session" silently guts the day. Refuse it: a regenerate that
+  //     finds no safe main work is a blocked outcome, not an applied one. This
+  //     closes the thin/empty-safe-pool hole the gate alone cannot see.
+  const hasMain = newExercises.some((e) => e.phase === "main");
+  if (newExercises.length === 0 || !hasMain) {
+    return {
+      ok: false,
+      reason: "blocked_unresolved",
+      message:
+        "No safe main exercises remain under the current constraints — nothing to apply.",
+    };
   }
 
   // 4. Splice the new day into a cloned plan and persist atomically.

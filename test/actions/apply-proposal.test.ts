@@ -143,6 +143,22 @@ describe("applyProposalCore — swap", () => {
     expect(res.ok).toBe(false);
   });
 
+  it("refuses an unknown op instead of silently regenerating the day", async () => {
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const res = await applyProposalCore(env, {
+      planId: PLAN_ID,
+      // a forged/malformed op must not fall through to the generate branch.
+      op: "delete" as unknown as "swap",
+      target: targetDayId,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.reason).toBe("invalid");
+    // the day is untouched.
+    expect(loadPlan(sqlite, PLAN_ID)!.contentHash).toBe(before.contentHash);
+  });
+
   it("rejects a stale apply and does not mutate the plan", async () => {
     const before = loadPlan(sqlite, PLAN_ID)!;
     const res = await applyProposalCore(env, {
@@ -186,6 +202,39 @@ describe("applyProposalCore — generate", () => {
         expect(safeSet.has(ex.exerciseId)).toBe(true);
       }
     }
+  });
+});
+
+describe("applyProposalCore — empty/main-less guard", () => {
+  it("refuses to persist a generate that yields no safe main work", async () => {
+    // A graph with NO exercises → the safety filter's safe set is empty → the
+    // generator returns an empty session that passes the per-child gate
+    // vacuously. The guard must refuse it rather than gut the day.
+    const emptyGraph = KnowledgeGraph.fromArrays([], []);
+    const emptyConstraints: MemberConstraints = {
+      ...constraints,
+      injuries: [],
+    };
+    const emptyEnv: ApplyEnv = {
+      sqlite,
+      graph: emptyGraph,
+      constraints: emptyConstraints,
+      resolver: createResolver({ graph: emptyGraph, embeddings: [], embedder: getOfflineEmbedder() }),
+    };
+    const before = loadPlan(sqlite, PLAN_ID)!;
+    const res = await applyProposalCore(emptyEnv, {
+      planId: PLAN_ID,
+      op: "generate",
+      target: targetDayId,
+      prompt: "anything",
+      timeWindowMinutes: 50,
+      baseHash: before.contentHash,
+    });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.reason).toBe("blocked_unresolved");
+    // The day was NOT emptied — the plan is untouched.
+    expect(loadPlan(sqlite, PLAN_ID)!.contentHash).toBe(before.contentHash);
   });
 });
 

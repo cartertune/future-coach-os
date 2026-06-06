@@ -84,9 +84,9 @@ export function savePlan(
   { plan, activity, payload, parentId }: SavePlanArgs,
 ): { version: number; contentHash: string } {
   const hash = contentHash(plan);
-  // Serialize the payload OUTSIDE the transaction so an un-serializable payload
-  // throws before any write — and inside, so a circular payload still aborts
-  // the tx. We do it inside to keep the failure atomic with the plan upsert.
+  // The payload is JSON-serialized INSIDE the transaction (line below), so an
+  // un-serializable payload (e.g. a circular object) throws mid-tx and rolls the
+  // plan upsert back too — keeping the failure atomic with the plan write.
   const tx = sqlite.transaction(() => {
     const prev = sqlite
       .prepare("SELECT version FROM plans WHERE id = ?")
