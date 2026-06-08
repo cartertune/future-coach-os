@@ -49,16 +49,12 @@ type Db = ReturnType<typeof getDb>;
 
 export const SEED_VERSION = "u2-1";
 const SEED_META_KEY = "seeded";
-/**
- * The member Build, the Coach agent, and the safety graph operate on. Jordan is
- * the sole graph-resident member; the roster sample clients (U1) are members-table
- * rows only. The active-member reads MUST select this id explicitly — an unordered
- * `SELECT … LIMIT 1` against the now-multi-row members table could return a client
- * whose id sorts first (e.g. Dana), silently switching the active member while the
- * safety graph stayed on Jordan (KTD-6).
- */
-export const ACTIVE_MEMBER_ID = "mbr_01HX9JORDAN";
-const MEMBER_ID = ACTIVE_MEMBER_ID;
+// Re-export from the zero-dependency constants module so existing importers keep
+// working; pages/routes should import ACTIVE_MEMBER_ID from `./member-ids`
+// directly (importing it from here would pull node:fs + the migrator into the
+// page bundle and break the Turbopack build).
+export { ACTIVE_MEMBER_ID } from "./member-ids";
+const MEMBER_ID = "mbr_01HX9JORDAN";
 
 // ---------------------------------------------------------------------------
 // Node id scheme (one place so every module agrees)

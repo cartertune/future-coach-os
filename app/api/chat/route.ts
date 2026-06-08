@@ -2,7 +2,7 @@ import { convertToModelMessages, type UIMessage } from "ai";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
-import { ACTIVE_MEMBER_ID } from "@/src/lib/db/seed";
+import { ACTIVE_MEMBER_ID } from "@/src/lib/db/member-ids";
 import { runCoach } from "@/src/lib/agent/coach-agent";
 import type { AgentContext } from "@/src/lib/agent/tools";
 

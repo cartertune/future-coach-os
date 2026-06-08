@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
-import { ACTIVE_MEMBER_ID } from "@/src/lib/db/seed";
+import { ACTIVE_MEMBER_ID } from "@/src/lib/db/member-ids";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 import { ensurePlan, listPlans } from "@/src/lib/db/plan-store";
 import { buildMemberView } from "@/src/lib/artifact/member-view";

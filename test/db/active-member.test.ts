@@ -3,7 +3,8 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import type Database from "better-sqlite3";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createMemoryDb } from "@/src/lib/db/client";
-import { seedInto, ACTIVE_MEMBER_ID } from "@/src/lib/db/seed";
+import { seedInto } from "@/src/lib/db/seed";
+import { ACTIVE_MEMBER_ID } from "@/src/lib/db/member-ids";
 
 /**
  * U5 — the active member must resolve to Jordan even though the members table now
