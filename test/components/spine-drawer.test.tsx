@@ -63,6 +63,77 @@ describe("U11 — member spine", () => {
   });
 });
 
+describe("U6 — flag rendering is client-agnostic (side + treatment)", () => {
+  function flagView(flag: MemberView["flags"][number]): MemberView {
+    return { ...view, flags: [flag] };
+  }
+
+  it("CHARACTERIZATION: Jordan's recovering left-knee flag renders 'L-KNEE' with the critical (red-pulse) dot", () => {
+    const { container } = render(<MemberSpine view={view} />);
+    expect(container.textContent).toMatch(/L-KNEE/);
+    const dot = container.querySelector('[data-target="injury-knee-left-pfp"] span');
+    // critical dot fills red (not the amber-ring resolving treatment).
+    expect((dot as HTMLElement).style.background).toContain("--red");
+  });
+
+  it("a RIGHT-shoulder injury renders 'R-SHOULDER', not 'L-SHOULDER'", () => {
+    const { container } = render(
+      <MemberSpine
+        view={flagView({
+          nodeId: "inj_shoulder_right",
+          region: "right shoulder",
+          joint: "shoulder",
+          status: "recovering",
+          severity: "flag",
+          note: "Rotator cuff strain.",
+        })}
+      />,
+    );
+    expect(container.textContent).toMatch(/R-SHOULDER/);
+    expect(container.textContent).not.toMatch(/L-SHOULDER/);
+  });
+
+  it("a low-back injury (no side) renders the region label with no wrong side prefix", () => {
+    const { container } = render(
+      <MemberSpine
+        view={flagView({
+          nodeId: "inj_low_back",
+          region: "low back",
+          joint: "lumbar spine",
+          status: "flare",
+          severity: "flag",
+          note: "Low-back flare.",
+        })}
+      />,
+    );
+    // lumbar spine has no left/right → no "L-"/"R-" prefix.
+    expect(container.textContent).not.toMatch(/L-LUMBAR|R-LUMBAR/);
+    expect(container.textContent).toMatch(/LUMBAR SPINE/);
+  });
+
+  it("a resolved injury renders the calm amber-ring dot, not the red pulse", () => {
+    const { container } = render(
+      <MemberSpine
+        view={flagView({
+          nodeId: "inj_old",
+          region: "left ankle",
+          joint: "ankle",
+          status: "resolved",
+          severity: "flag",
+          note: "Old sprain, resolved.",
+        })}
+      />,
+    );
+    const dot = container.querySelector('[data-target="inj_old"] span') as HTMLElement;
+    // resolving dot uses an amber RING (a border + transparent fill), NOT the
+    // red-filled critical dot. (happy-dom drops the CSS var from the border
+    // shorthand, so assert the distinguishing structure: has a border, no red fill.)
+    expect(dot.style.border).toContain("solid");
+    expect(dot.style.background).not.toContain("--red");
+    expect(dot.style.background).toBe("transparent");
+  });
+});
+
 describe("U11 — detail drawer states", () => {
   const chain: ProvenanceChain = {
     primary: "Biased by the knee flag.",

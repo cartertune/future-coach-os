@@ -21,10 +21,33 @@ const GLYPHS: { key: Exclude<Fly, null>; gly: string; tk: string; tint: string }
   { key: "history", gly: "⎇", tk: "HIST", tint: "var(--ink2)" },
 ];
 
-/** Classify a flag for its dot treatment: hamstring → amber ring, else → red dot. */
-function flagKind(f: { joint?: string; region?: string }): "pfp" | "ham" {
-  const s = `${f.joint ?? ""} ${f.region ?? ""}`.toLowerCase();
-  return s.includes("ham") ? "ham" : "pfp";
+/**
+ * Dot treatment from the injury's STATUS/SEVERITY (not a hardcoded knee-vs-ham
+ * guess): an active/flare injury is a pulsing red dot (the critical flag); a
+ * recovering/mild one is an amber ring (resolving). So any client's injury reads
+ * correctly — Jordan's recovering left-knee PFP stays a red flag (it's a live
+ * constraint), a resolved injury softens to amber.
+ */
+function flagTreatment(f: { status?: string; severity?: string }): "critical" | "resolving" {
+  const s = `${f.status ?? ""} ${f.severity ?? ""}`.toLowerCase();
+  // Resolving only when clearly past the acute phase; default to critical so a
+  // live constraint is never under-emphasized.
+  if (/resolved|cleared|healed/.test(s)) return "resolving";
+  return "critical";
+}
+
+/**
+ * The side-prefixed label for a flag, derived from the injury REGION (not a
+ * hardcoded "L-"): "right shoulder" → "R-SHOULDER", "left knee" → "L-KNEE",
+ * "low back" → "LOW BACK" (no side). Falls back to the region when there's no
+ * joint to abbreviate.
+ */
+function flagLabel(f: { joint?: string; region?: string }): string {
+  const region = (f.region ?? "").toLowerCase();
+  const joint = (f.joint ?? "").toUpperCase();
+  if (!joint) return (f.region ?? "").toUpperCase();
+  const side = /\bright\b|\br-/.test(region) ? "R-" : /\bleft\b|\bl-/.test(region) ? "L-" : "";
+  return `${side}${joint}`;
 }
 
 const FLY_TITLE: Record<Exclude<Fly, null>, string> = {
@@ -150,22 +173,23 @@ export function MemberSpine({
         {/* Flag dots at the foot — one per real injury. */}
         <div className="mt-auto flex w-full flex-col items-center gap-3.5 pt-3.5">
           {view.flags.map((f) => {
-            const kind = flagKind(f);
-            // The critical PFP flag pulses (mockup .fdot.pulse).
-            const pulse = kind === "pfp";
+            const treatment = flagTreatment(f);
+            // The critical flag pulses (mockup .fdot.pulse); a resolving one is a
+            // calm amber ring.
+            const critical = treatment === "critical";
             return (
               <div
                 key={f.nodeId}
                 data-target={f.nodeId}
                 className="flex flex-col items-center gap-[5px]"
-                style={{ color: pulse ? "var(--red-ink)" : "var(--ink3)" }}
+                style={{ color: critical ? "var(--red-ink)" : "var(--ink3)" }}
                 title={f.note}
               >
                 <span
                   className="h-2 w-2 rounded-full"
                   style={
-                    kind === "pfp"
-                      ? { background: "var(--red)", boxShadow: pulse ? "0 0 0 4px rgba(var(--red-rgb),0.22)" : undefined }
+                    critical
+                      ? { background: "var(--red)", boxShadow: "0 0 0 4px rgba(var(--red-rgb),0.22)" }
                       : { border: "1.5px solid var(--amber)", background: "transparent" }
                   }
                 />
@@ -173,7 +197,7 @@ export function MemberSpine({
                   className="text-[7px] uppercase"
                   style={{ writingMode: "vertical-rl", textOrientation: "mixed", fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.08em" }}
                 >
-                  {f.joint ? `L-${f.joint.toUpperCase()}` : f.region.toUpperCase()}
+                  {flagLabel(f)}
                 </span>
               </div>
             );
