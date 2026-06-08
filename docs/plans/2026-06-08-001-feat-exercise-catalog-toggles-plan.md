@@ -1,7 +1,7 @@
 ---
 title: "feat: Expand exercise catalog + on/off toggles that gate the agent"
 type: feat
-status: active
+status: completed
 created: 2026-06-08
 depth: standard
 ---
