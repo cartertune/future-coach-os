@@ -53,9 +53,16 @@ export default async function ClientsPage({
   const selected = rows.find((r) => r.id === client) ?? rows[0];
   const summaries = rows.map(toSummary);
 
-  const selectedView = selected
-    ? buildMemberView(graph, JSON.parse(selected.data))
-    : null;
+  // Build the selected client's panel view. Guard the parse — a malformed row
+  // must not 500 the whole page (consistent with toSummary's tolerance).
+  let selectedView = null;
+  if (selected) {
+    try {
+      selectedView = buildMemberView(graph, JSON.parse(selected.data));
+    } catch {
+      selectedView = null;
+    }
+  }
 
   return (
     <div className="flex-1 overflow-hidden bg-center-bg p-6">

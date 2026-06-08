@@ -80,7 +80,7 @@ export function buildMemberView(
   // JSON-only roster client it uses the injury record's own id (the panel renders;
   // evidence-highlight simply has no graph target). ---
   const flags: SpineFlag[] = injuries.map((inj) => ({
-    nodeId: injuryNodeId(graph, inj),
+    nodeId: injuryNodeId(graph, inj, graphResident),
     region: String(inj.region ?? "injury"),
     joint: String(inj.joint ?? ""),
     status: String(inj.status ?? "active"),
@@ -115,14 +115,14 @@ export function buildMemberView(
   const churnLevel = String(churn.level ?? "—").toLowerCase();
   const signals: MemberView["signals"] = [
     { key: "Adherence", value: `${lastPct}%`, trend: adhTrend, severity: adhSeverity },
-    { key: "Sleep avg", value: `${sleepAvg}h`, trend: sleepLow ? "low" : "ok", severity: sleepLow ? "decline" : "ok" },
-    { key: "Churn risk", value: String(churn.level ?? "—"), trend: "", severity: churnLevel === "elevated" || churnLevel === "high" ? "elevated" : churnLevel === "moderate" ? "watch" : "ok" },
+    { key: "Sleep avg", value: `${sleepAvg}h`, trend: sleepLow ? "low" : "ok", severity: sleepLow ? "decline" : "safe" },
+    { key: "Churn risk", value: String(churn.level ?? "—"), trend: "", severity: churnLevel === "elevated" || churnLevel === "high" || churnLevel === "moderate" ? "elevated" : "safe" },
   ];
 
   // --- Injury history. ---
   const history: MemberView["history"] = injuries.map((inj) => ({
     date: String(inj.since ?? ""),
-    label: `${inj.region} ${inj.status}`,
+    label: `${String(inj.region ?? "injury")} ${String(inj.status ?? "")}`.trim(),
     status: String(inj.status ?? ""),
   }));
 
@@ -166,13 +166,13 @@ function labRow(
   };
 }
 
-/** Map an adherence trend (+ a low-last-week flag) to a severity token, instead
- * of hardcoding "decline". */
+/** Map an adherence trend (+ a low-last-week flag) to a DEFINED severity token
+ * (--st-decline / --st-safe), instead of hardcoding "decline". A non-declining
+ * trend reads "safe" (green), so a healthy client isn't mislabeled. */
 function severityFromTrend(trend: string, low: boolean): string {
   const t = trend.toLowerCase();
   if (t.includes("declin") || low) return "decline";
-  if (t.includes("improv")) return "improving";
-  return "ok";
+  return "safe";
 }
 
 /**
@@ -195,15 +195,24 @@ function isGraphResident(graph: KnowledgeGraph, memberId: string): boolean {
  * The flag's node id. For the graph-resident member the injury IS a seeded graph
  * node (`injury-knee-left-pfp`) — find it so evidence chips/pulse keep working.
  * For a JSON-only client there's no graph node, so use the injury record's own id.
+ *
+ * Gated on `resident`: a non-resident client must NEVER be matched against the
+ * shared graph's injury nodes (else a client with `joint: "knee"` would get
+ * Jordan's `injury-knee-left-pfp` stamped on their flag).
  */
-function injuryNodeId(graph: KnowledgeGraph, inj: Record<string, unknown>): string {
-  // The seeded member injury node (sourced:'member-context'); exists only for the
-  // graph-resident member. Matching by joint keeps this robust if more graph
-  // injuries are ever seeded.
-  for (const node of graph.nodesOfType("injury")) {
-    if (node.props?.sourced !== "member-context") continue;
-    const j = String(inj.joint ?? "").toLowerCase();
-    if (j && node.label.toLowerCase().includes(j)) return node.id;
+function injuryNodeId(
+  graph: KnowledgeGraph,
+  inj: Record<string, unknown>,
+  resident: boolean,
+): string {
+  if (resident) {
+    // The seeded member injury node (sourced:'member-context'). Matching by joint
+    // keeps this robust if more graph injuries are ever seeded.
+    for (const node of graph.nodesOfType("injury")) {
+      if (node.props?.sourced !== "member-context") continue;
+      const j = String(inj.joint ?? "").toLowerCase();
+      if (j && node.label.toLowerCase().includes(j)) return node.id;
+    }
   }
   return String(inj.id ?? `injury-${inj.joint ?? inj.region ?? "unknown"}`);
 }

@@ -122,6 +122,30 @@ describe("generalization — a non-graph client (Marcus) renders his own data", 
     expect(adherence?.severity).not.toBe("decline");
   });
 
+  it("every signal severity maps to a DEFINED --st-* CSS token (no uncolored chips)", () => {
+    // The spine renders var(--st-${severity}); only these tokens exist in
+    // globals.css. A severity outside this set renders an uncolored chip.
+    const defined = new Set(["flag", "decline", "constraint", "safe", "elevated"]);
+    for (const m of [jordan, marcus]) {
+      const view = buildMemberView(graph, m);
+      for (const s of view.signals) {
+        expect(defined.has(s.severity), `severity "${s.severity}" must be a defined --st token`).toBe(true);
+      }
+    }
+  });
+
+  it("a non-resident client with joint 'knee' does NOT get Jordan's graph node id (residency gate)", () => {
+    // The substring-match could otherwise stamp 'injury-knee-left-pfp' onto any
+    // client whose injury joint substring-matches Jordan's injury label.
+    const kneeClient = {
+      ...marcus,
+      injuries: [{ id: "inj_knee_x", region: "right knee", joint: "knee", status: "recovering" }],
+    };
+    const view = buildMemberView(graph, kneeClient);
+    expect(view.flags[0].nodeId).not.toBe("injury-knee-left-pfp");
+    expect(view.flags[0].nodeId).toBe("inj_knee_x");
+  });
+
   it("history has one row per injury", () => {
     const view = buildMemberView(graph, marcus);
     expect(view.history).toHaveLength(1);
