@@ -1,7 +1,7 @@
 ---
 title: "feat: Coach clients roster + per-client member side-panel"
 type: feat
-status: active
+status: completed
 created: 2026-06-08
 depth: standard
 ---
