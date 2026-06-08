@@ -222,6 +222,14 @@ export function createResolver({
   }
 
   for (const node of graph.allNodes()) {
+    // The resolver resolves CONCEPTS (muscles, joints, equipment, patterns,
+    // injuries), never exercises — exercises are looked up by id (handleQuery*
+    // checks the literal id) and listed by list_safe_exercises, not fuzzy-matched
+    // by name. Indexing exercise labels lets a query like "kettlebells" tie the
+    // `Kettlebell` equipment node against "Kettlebell Swing"/"Kettlebell Halo"
+    // and flip a clean resolution to ambiguous as the catalog grows. Exclude
+    // them so concept resolution stays stable regardless of catalog size.
+    if (node.type === "exercise") continue;
     addAlias(node.label, node.id);
     // Curated aliases / synonyms carried on node props, if any.
     const propAliases = (node.props?.aliases ?? node.props?.synonyms) as

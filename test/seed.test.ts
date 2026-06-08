@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +13,45 @@ import { seedInto, type SeedResult } from "@/src/lib/db/seed";
  */
 
 const MIGRATIONS = fileURLToPath(new URL("../src/lib/db/migrations", import.meta.url));
+
+/** The catalog source the seed reads. Tests derive counts from it so they track
+ * the file rather than hardcoding a number that drifts when the catalog grows. */
+interface CatalogEntry {
+  id: string;
+  name: string;
+  muscle_groups: string[];
+  joints_loaded: string[];
+  movement_patterns: string[];
+  equipment_required: string[];
+}
+const CATALOG: CatalogEntry[] = JSON.parse(
+  readFileSync(
+    fileURLToPath(
+      new URL("../docs/source-assessment/data/exercises.json", import.meta.url),
+    ),
+    "utf8",
+  ),
+);
+const CATALOG_FILE_COUNT = CATALOG.length;
+
+/** The canonical taxonomy vocabulary = the labels used by the ORIGINAL 50
+ * entries. Every expansion entry must reuse these exact strings (case- and
+ * whitespace-sensitive) so it wires into the SAME concept node rather than
+ * silently forking a near-duplicate that mis-routes the safety verdict. */
+const CANONICAL = (() => {
+  const orig = CATALOG.slice(0, 50);
+  const vocab = (key: keyof CatalogEntry) => {
+    const s = new Set<string>();
+    for (const e of orig) for (const v of e[key] as string[]) s.add(v);
+    return s;
+  };
+  return {
+    muscle_groups: vocab("muscle_groups"),
+    joints_loaded: vocab("joints_loaded"),
+    movement_patterns: vocab("movement_patterns"),
+    equipment_required: vocab("equipment_required"),
+  };
+})();
 
 interface CountRow {
   n: number;
@@ -51,7 +91,7 @@ describe("U2 seed — graph shape", () => {
     result = await seedInto(seeded.db, seeded.sqlite, { offline: true });
   });
 
-  it("creates exactly 50 exercise nodes (excluding synthetic)", () => {
+  it("creates one exercise node per catalog file entry (load-bearing: a duplicate id is dropped SILENTLY)", () => {
     const real = (
       sqlite
         .prepare(
@@ -59,8 +99,12 @@ describe("U2 seed — graph shape", () => {
         )
         .get() as CountRow
     ).n;
-    expect(real).toBe(50);
-    expect(result.exercises).toBe(50);
+    // The catalog grew to 170. Assert the node count EQUALS the file entry count,
+    // not a magic number: GraphBuilder.node is first-writer-wins, so a duplicate
+    // id never reaches SQL and the file would silently outnumber the nodes. This
+    // equality is the only guard against that.
+    expect(real).toBe(CATALOG_FILE_COUNT);
+    expect(result.exercises).toBe(CATALOG_FILE_COUNT);
   });
 
   it("creates 19 muscle / 9 joint / 36 pattern / 32 equipment nodes (catalog taxonomy)", () => {
@@ -122,6 +166,69 @@ describe("U2 seed — graph shape", () => {
   it("reports the offline SNOMED cache and a non-network embed backend", () => {
     expect(result.snomedSource).toBe("offline-cache");
     expect(result.embedBackend).toBe("hashed-fallback");
+  });
+});
+
+describe("U5 — catalog expansion integrity (file-level guards)", () => {
+  it("has no duplicate exercise ids (a dup would be silently dropped by the seed)", () => {
+    const ids = CATALOG.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("has no duplicate exercise names", () => {
+    const names = CATALOG.map((e) => e.name.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("every entry has all required fields, correctly typed", () => {
+    for (const e of CATALOG) {
+      expect(typeof e.id, e.name).toBe("string");
+      expect(typeof e.name, e.id).toBe("string");
+      for (const k of ["muscle_groups", "joints_loaded", "movement_patterns", "equipment_required"] as const) {
+        expect(Array.isArray(e[k]), `${e.name}.${k}`).toBe(true);
+      }
+      // The scalar fields the artifact + render layers read.
+      const rec = e as unknown as Record<string, unknown>;
+      expect(typeof rec.is_bilateral, `${e.name}.is_bilateral`).toBe("boolean");
+      expect(typeof rec.is_reps, `${e.name}.is_reps`).toBe("boolean");
+      expect(typeof rec.is_duration, `${e.name}.is_duration`).toBe("boolean");
+      expect(typeof rec.supports_weight, `${e.name}.supports_weight`).toBe("boolean");
+      expect(typeof rec.priority_tier, `${e.name}.priority_tier`).toBe("number");
+      expect("side" in rec, `${e.name}.side`).toBe(true);
+      expect("bilateral_pair_id" in rec, `${e.name}.bilateral_pair_id`).toBe(true);
+    }
+  });
+
+  it("uses ONLY canonical taxonomy labels (case- & whitespace-sensitive) — no forked concept nodes", () => {
+    const offenders: string[] = [];
+    for (const e of CATALOG) {
+      for (const k of ["muscle_groups", "joints_loaded", "movement_patterns", "equipment_required"] as const) {
+        for (const label of e[k]) {
+          if (!CANONICAL[k].has(label)) offenders.push(`${e.name}: ${k} "${label}"`);
+        }
+      }
+    }
+    // A drifted label (e.g. "barbell" vs "Barbell") forks the equipment/joint node
+    // and mis-routes the safety verdict for every exercise using it. Zero tolerance.
+    expect(offenders, `non-canonical labels:\n${offenders.join("\n")}`).toEqual([]);
+  });
+
+  it("every entry maps to a real seeded exercise node (no entry silently lost)", async () => {
+    const { db, sqlite } = makeSeeded();
+    await seedInto(db, sqlite, { offline: true });
+    const nodeIds = new Set(
+      (
+        sqlite
+          .prepare(
+            "SELECT id FROM nodes WHERE type = 'exercise' AND json_extract(props, '$.synthetic') IS NULL",
+          )
+          .all() as { id: string }[]
+      ).map((r) => r.id),
+    );
+    for (const e of CATALOG) {
+      expect(nodeIds.has(e.id), `catalog entry "${e.name}" missing from seeded nodes`).toBe(true);
+    }
+    expect(nodeIds.size).toBe(CATALOG_FILE_COUNT);
   });
 });
 
