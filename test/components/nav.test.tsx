@@ -11,11 +11,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("U13 — app nav tabs", () => {
-  it("renders all three tabs as links to their routes", () => {
+  it("renders all four tabs as links to their routes", () => {
     render(<NavTabs />);
     expect(screen.getByText("Build").closest("a")).toHaveAttribute("href", "/build");
     expect(screen.getByText("Programs").closest("a")).toHaveAttribute("href", "/programs");
     expect(screen.getByText("Exercises").closest("a")).toHaveAttribute("href", "/exercises");
+    expect(screen.getByText("Clients").closest("a")).toHaveAttribute("href", "/clients");
   });
 
   it("marks the active tab (matching the current path) with the accent border", () => {

@@ -8,6 +8,7 @@ const TABS = [
   { href: "/build", label: "Build", n: "01" },
   { href: "/programs", label: "Programs", n: "02" },
   { href: "/exercises", label: "Exercises", n: "03" },
+  { href: "/clients", label: "Clients", n: "04" },
 ];
 
 export function NavTabs() {
