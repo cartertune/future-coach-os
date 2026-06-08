@@ -15,7 +15,7 @@
 
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
-import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
+import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
 import {
   applyProposalCore,
   createPlanCore,
@@ -41,10 +41,11 @@ import type { Plan } from "@/src/lib/artifact/model";
 function buildEnv(): ApplyEnv {
   const sqlite = getSqlite();
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
-  // Read the catalog toggle set live (NOT from the kernel memo) so a toggle takes
+  // Read the catalog mode live (NOT from the kernel memo) so a mode flip takes
   // effect on the next apply/generate/create action without a restart.
-  const disabledIds = readDisabledExerciseIds(sqlite);
-  return { sqlite, graph, constraints, resolver, disabledIds };
+  const catalogMode = readCatalogMode(sqlite);
+  const disabledIds = computeModeDisabledIds(graph, catalogMode);
+  return { sqlite, graph, constraints, resolver, disabledIds, catalogMode };
 }
 
 export async function createPlan(input: CreatePlanInput): Promise<CreatePlanResult> {

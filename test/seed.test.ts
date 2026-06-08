@@ -34,10 +34,23 @@ const CATALOG: CatalogEntry[] = JSON.parse(
 );
 const CATALOG_FILE_COUNT = CATALOG.length;
 
+/** Equipment introduced DELIBERATELY by the expanded catalog (genuinely new
+ * machines, not casing/whitespace drift of an existing label). These are the
+ * cardio machines the running/endurance suite needs. */
+const APPROVED_NEW_EQUIPMENT = new Set([
+  "Rowing Erg",
+  "Stationary Bike",
+  "Elliptical",
+  "Assault Bike",
+  "Treadmill",
+]);
+
 /** The canonical taxonomy vocabulary = the labels used by the ORIGINAL 50
- * entries. Every expansion entry must reuse these exact strings (case- and
- * whitespace-sensitive) so it wires into the SAME concept node rather than
- * silently forking a near-duplicate that mis-routes the safety verdict. */
+ * entries, plus the explicitly-approved new equipment. Every expansion entry
+ * must reuse these exact strings (case- and whitespace-sensitive) so it wires
+ * into the SAME concept node rather than silently forking a near-duplicate that
+ * mis-routes the safety verdict. The test still catches drift (e.g. "barbell" vs
+ * "Barbell"); only the approved set above is allowed to be new. */
 const CANONICAL = (() => {
   const orig = CATALOG.slice(0, 50);
   const vocab = (key: keyof CatalogEntry) => {
@@ -49,7 +62,7 @@ const CANONICAL = (() => {
     muscle_groups: vocab("muscle_groups"),
     joints_loaded: vocab("joints_loaded"),
     movement_patterns: vocab("movement_patterns"),
-    equipment_required: vocab("equipment_required"),
+    equipment_required: new Set([...vocab("equipment_required"), ...APPROVED_NEW_EQUIPMENT]),
   };
 })();
 
@@ -107,9 +120,11 @@ describe("U2 seed — graph shape", () => {
     expect(result.exercises).toBe(CATALOG_FILE_COUNT);
   });
 
-  it("creates 19 muscle / 9 joint / 36 pattern / 32 equipment nodes (catalog taxonomy)", () => {
+  it("creates 19 muscle / 9 joint / 36 pattern / 37 equipment nodes (catalog taxonomy)", () => {
     // Joint/equipment counts include SNOMED concepts + member-owned items, so
     // assert the catalog taxonomy counts via the `sourced:'catalog'` tag.
+    // Equipment is 37 = the original 32 + the 5 cardio machines the running suite
+    // introduced (Rowing Erg, Stationary Bike, Elliptical, Assault Bike, Treadmill).
     const catalogCount = (type: string): number =>
       (
         sqlite
@@ -121,7 +136,7 @@ describe("U2 seed — graph shape", () => {
     expect(catalogCount("muscle")).toBe(19);
     expect(catalogCount("joint")).toBe(9);
     expect(catalogCount("movement_pattern")).toBe(36);
-    expect(catalogCount("equipment")).toBe(32);
+    expect(catalogCount("equipment")).toBe(37);
   });
 
   it("gives every exercise at least one targets edge", () => {
@@ -211,6 +226,33 @@ describe("U5 — catalog expansion integrity (file-level guards)", () => {
     // A drifted label (e.g. "barbell" vs "Barbell") forks the equipment/joint node
     // and mis-routes the safety verdict for every exercise using it. Zero tolerance.
     expect(offenders, `non-canonical labels:\n${offenders.join("\n")}`).toEqual([]);
+  });
+
+  it("tags every entry with a tier; exactly 50 are core", () => {
+    const core = CATALOG.filter((e) => (e as { tier?: string }).tier === "core");
+    const expanded = CATALOG.filter((e) => (e as { tier?: string }).tier === "expanded");
+    expect(core.length).toBe(50);
+    expect(core.length + expanded.length).toBe(CATALOG_FILE_COUNT);
+    // every entry has one of the two tiers (none untagged)
+    expect(
+      CATALOG.every((e) => {
+        const t = (e as { tier?: string }).tier;
+        return t === "core" || t === "expanded";
+      }),
+    ).toBe(true);
+  });
+
+  it("seeds the tier onto each exercise node's props", async () => {
+    const { db, sqlite } = makeSeeded();
+    await seedInto(db, sqlite, { offline: true });
+    const rows = sqlite
+      .prepare(
+        "SELECT json_extract(props, '$.tier') AS tier FROM nodes WHERE type = 'exercise' AND json_extract(props, '$.synthetic') IS NULL",
+      )
+      .all() as { tier: string | null }[];
+    const coreNodes = rows.filter((r) => r.tier === "core").length;
+    expect(coreNodes).toBe(50);
+    expect(rows.every((r) => r.tier === "core" || r.tier === "expanded")).toBe(true);
   });
 
   it("every entry maps to a real seeded exercise node (no entry silently lost)", async () => {

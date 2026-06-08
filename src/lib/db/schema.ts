@@ -107,18 +107,20 @@ export const seedMeta = sqliteTable("seed_meta", {
 });
 
 /**
- * Per-exercise on/off state (catalog toggles). One row per exercise that has
- * been toggled; absence of a row means ENABLED (the default — see KTD-5). The
- * disabled set the safety filter consults is "exercise ids where enabled = 0".
+ * The single global catalog mode (one row, id = 'global').
+ *   - "core"     — the agent may use only the original 50-exercise catalog.
+ *   - "expanded" — the agent may use the full catalog (core + everything added,
+ *                  including running/cardio). expanded is a strict superset.
  *
- * `exerciseId` is an `exercise`-type `nodes.id` by convention (no enforced FK,
- * matching the untyped-string node store). Decoupled from the process-cached
- * knowledge graph on purpose: read fresh per request by the safety layer so a
- * toggle takes effect on the next action without a kernel rebuild.
+ * A singleton row, like `seed_meta`. Decoupled from the process-cached graph on
+ * purpose: read fresh per request by the safety layer so a flip takes effect on
+ * the next action without a kernel rebuild. Default "core" — a fresh/never-opted-in
+ * DB gives the agent only the curated original set, never silently unlocks the
+ * larger pool.
  */
-export const exerciseSettings = sqliteTable("exercise_settings", {
-  exerciseId: text("exercise_id").primaryKey(),
-  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+export const catalogSettings = sqliteTable("catalog_settings", {
+  id: text("id").primaryKey().default("global"),
+  mode: text("mode").notNull().default("core"),
   updatedAt: text("updated_at")
     .notNull()
     .default(sql`(current_timestamp)`),
@@ -128,4 +130,4 @@ export type NodeRow = typeof nodes.$inferSelect;
 export type EdgeRow = typeof edges.$inferSelect;
 export type MemberRow = typeof members.$inferSelect;
 export type PlanRow = typeof plans.$inferSelect;
-export type ExerciseSettingRow = typeof exerciseSettings.$inferSelect;
+export type CatalogSettingRow = typeof catalogSettings.$inferSelect;

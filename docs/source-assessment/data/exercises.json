@@ -26,7 +26,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0e3201e9-4394-4902-a717-f4ce544d98de",
@@ -57,7 +58,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 1.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0fa0eb42-797f-4752-9a80-68e2dfb2a935",
@@ -81,7 +83,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "13261989-7436-44d0-8daf-754b259e5af8",
@@ -107,7 +110,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "1465f189-eb62-410d-a73e-590a84693dd0",
@@ -135,7 +139,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0a5efec6-b142-4a20-8c6d-5829ddc248af",
@@ -165,7 +170,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0b6fcb1c-aa47-455b-8a9f-f9d1582745df",
@@ -195,7 +201,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0fb071d6-2ca0-46ac-a855-83a0029b2ccc",
@@ -222,7 +229,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": "ae41474d-3891-48a9-b43a-8006665be142"
+    "bilateral_pair_id": "ae41474d-3891-48a9-b43a-8006665be142",
+    "tier": "core"
   },
   {
     "id": "12918da8-e735-45e3-9185-8f6c074397a3",
@@ -251,7 +259,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": "aecd6652-9705-4609-8f05-8b37d3d9b7da"
+    "bilateral_pair_id": "aecd6652-9705-4609-8f05-8b37d3d9b7da",
+    "tier": "core"
   },
   {
     "id": "01128a8f-44a4-43ae-a172-b6a32b2e8534",
@@ -284,7 +293,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 1.1,
-    "bilateral_pair_id": "7188df4c-2524-4e5a-b093-4d0f76ba5106"
+    "bilateral_pair_id": "7188df4c-2524-4e5a-b093-4d0f76ba5106",
+    "tier": "core"
   },
   {
     "id": "03258dbf-bc21-4495-bcae-ca627b3a0f20",
@@ -310,7 +320,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0a2dc786-fb42-4571-9b26-f58cdeb2c70e",
@@ -339,7 +350,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0b1250ab-ac21-42a3-8aff-87f75e85eea0",
@@ -369,7 +381,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "004717c7-4e34-4a26-978f-50106f09abcc",
@@ -394,7 +407,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "12b80a72-6c2f-43f0-b3bd-6b11e14e3358",
@@ -419,7 +433,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "14a8ad1b-09c9-4572-860c-9d6b231a3a72",
@@ -444,7 +459,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": "d71d4c88-200a-4b22-ab6f-7155d6bbd1c1"
+    "bilateral_pair_id": "d71d4c88-200a-4b22-ab6f-7155d6bbd1c1",
+    "tier": "core"
   },
   {
     "id": "0aa65232-8367-4622-b0ef-37e31626ba65",
@@ -470,7 +486,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": "31295116-8369-4f7a-a46e-9a60763cdb0e"
+    "bilateral_pair_id": "31295116-8369-4f7a-a46e-9a60763cdb0e",
+    "tier": "core"
   },
   {
     "id": "12fe4a7f-cdf9-411e-9272-868a74debfeb",
@@ -495,7 +512,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": "c7d17922-9ff5-413b-938a-a6c96590afd1"
+    "bilateral_pair_id": "c7d17922-9ff5-413b-938a-a6c96590afd1",
+    "tier": "core"
   },
   {
     "id": "297668c1-4006-4280-8208-ea3cd99d3264",
@@ -522,7 +540,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00036a08-7c22-42e4-8fe5-323b53e31667",
@@ -550,7 +569,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00cc383b-f156-4b23-952a-15340100c261",
@@ -577,7 +597,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.8,
-    "bilateral_pair_id": "e2814de7-ac6d-4d2d-9a2d-6250b75c5d1d"
+    "bilateral_pair_id": "e2814de7-ac6d-4d2d-9a2d-6250b75c5d1d",
+    "tier": "core"
   },
   {
     "id": "01ff62bc-e887-49e4-9cc8-bcd367b34cfd",
@@ -603,7 +624,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0252c3c1-435f-49a2-9f79-5ef53eec3b1b",
@@ -630,7 +652,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": "a07c9b45-5d4a-47ed-a17e-6389cf1014b5"
+    "bilateral_pair_id": "a07c9b45-5d4a-47ed-a17e-6389cf1014b5",
+    "tier": "core"
   },
   {
     "id": "02fe4cf5-bb21-4bef-868f-fea1477e2a53",
@@ -657,7 +680,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": "65f1f947-cba9-4c83-913d-15d69b26bd15"
+    "bilateral_pair_id": "65f1f947-cba9-4c83-913d-15d69b26bd15",
+    "tier": "core"
   },
   {
     "id": "0732c6eb-2275-4af3-8276-9bb8be2aa12d",
@@ -688,7 +712,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0a4d99cf-5075-468e-9551-b9f8efa267f1",
@@ -718,7 +743,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.1,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "1423ff58-68de-47da-8884-cb6f438f5774",
@@ -744,7 +770,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "2248e07a-93de-4da1-ad20-aff27537a99a",
@@ -775,7 +802,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00678525-7d38-4a9e-8998-a299a209c724",
@@ -805,7 +833,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00a510b1-4676-4433-a37d-30f63e1b8a4f",
@@ -835,7 +864,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00b26731-066f-4b69-96e8-3472fc6fbc09",
@@ -864,7 +894,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": "14b7f1bb-26ac-431e-a079-3cfc51e849e7"
+    "bilateral_pair_id": "14b7f1bb-26ac-431e-a079-3cfc51e849e7",
+    "tier": "core"
   },
   {
     "id": "00c7ac93-153e-4b96-be56-b4ca6b465369",
@@ -897,7 +928,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.6,
-    "bilateral_pair_id": "4db015c8-ac9b-47b1-8c00-d0c3b452f297"
+    "bilateral_pair_id": "4db015c8-ac9b-47b1-8c00-d0c3b452f297",
+    "tier": "core"
   },
   {
     "id": "01e33d9f-3607-49db-bd59-af7f61d77300",
@@ -925,7 +957,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "00e18a26-70dd-4d43-b013-5038b75a41f3",
@@ -954,7 +987,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.1,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "01f5a2bb-ecf7-4168-92b3-35bd78592e26",
@@ -983,7 +1017,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.2,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0333b0cc-4b43-45d9-adff-505b349e53d9",
@@ -1013,7 +1048,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "03ba2166-a5e6-4d0d-9110-ab5b73acdd50",
@@ -1044,7 +1080,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.7,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "01bc9947-23e6-4dcf-bf66-6381a2c29700",
@@ -1070,7 +1107,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.7,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0a0b8a72-0bd4-41aa-9fac-e0b44356ca8f",
@@ -1094,7 +1132,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "10336de1-5994-4074-aa52-9b1b28d845a3",
@@ -1119,7 +1158,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 1.9,
-    "bilateral_pair_id": "d4b11a1d-d858-4bb1-85fe-232bdc51293c"
+    "bilateral_pair_id": "d4b11a1d-d858-4bb1-85fe-232bdc51293c",
+    "tier": "core"
   },
   {
     "id": "11afb04e-9b3d-413f-a4cc-8c03a2fb5d93",
@@ -1143,7 +1183,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": "c14bca1a-72eb-46e8-9de8-ff3d0c0226f8"
+    "bilateral_pair_id": "c14bca1a-72eb-46e8-9de8-ff3d0c0226f8",
+    "tier": "core"
   },
   {
     "id": "12573626-5760-4d71-8cb5-e255daaa0b42",
@@ -1172,7 +1213,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": "67c66d3a-2daa-4d5e-a26a-7758cf8d896a"
+    "bilateral_pair_id": "67c66d3a-2daa-4d5e-a26a-7758cf8d896a",
+    "tier": "core"
   },
   {
     "id": "1abf5a3d-25ca-4ee8-89d9-d3d8c6a53691",
@@ -1200,7 +1242,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.3,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "02d6478f-0579-480b-a188-8e719d4fda14",
@@ -1232,7 +1275,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": "20e5227b-36fe-47f0-8c8c-7ad1d8a0818e"
+    "bilateral_pair_id": "20e5227b-36fe-47f0-8c8c-7ad1d8a0818e",
+    "tier": "core"
   },
   {
     "id": "07772057-db56-4cfb-ae4b-f98f4cac6b9a",
@@ -1259,7 +1303,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": "f81b857c-41db-4823-9f0c-6274bf85c267"
+    "bilateral_pair_id": "f81b857c-41db-4823-9f0c-6274bf85c267",
+    "tier": "core"
   },
   {
     "id": "1965072a-7e34-4d37-98f5-bde8cb6629a4",
@@ -1288,7 +1333,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "201032fe-3189-4c79-a69b-e67e2c7e9b81",
@@ -1320,7 +1366,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.6,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0a9d8d01-a52d-453e-92bc-dd9238e9a930",
@@ -1345,7 +1392,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0,
-    "bilateral_pair_id": "bce04e50-529c-4b52-b429-6cc0f8e9ecfb"
+    "bilateral_pair_id": "bce04e50-529c-4b52-b429-6cc0f8e9ecfb",
+    "tier": "core"
   },
   {
     "id": "0b5f275e-db72-4dd7-8949-30d737fb14fc",
@@ -1369,7 +1417,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 0.1,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "core"
   },
   {
     "id": "0263d731-ceb6-41d0-b01f-88f0f177623b",
@@ -1395,7 +1444,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 0.5,
-    "bilateral_pair_id": "690b051a-3c35-4d5f-b135-9f868bed2136"
+    "bilateral_pair_id": "690b051a-3c35-4d5f-b135-9f868bed2136",
+    "tier": "core"
   },
   {
     "id": "46a337aa-058c-6106-f8ec-3158ab5216ce",
@@ -1420,7 +1470,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5acbac9a-7b50-e011-d2dd-c281a5b1043f",
@@ -1444,7 +1495,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "78919820-13f2-3ea1-28b5-2647bb6836af",
@@ -1468,7 +1520,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "8f11c06e-9cd1-440b-5265-40881aeef099",
@@ -1495,7 +1548,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a96cd030-3d0d-96fa-9128-07faf14d55c6",
@@ -1519,7 +1573,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "6b147535-cad2-714e-4adf-8329267da7f3",
@@ -1543,7 +1598,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "2c5daa83-9dfe-af9d-c6c7-1f8a8b8c23a1",
@@ -1568,7 +1624,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "8c9082a7-8f8e-0245-54c6-6e3c501756d0",
@@ -1592,7 +1649,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "e136bf71-e85a-32fc-6e86-1934c4c586d1",
@@ -1617,7 +1675,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "f9974854-acad-7c71-557a-07315c505e75",
@@ -1640,7 +1699,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "b14908c1-6a9b-1794-37f2-192431000eaa",
@@ -1663,7 +1723,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "e6abbd3f-9b78-258a-726a-9e67a7101ee6",
@@ -1688,7 +1749,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a10aa604-3168-e9d5-df85-5b56d93ab046",
@@ -1715,7 +1777,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "b5cf5af8-721d-cf4a-756b-049885578c9f",
@@ -1739,7 +1802,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "84c9d88c-8002-3b96-904f-b039a7043251",
@@ -1763,7 +1827,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a59ec6b8-133d-a9fb-ee33-bafb42940fcc",
@@ -1788,7 +1853,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a9a29825-bacb-7e9f-16aa-4301b26fddc5",
@@ -1812,7 +1878,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "9b819840-75b9-3cb1-8f72-32242aa55f0b",
@@ -1836,7 +1903,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "931bb7a0-364a-616c-0766-a56bc7fa81cd",
@@ -1861,7 +1929,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "6850524a-8240-e760-0061-672330e1027d",
@@ -1883,7 +1952,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5ec8745d-6269-5d54-1caf-2f905f5359f9",
@@ -1905,7 +1975,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ee6e81ea-0a5e-cac6-a12e-1b37c7028caa",
@@ -1931,7 +2002,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0825982d-e905-b588-d660-884ec374aad4",
@@ -1957,7 +2029,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d6288a8b-42af-548c-4fd5-ba230318a710",
@@ -1982,7 +2055,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "75dd98fa-29da-46e8-f63a-c5aac3d8c630",
@@ -2006,7 +2080,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "83928de3-cc7c-878f-ba20-4e0a2629d823",
@@ -2030,7 +2105,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d17a95c8-1b0a-e172-405d-7a849f21a549",
@@ -2054,7 +2130,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d2f0d1c8-1ba9-4fae-e7f4-a8c8bcda6c39",
@@ -2078,7 +2155,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0c1faa8e-2a97-6db0-60cc-fb41764892e8",
@@ -2102,7 +2180,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ee25efa3-e343-db07-0eaf-7b416c5b36e9",
@@ -2126,7 +2205,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "eb802db9-baa6-9e3b-1935-689e7d53a42c",
@@ -2151,7 +2231,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "610994cb-1a3e-194e-947e-5cd8853e1da6",
@@ -2177,7 +2258,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "882391ac-2c4f-b5d5-9fed-655ff6199c8c",
@@ -2203,7 +2285,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ee57e0e2-900d-44b4-14cc-8fac0c01d1ba",
@@ -2230,7 +2313,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d1874572-bfe3-f1a5-fb01-65ef36f44953",
@@ -2256,7 +2340,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5fa6580e-e057-5cf7-a402-2f50dfa7008d",
@@ -2283,7 +2368,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "93c9d627-6676-7dda-fe2e-ab0c973d536c",
@@ -2311,7 +2397,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "af366c60-5426-2520-cf52-eb67193d14df",
@@ -2338,7 +2425,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "1bf4932e-f2b4-ca72-5888-8e34ac895b1c",
@@ -2365,7 +2453,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5543204a-41d2-c520-3550-852e67b34e97",
@@ -2391,7 +2480,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "7437e24e-8eb9-6269-46a4-b1627ef1a803",
@@ -2417,7 +2507,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "373f1a89-98b4-f0f6-e0f3-6f6aae0e539d",
@@ -2441,7 +2532,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "c5642b09-856d-c6e6-a316-0bb979dffd0a",
@@ -2465,7 +2557,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0effcf47-81f1-918e-7808-08b64db33b9e",
@@ -2491,7 +2584,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0517a7a7-d31c-90c2-daca-b28580995825",
@@ -2519,7 +2613,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "f767cfd1-cea7-90d2-9e8c-74edd5868598",
@@ -2546,7 +2641,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "fb462a69-7cee-6fac-52f9-be2ae9fa7e24",
@@ -2574,7 +2670,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "873c2be0-56c0-0ca0-652d-fc528ee0f844",
@@ -2600,7 +2697,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "51913938-18ef-f405-8f25-37df8237dc7c",
@@ -2624,7 +2722,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5f77079b-5afe-8360-4cfb-d423afda0aeb",
@@ -2649,7 +2748,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "e73525a4-6d95-95d0-6e73-9102ed8d55b9",
@@ -2674,7 +2774,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "8ea724db-65ae-d5fb-17d0-ede009c4ee15",
@@ -2698,7 +2799,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "9e617ec5-dd5b-905a-a05f-11bb5047c93f",
@@ -2723,7 +2825,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "af6c7593-97ae-5602-800b-34a7663bf3fb",
@@ -2747,7 +2850,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "7c5b6458-7669-2b68-0ae5-fa3bc460680d",
@@ -2772,7 +2876,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "f1c9c5af-0de4-98e4-8f7e-2c6130bea969",
@@ -2798,7 +2903,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "4beb69b4-2e3a-cf9b-1ef5-ceb4b53ce282",
@@ -2824,7 +2930,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5f086324-29a9-6cfb-4aed-829aafaa6ebe",
@@ -2851,7 +2958,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "7e84f118-c311-ab9f-5218-69e7201b5363",
@@ -2877,7 +2985,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ec1b4fbc-c26c-37c5-1b82-e497c433e174",
@@ -2901,7 +3010,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ddfd2cff-5677-9b87-2465-2aac6833a983",
@@ -2925,7 +3035,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "1e250208-2a97-6124-c86a-561d36e833c8",
@@ -2952,7 +3063,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "2042d4b0-c995-4ac9-95b0-3f39586b3d7f",
@@ -2977,7 +3089,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "685d683f-de1b-c9e5-8c5a-aeb8ea1f0d84",
@@ -3003,7 +3116,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "5f01620b-4ed4-6c8e-a1e9-ab509d0cbe8d",
@@ -3029,7 +3143,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "edff5363-5bab-afab-21e8-a17cd1649c4f",
@@ -3054,7 +3169,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "b73f5cd2-f20c-be2d-42eb-c42fe884fa51",
@@ -3080,7 +3196,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "2c85b8fb-23ab-053a-2c24-830ac4e8fc7b",
@@ -3107,7 +3224,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "91164ac1-5ff2-ecb3-dfd2-3b658d6ec17c",
@@ -3132,7 +3250,8 @@
     "is_duration": true,
     "supports_weight": true,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "7151da06-b96c-d8f6-b097-0714494cc8f8",
@@ -3158,7 +3277,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a7f325b2-1462-c8eb-1eda-f76fdf84b109",
@@ -3183,7 +3303,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "b7b3887c-a08d-afc2-c7b4-b6ca131d3034",
@@ -3208,7 +3329,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "f2819509-ea82-5a6f-d341-79aa98abb8cb",
@@ -3234,7 +3356,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "918dc615-c32d-1f9c-4118-905bd581a18e",
@@ -3260,7 +3383,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0f2b7a1a-8016-b216-f6e8-1692de21f619",
@@ -3284,7 +3408,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "88f8912c-85bc-c69b-f96f-540ad49ab44f",
@@ -3308,7 +3433,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "f82a6d84-5734-3c1c-c26b-bc82ebdd2a3f",
@@ -3334,7 +3460,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "daf5c626-561b-71c5-d965-d9660181815f",
@@ -3358,7 +3485,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "1d3c16d2-bc41-8259-118a-603bd8c6076e",
@@ -3382,7 +3510,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "a724a14c-8c0e-2ce6-1c59-1f72037e41d7",
@@ -3407,7 +3536,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ee0bb2d9-1cd5-62e3-0ba2-fce7d132aa28",
@@ -3432,7 +3562,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "28f2e77a-8fae-2ee4-a875-f73d981b613c",
@@ -3460,7 +3591,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "87ab833d-8a28-8a99-3095-cac17611b7ba",
@@ -3489,7 +3621,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "000be9c8-bf48-676a-b986-03edb98ea9d0",
@@ -3516,7 +3649,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "6880afd9-8ea0-03d6-7f1f-3f3f8109d13e",
@@ -3545,7 +3679,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "1a6ff642-c402-9a9c-1b70-49590a7b719f",
@@ -3575,7 +3710,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "91a20859-e1e6-ff3f-52fb-58616a09d9c8",
@@ -3603,7 +3739,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "df720ba6-aa39-3401-1181-cb2139674419",
@@ -3631,7 +3768,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "efdf25f2-b4e8-951a-68f8-6fd0af23f2b6",
@@ -3658,7 +3796,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "97f04a30-8fb7-dd16-b8ee-f2df4a89cf99",
@@ -3684,7 +3823,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0fdfef7e-f943-c4c1-263f-2ac57100da62",
@@ -3708,7 +3848,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "3d0eebb2-2e35-1c8c-d258-5931bd4dffc0",
@@ -3733,7 +3874,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "61f82cab-8868-cfc4-55e2-a234daf5f9a8",
@@ -3760,7 +3902,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "26cbb8e6-7e23-ab56-c25c-1e63d43fc28f",
@@ -3786,7 +3929,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "36a4185b-e34f-89b0-b727-281ebea7e876",
@@ -3810,7 +3954,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d3873959-94cc-c9c1-2ce4-33879d20e110",
@@ -3834,7 +3979,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "3fd3e59e-5a97-8b8a-10f8-f930a695f9c4",
@@ -3859,7 +4005,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d337683c-6f73-7936-bf72-63fd0e3605eb",
@@ -3885,7 +4032,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "25fde379-8b2b-8da8-edd9-2ed5a94fec7b",
@@ -3910,7 +4058,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "bd0dd626-f05b-e20f-1f91-59c4aa9da603",
@@ -3937,7 +4086,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "3e61b2ee-b254-7b62-4fd9-8a5687541e89",
@@ -3963,7 +4113,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "d120932d-b010-836c-3a94-75b7d0da70c2",
@@ -3989,7 +4140,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "6d3fb022-63d8-8d9f-dc91-a796632f855b",
@@ -4016,7 +4168,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "60485b83-6974-2abe-85be-4eca8c44dfbd",
@@ -4043,7 +4196,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "413439b1-6e9d-aefd-4d97-e3c671738bd2",
@@ -4071,7 +4225,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "728afa97-2c81-9690-2360-479f359c698e",
@@ -4096,7 +4251,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "23a960ae-0376-fed9-3c06-ef03d8a0dad5",
@@ -4120,7 +4276,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ab7bcad8-0705-9368-655f-ace823273811",
@@ -4144,7 +4301,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "b1b0aa97-09d3-3f30-6200-0912ecf54bed",
@@ -4170,7 +4328,8 @@
     "is_duration": false,
     "supports_weight": false,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "bf537de1-7348-c8ac-7d73-9acbc4a66376",
@@ -4196,7 +4355,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "1ea37c97-fd0f-d950-a181-562bdc38e797",
@@ -4223,7 +4383,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "4cd5f1d6-5bb8-f53a-b7da-3a1a3dd0f055",
@@ -4250,7 +4411,8 @@
     "is_duration": false,
     "supports_weight": true,
     "estimated_rep_duration": 0.4,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "0f7699a6-257d-cee0-c428-7709a3a44650",
@@ -4276,7 +4438,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "34413c63-13b5-6cfb-9735-4dd55d282e02",
@@ -4301,7 +4464,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "cb2114ad-3cf5-83f4-496c-858e85819ee1",
@@ -4323,7 +4487,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "e524b578-4844-793e-32cf-719a935f4b80",
@@ -4348,7 +4513,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 20,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "6de9d011-affb-d44d-13b6-d1038c69e92c",
@@ -4374,7 +4540,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "ac3e5eb8-a698-1118-b599-8c5dd845ad05",
@@ -4401,7 +4568,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "28a4ae35-c9f6-ec9b-5b94-208223cac7e3",
@@ -4426,7 +4594,8 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   },
   {
     "id": "cea7adb7-3523-8ff0-962a-fe07f520e85d",
@@ -4450,6 +4619,543 @@
     "is_duration": true,
     "supports_weight": false,
     "estimated_rep_duration": 30,
-    "bilateral_pair_id": null
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "4af05658-56ea-a71f-50be-6611fc4cd85c",
+    "name": "Easy Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1800,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "6578d6d5-a9a8-f0bf-9ee9-78fdba3d9b28",
+    "name": "Recovery Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1500,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "b717f3fb-9e9b-1cc2-d497-4a6211604669",
+    "name": "Long Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 5400,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "b1f09902-9cb9-6a8d-182c-9f91cdea6702",
+    "name": "Tempo Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1500,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "a8b128ea-f2fa-9c85-6097-8fe965baf052",
+    "name": "Threshold Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1200,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "70632c41-c478-a6ad-b822-370ccba1289d",
+    "name": "Progression Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 2400,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "1b17d4b6-c6d4-8f75-a781-2d389f50a3fe",
+    "name": "Interval Run (Track Repeats)",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": true,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 90,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "3b2b83bf-2989-8323-d25b-895c7772b040",
+    "name": "Fartlek Run",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 2400,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "3c6475a3-bd5c-55fe-d46d-21c70230a161",
+    "name": "Hill Repeats",
+    "muscle_groups": [
+      "quads",
+      "glutes",
+      "hamstrings",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": true,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 45,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "b853bd34-9a3b-9b60-9686-5f802b24a5be",
+    "name": "Strides",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio - plyometric",
+      "cardio"
+    ],
+    "equipment_required": [],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": true,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 20,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "77aafb45-c007-85ad-70b5-d0159ed8eba1",
+    "name": "Rowing Erg - Steady",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "lats",
+      "middle back",
+      "core"
+    ],
+    "joints_loaded": [
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio",
+      "total body"
+    ],
+    "equipment_required": [
+      "Rowing Erg"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1200,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "d647bade-00b3-ed3b-d7bb-cc81037d8aba",
+    "name": "Rowing Erg - Intervals",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "lats",
+      "middle back",
+      "core"
+    ],
+    "joints_loaded": [
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio",
+      "total body"
+    ],
+    "equipment_required": [
+      "Rowing Erg"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 90,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "0fa50909-e1ea-9da6-f7b0-289ce31d3735",
+    "name": "Stationary Bike - Steady",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "joints_loaded": [
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio"
+    ],
+    "equipment_required": [
+      "Stationary Bike"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1200,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "58489f8a-c576-76c3-9dbc-c43f554a707e",
+    "name": "Stationary Bike - Intervals",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "joints_loaded": [
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio"
+    ],
+    "equipment_required": [
+      "Stationary Bike"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 60,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "8e736af0-59a9-3e92-87d7-b396b3da8b50",
+    "name": "Elliptical - Steady",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio"
+    ],
+    "equipment_required": [
+      "Elliptical"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1200,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "76def2e2-e095-5b85-b363-2092cf3e5865",
+    "name": "Assault Bike Intervals",
+    "muscle_groups": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "deltoids",
+      "lats",
+      "core"
+    ],
+    "joints_loaded": [
+      "knee",
+      "hip",
+      "shoulder"
+    ],
+    "movement_patterns": [
+      "cardio",
+      "total body"
+    ],
+    "equipment_required": [
+      "Assault Bike"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 30,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
+  },
+  {
+    "id": "2e38e12a-20f5-5419-39dc-1501f195a3d6",
+    "name": "Treadmill Walk - Incline",
+    "muscle_groups": [
+      "quads",
+      "glutes",
+      "hamstrings",
+      "calves",
+      "core"
+    ],
+    "joints_loaded": [
+      "ankle",
+      "knee",
+      "hip"
+    ],
+    "movement_patterns": [
+      "cardio - locomotion",
+      "cardio"
+    ],
+    "equipment_required": [
+      "Treadmill"
+    ],
+    "is_bilateral": true,
+    "side": null,
+    "priority_tier": 2,
+    "is_reps": false,
+    "is_duration": true,
+    "supports_weight": false,
+    "estimated_rep_duration": 1200,
+    "bilateral_pair_id": null,
+    "tier": "expanded"
   }
 ]

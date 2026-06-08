@@ -275,7 +275,19 @@ describe("U3 — disabled (catalog toggle) rule", () => {
     expect(res.included.some((i) => i.exerciseId === id)).toBe(false);
     const rec = res.excluded.find((e) => e.exerciseId === id);
     expect(rec?.rule).toBe("disabled");
-    expect(rec?.reason).toMatch(/turned off/i);
+    expect(rec?.reason).toMatch(/not in the active catalog/i);
+  });
+
+  it("words the disabled reason for core mode when catalogMode is passed", () => {
+    const id = aSafeIncludedId();
+    const res = safetyFilter({
+      graph,
+      constraints,
+      disabledIds: new Set([id]),
+      catalogMode: "core",
+    });
+    const rec = res.excluded.find((e) => e.exerciseId === id);
+    expect(rec?.reason).toMatch(/not in the core catalog/i);
   });
 
   it("an empty disabledIds set leaves the same exercise included (default-enabled)", () => {

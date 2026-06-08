@@ -49,12 +49,16 @@ export interface ApplyEnv {
   constraints: MemberConstraints;
   resolver: Resolver;
   /**
-   * Exercise ids the coach has turned OFF in the catalog. The server-side
-   * authority: every generate / retarget / swap re-gate here forwards this set,
-   * so a disabled exercise is never produced or persisted — even if a stale
-   * client "approved" it. Read live per request by `buildEnv` (actions.ts).
+   * Exercise ids excluded by the active catalog mode (every expanded exercise in
+   * core mode; empty in expanded mode). The server-side authority: every generate
+   * / retarget / swap re-gate here forwards this set, so an out-of-catalog
+   * exercise is never produced or persisted — even if a stale client "approved"
+   * it. Read live per request by `buildEnv` (actions.ts).
    */
   disabledIds?: ReadonlySet<string>;
+  /** The active catalog mode (carried for completeness/consistency; the gate
+   * behavior is fully determined by `disabledIds`). */
+  catalogMode?: "core" | "expanded";
 }
 
 export interface ApplyProposalInput {

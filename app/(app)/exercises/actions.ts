@@ -1,62 +1,29 @@
 "use server";
 
 /**
- * Server action for the catalog on/off toggles (U6).
+ * Server action for the GLOBAL catalog mode toggle (M3).
  *
- * A thin `"use server"` marshaller in the `build/actions.ts` spirit: it resolves
- * the kernel graph + sqlite handle, validates the target is a REAL, non-synthetic
- * exercise node (a synthetic/history id or an unknown id can never be a generator
- * candidate, so toggling it is meaningless), then persists the flip via the
- * settings store. The disabled set is read live by the safety layer (U4), so no
- * kernel reset is needed — the toggle takes effect on the next action.
+ * A thin `"use server"` marshaller: validate the requested mode, persist it via
+ * the settings store, and revalidate the page. The disabled set the safety layer
+ * consults is recomputed live from the mode on the next action (see
+ * computeModeDisabledIds), so no kernel reset is needed.
  */
 
 import { revalidatePath } from "next/cache";
 import { getSqlite } from "@/src/lib/db/client";
-import { getGraphKernel } from "@/src/lib/graph/kernel";
-import { setExerciseEnabled } from "@/src/lib/db/exercise-settings";
+import { setCatalogMode, type CatalogMode } from "@/src/lib/db/catalog-settings";
 
-export interface ToggleExerciseInput {
-  exerciseId: string;
-  enabled: boolean;
-}
-
-export type ToggleExerciseResult =
-  | { ok: true; exerciseId: string; enabled: boolean }
+export type SetCatalogModeResult =
+  | { ok: true; mode: CatalogMode }
   | { ok: false; reason: string };
 
-export async function toggleExercise(
-  input: ToggleExerciseInput,
-): Promise<ToggleExerciseResult> {
-  const { exerciseId, enabled } = input;
-
-  if (typeof exerciseId !== "string" || exerciseId.length === 0) {
-    return { ok: false, reason: "exerciseId is required" };
+export async function setCatalogModeAction(
+  mode: CatalogMode,
+): Promise<SetCatalogModeResult> {
+  if (mode !== "core" && mode !== "expanded") {
+    return { ok: false, reason: `unknown catalog mode "${String(mode)}"` };
   }
-  if (typeof enabled !== "boolean") {
-    return { ok: false, reason: "enabled must be a boolean" };
-  }
-
-  const sqlite = getSqlite();
-  const { graph } = getGraphKernel(sqlite);
-  const node = graph.node(exerciseId);
-
-  // Only real catalog exercises are togglable. Reject unknown ids and
-  // synthetic/history nodes — neither is ever a candidate, so a toggle on them
-  // would be a no-op that silently misleads the coach.
-  if (!node || node.type !== "exercise") {
-    return { ok: false, reason: `"${exerciseId}" is not a catalog exercise` };
-  }
-  if (node.props?.synthetic === true) {
-    return {
-      ok: false,
-      reason: `"${node.label}" is a workout-history entry, not a togglable catalog exercise`,
-    };
-  }
-
-  setExerciseEnabled(sqlite, exerciseId, enabled);
-  // The page is force-dynamic, but revalidate so a soft navigation also reflects
-  // the new state immediately.
+  setCatalogMode(getSqlite(), mode);
   revalidatePath("/exercises");
-  return { ok: true, exerciseId, enabled };
+  return { ok: true, mode };
 }

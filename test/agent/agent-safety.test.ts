@@ -332,39 +332,40 @@ describe("query_movement_graph — safetyPath for the inline viz", () => {
   });
 });
 
-describe("U4 — agent tools honor the catalog disabled set (chat path)", () => {
-  /** ctx with `safeId` turned OFF in the catalog. */
-  function disabledCtx(): AgentContext {
-    return { ...ctx, disabledIds: new Set([safeId]) };
+describe("M2 — agent tools honor the catalog mode's disabled set (chat path)", () => {
+  /** ctx with `safeId` OUT of the active catalog (core mode), as buildContext
+   * produces it from computeModeDisabledIds. */
+  function coreModeCtx(): AgentContext {
+    return { ...ctx, disabledIds: new Set([safeId]), catalogMode: "core" };
   }
 
-  it("list_safe_exercises omits a disabled exercise", () => {
-    const off = disabledCtx();
+  it("list_safe_exercises omits an out-of-catalog exercise", () => {
+    const off = coreModeCtx();
     const ans = handleListSafeExercises(off, {});
     expect(ans.exercises.some((e) => e.exerciseId === safeId)).toBe(false);
-    // And it IS present when nothing is disabled (proves the toggle is the cause).
+    // And it IS present when the full catalog is active (proves the mode is the cause).
     const on = handleListSafeExercises(ctx, {});
     expect(on.exercises.some((e) => e.exerciseId === safeId)).toBe(true);
   });
 
-  it("propose_edit swap to a disabled exercise is blocked with a turned-off reason", () => {
-    const res = handleProposeEdit(disabledCtx(), {
+  it("propose_edit swap to an out-of-catalog exercise is blocked with a catalog reason", () => {
+    const res = handleProposeEdit(coreModeCtx(), {
       target: "mon",
       op: "swap",
       exerciseId: safeId,
     });
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.reason).toMatch(/turned off|safe set/i);
+    if (!res.ok) expect(res.reason).toMatch(/core catalog|active catalog|safe set/i);
   });
 
-  it("the same swap is allowed when nothing is disabled (toggle is the only difference)", () => {
+  it("the same swap is allowed when the full catalog is active (mode is the only difference)", () => {
     const res = handleProposeEdit(ctx, { target: "mon", op: "swap", exerciseId: safeId });
     expect(res.ok).toBe(true);
   });
 
-  it("query_movement_graph reports a disabled exercise as not safe with a turned-off reason", () => {
-    const ans = handleQueryMovementGraph(disabledCtx(), { query: safeId });
+  it("query_movement_graph reports an out-of-catalog exercise as not safe with a catalog reason", () => {
+    const ans = handleQueryMovementGraph(coreModeCtx(), { query: safeId });
     expect(ans.exerciseSafety?.safe).toBe(false);
-    expect(ans.exerciseSafety?.reason).toMatch(/turned off/i);
+    expect(ans.exerciseSafety?.reason).toMatch(/core catalog|active catalog/i);
   });
 });

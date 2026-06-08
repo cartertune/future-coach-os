@@ -89,6 +89,10 @@ interface ExerciseRow {
   supports_weight: boolean;
   estimated_rep_duration: number;
   bilateral_pair_id: string | null;
+  /** "core" = the original 50-exercise catalog; "expanded" = everything added
+   * later. The global catalog toggle (core mode) restricts the agent's candidate
+   * pool to the core tier. */
+  tier: "core" | "expanded";
 }
 
 interface MemberContext {
@@ -192,6 +196,7 @@ function buildCatalog(g: GraphBuilder, exercises: ExerciseRow[]): void {
       label: ex.name,
       props: {
         sourced: "catalog",
+        tier: ex.tier,
         muscle_groups: ex.muscle_groups,
         joints_loaded: ex.joints_loaded,
         movement_patterns: ex.movement_patterns,

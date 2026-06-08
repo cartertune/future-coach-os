@@ -143,7 +143,7 @@ describe("U8 — per-child safety gate", () => {
     expect(res.safe).toBe(true);
   });
 
-  it("gateChildExercises blocks a catalog-disabled exercise (U4 disabledIds forward)", () => {
+  it("gateChildExercises blocks an out-of-catalog exercise (disabledIds forward)", () => {
     const res = gateChildExercises(
       graph,
       constraints,
@@ -153,7 +153,7 @@ describe("U8 — per-child safety gate", () => {
     expect(res.safe).toBe(false);
     if (!res.safe) {
       expect(res.offendingExerciseId).toBe(safeId);
-      expect(res.reason).toMatch(/turned off/i);
+      expect(res.reason).toMatch(/active catalog|core catalog/i);
     }
   });
 

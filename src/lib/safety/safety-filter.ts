@@ -37,13 +37,21 @@ export interface SafetyFilterArgs {
   /** Candidate exercise ids to consider. Defaults to all real (non-synthetic) exercises. */
   candidateIds?: string[];
   /**
-   * Exercise ids the coach has turned OFF in the catalog (`enabled = 0`). These
-   * are excluded with a first-class `disabled` rule (not silently dropped), so
-   * the gate and the agent tools report them as "turned off", not as a confusing
-   * not-in-safe-set absence. Read live per call by the caller from
-   * `exercise_settings`; the filter itself stays pure and never touches the DB.
+   * Exercise ids excluded from the candidate pool by the active CATALOG MODE.
+   * In "core" mode this is every non-core (expanded) exercise; in "expanded" mode
+   * it is empty. Excluded with a first-class `disabled` rule (not silently
+   * dropped), so the gate and the agent tools report them as "not in the active
+   * catalog", not as a confusing not-in-safe-set absence. Computed live per call
+   * by the caller from the catalog mode; the filter stays pure and never touches
+   * the DB.
    */
   disabledIds?: ReadonlySet<string>;
+  /**
+   * The active catalog mode, used only to word the `disabled` rule's reason
+   * string ("not in the core catalog (expanded mode is off)"). Does NOT affect
+   * which ids are excluded — that is fully determined by `disabledIds`.
+   */
+  catalogMode?: "core" | "expanded";
   request?: SafetyRequest;
 }
 
@@ -124,6 +132,7 @@ export function safetyFilter({
   constraints,
   candidateIds,
   disabledIds,
+  catalogMode,
   request,
 }: SafetyFilterArgs): SafetyResult {
   const candidates = candidateIds ?? realExerciseIds(graph);
@@ -156,16 +165,19 @@ export function safetyFilter({
       continue;
     }
 
-    // Coach turned this exercise OFF in the catalog. Fires before the safety
-    // gates so the coach-intent reason surfaces (an exercise can be both
-    // disabled AND injury-unsafe; "you turned it off" is the more actionable
-    // verdict). First-class rule, not a silent pool subtraction — the gate and
-    // the agent tools report it as "turned off", not as a missing candidate.
+    // Excluded by the active catalog mode (core mode → expanded exercises are out
+    // of pool). Fires before the safety gates so the catalog-scope reason
+    // surfaces (an exercise can be both out-of-catalog AND injury-unsafe; "not in
+    // the active catalog" is the more actionable verdict). First-class rule, not a
+    // silent pool subtraction — the gate and the agent tools report it explicitly.
     if (disabled.has(exId)) {
       excluded.push({
         exerciseId: exId,
         rule: "disabled",
-        reason: `"${node.label}" is turned off in the catalog`,
+        reason:
+          catalogMode === "core"
+            ? `"${node.label}" is not in the core catalog (expanded mode is off)`
+            : `"${node.label}" is not in the active catalog`,
         path: [],
       });
       excludedIds.add(exId);

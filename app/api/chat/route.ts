@@ -1,7 +1,7 @@
 import { convertToModelMessages, type UIMessage } from "ai";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
-import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
+import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
 import { runCoach } from "@/src/lib/agent/coach-agent";
 import type { AgentContext } from "@/src/lib/agent/tools";
 
@@ -20,10 +20,12 @@ function buildContext(): AgentContext {
     | { data: string }
     | undefined;
   const member = memberRow ? JSON.parse(memberRow.data) : {};
-  // Read the catalog toggle set live (NOT from the kernel memo) so a toggle takes
-  // effect on the very next chat turn without a restart.
-  const disabledIds = readDisabledExerciseIds(sqlite);
-  return { graph, constraints, resolver, member, disabledIds };
+  // Read the catalog mode live (NOT from the kernel memo) so a mode flip takes
+  // effect on the very next chat turn without a restart. In core mode the
+  // disabled set is every expanded exercise; in expanded mode it is empty.
+  const catalogMode = readCatalogMode(sqlite);
+  const disabledIds = computeModeDisabledIds(graph, catalogMode);
+  return { graph, constraints, resolver, member, disabledIds, catalogMode };
 }
 
 export async function POST(req: Request) {

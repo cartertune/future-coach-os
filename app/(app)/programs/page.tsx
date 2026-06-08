@@ -1,6 +1,6 @@
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
-import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
+import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export default function ProgramsPage() {
     graph,
     constraints,
     resolver,
-    disabledIds: readDisabledExerciseIds(sqlite),
+    disabledIds: computeModeDisabledIds(graph, readCatalogMode(sqlite)),
   });
 
   return (

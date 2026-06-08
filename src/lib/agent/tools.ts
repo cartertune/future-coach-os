@@ -89,12 +89,15 @@ export interface AgentContext {
   /** Member-context payload (the verbatim member-context.json), for retrieval. */
   member: Record<string, unknown>;
   /**
-   * Exercise ids the coach has turned OFF in the catalog. Read live per request
-   * from `exercise_settings` and threaded into every safety call so the agent
-   * never lists, proposes, or verifies a disabled exercise as safe. Omitted in
-   * tests means "nothing off".
+   * Exercise ids excluded by the active catalog mode (every expanded exercise in
+   * core mode; empty in expanded mode). Read live per request and threaded into
+   * every safety call so the agent never lists, proposes, or verifies an
+   * out-of-catalog exercise as safe. Omitted in tests means "full catalog".
    */
   disabledIds?: ReadonlySet<string>;
+  /** The active catalog mode, used to word the disabled-rule reason the agent
+   * relays ("not in the core catalog"). Omitted defaults to the generic wording. */
+  catalogMode?: "core" | "expanded";
 }
 
 // ── query_movement_graph ─────────────────────────────────────────────────────
@@ -155,6 +158,7 @@ export function handleQueryMovementGraph(
       graph: ctx.graph,
       constraints: ctx.constraints,
       disabledIds: ctx.disabledIds,
+      catalogMode: ctx.catalogMode,
     });
     const excluded = safety.excluded.find((e) => e.exerciseId === input.query);
     const probe: ExerciseInstance = {
@@ -255,6 +259,7 @@ export function handleListSafeExercises(
     graph: ctx.graph,
     constraints: ctx.constraints,
     disabledIds: ctx.disabledIds,
+    catalogMode: ctx.catalogMode,
   });
   const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
   // Member-derived "safe" wording (don't hardcode "knee-safe" — a future member

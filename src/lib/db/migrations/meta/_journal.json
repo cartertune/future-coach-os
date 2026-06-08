@@ -15,6 +15,20 @@
       "when": 1780950052996,
       "tag": "0001_faithful_kid_colt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1780954472429,
+      "tag": "0002_absent_ben_urich",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1780954503101,
+      "tag": "0003_dashing_iceman",
+      "breakpoints": true
     }
   ]
 }
