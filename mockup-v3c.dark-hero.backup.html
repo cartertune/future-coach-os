@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COACH·OS — M. ARANDA · v3c (SOFT PREMIUM NEUMORPHIC · CHARCOAL HERO)</title>
+<style>
+  /* ============================================================
+     COACH·OS v3c — SOFT PREMIUM NEUMORPHIC (Direction C)
+     Warm off-white canvas. Pure-white floating rounded cards.
+     Glossy charcoal CENTER hero. Color as small precise signals:
+     friendly green (on-track), warm amber (watch), restrained
+     red-orange (alert only). Structure carried by soft shadow +
+     elevation, NOT gridlines. Baked into :root; no theming.
+     ============================================================ */
+  :root{
+    /* ---- surfaces (warm grey canvas, pure-white floating cards) ---- */
+    --bg:#f3f2f0;                 /* warm off-white canvas */
+    --bg-deep:#eceae7;            /* slightly deeper canvas pockets / recesses */
+    --panel:#ffffff;             /* pure-white card surface (sides) */
+    --panel2:#f7f6f4;            /* faint warm sub-band inside light cards */
+    --panel3:#f1efec;            /* recessed neumorphic well (tracks, insets) */
+    --seam:#ece9e5;              /* hairline seam — NEARLY VANISHES */
+    --seam2:#f1efec;             /* even fainter inner seam */
+
+    /* ---- DARK HERO surfaces (center artifact) ---- */
+    --hero:#1c1d22;              /* glossy near-black charcoal hero base */
+    --hero-2:#23242a;            /* embossed dark sub-panel face */
+    --hero-3:#191a1e;            /* recessed dark well */
+    --hero-rim:#34353c;          /* faint top inner-highlight rim on dark */
+    --hero-seam:#2c2d34;         /* hairline divider on the dark hero */
+    --hero-sheen:rgba(255,255,255,0.05); /* radial gloss highlight */
+    --on-hero:#f4f3f1;           /* primary light ink on dark hero */
+    --on-hero-2:#b9b9bf;         /* secondary light ink on dark */
+    --on-hero-3:#7f8088;         /* muted/label ink on dark */
+    --on-hero-4:#5a5b63;         /* faintest ink on dark */
+
+    /* ---- text ramp (T1 ink primary -> T4 faint) — on LIGHT ---- */
+    --ink:#23242a;               /* bold dark heading ink */
+    --ink2:#5b5c64;              /* muted gray subtext */
+    --ink3:#8d8e96;              /* tertiary / quiet labels */
+    --ink4:#b7b7bd;              /* faint metadata */
+    --mono:#6c6d74;
+    --mono2:#9b9ba1;
+
+    /* ---- PRIMARY accent: keep sage as a calm tie-in, BUT signals lead ---- */
+    --accent:#7f9b86;            /* calm sage (selection wash, secondary) */
+    --accent-ink:#3c4d40;
+    --accent-rgb:127,155,134;
+
+    /* ---- NEW COLOR SIGNALS (reference-faithful, friendly + precise) ---- */
+    --green:#34b27b;             /* friendly on-track green (progress, +badge) */
+    --green-ink:#1f7a52;         /* green text on tint */
+    --green-rgb:52,178,123;
+    --green-soft:#e6f6ee;        /* soft green pill background */
+
+    --amber:#f0a64a;             /* warm amber / orange (watch, 2ndary progress) */
+    --amber-ink:#9a6212;
+    --amber-rgb:240,166,74;
+    --amber-soft:#fdf1e1;        /* soft amber pill background */
+
+    --red:#e8654e;               /* restrained red-orange — genuine alerts ONLY */
+    --red-ink:#b23a26;
+    --red-rgb:232,101,78;
+    --red-soft:#fdeae6;          /* soft red pill background */
+
+    /* ---- ON-DARK signal variants (grafted from Direction B) ---- */
+    /* pure-saturation greens go muddy on #1c1d22 — these are tuned for the hero */
+    --green-on-dark:#5cc78f;
+    --amber-on-dark:#f0a64e;
+    --red-on-dark:#f0795f;
+    --accent-on-dark:#9fc0aa;     /* sage proposal cue tuned for dark hero tiles */
+
+    /* ---- misc surfaces ---- */
+    --pill-br:transparent;        /* pills use soft tint, not borders */
+    --scroll-thumb:#dcd9d4;
+    --center-bg:var(--hero);     /* center artifact column == DARK HERO */
+    --center-head-bg:var(--hero);/* header is part of the hero, glossy top */
+
+    /* ---- status pill family (re-tinted; soft capsule backgrounds) ---- */
+    --st-flag:var(--red-ink);        --st-flag-br:transparent;        --st-flag-bg:var(--red-soft);
+    --st-decline:var(--amber-ink);   --st-decline-br:transparent;     --st-decline-bg:var(--amber-soft);
+    --st-constraint:#6c6d74;         --st-constraint-br:transparent;  --st-constraint-bg:#f0eeeb;
+    --st-safe:var(--green-ink);      --st-safe-br:transparent;        --st-safe-bg:var(--green-soft);
+    --st-elevated:var(--amber-ink);  --st-elevated-br:transparent;    --st-elevated-bg:var(--amber-soft);
+
+    /* ---- typography (system sans; sentence-case body, uppercase ONLY tiny labels) ---- */
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --font-display: var(--font-sans);
+    --label-font: var(--font-sans);
+    --label-transform: uppercase;   /* still uppercase, but RESERVED for tiny labels/badges only */
+    --label-spacing: 0.12em;
+    --weight-label: 700;
+    --weight-title: 700;            /* bold dark headings */
+
+    /* ---- shape / borders (very rounded; hairlines nearly vanish) ---- */
+    --radius: 14px;
+    --radius-md: 18px;
+    --radius-lg: 22px;
+    --radius-xl: 26px;
+    --border-w: 1px;
+    --seam-w: 1px;
+
+    /* ---- DEPTH: neumorphic dual-shadow tokens (soft, diffuse, low-contrast) ---- */
+    --shadow: 0 1px 2px rgba(40,38,34,0.03);
+    --shadow-card: 0 10px 26px -12px rgba(40,38,34,0.18), 0 2px 6px -2px rgba(40,38,34,0.06), 0 0 0 1px rgba(255,255,255,0.6) inset;
+    --shadow-card-hover: 0 16px 36px -12px rgba(40,38,34,0.24), 0 3px 10px -2px rgba(40,38,34,0.08), 0 0 0 1px rgba(255,255,255,0.7) inset;
+    --shadow-pop: 0 22px 48px -16px rgba(40,38,34,0.30), 0 6px 16px -6px rgba(40,38,34,0.12);
+    --shadow-pill: 0 2px 6px -2px rgba(40,38,34,0.14), 0 0 0 1px rgba(255,255,255,0.55) inset;
+    /* recessed neumorphic WELL (tracks, inset zoom buttons on dark): inner dual */
+    --inset-well: inset 0 2px 4px rgba(40,38,34,0.10), inset 0 -1px 1px rgba(255,255,255,0.7);
+    /* DARK hero embossing: top inner highlight + bottom inner shadow */
+    --hero-emboss: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -14px 30px -18px rgba(0,0,0,0.55);
+    --hero-card-shadow: 0 14px 30px -14px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    --hero-inset-btn: inset 0 2px 4px rgba(0,0,0,0.45), inset 0 -1px 1px rgba(255,255,255,0.07);
+
+    --ui-scale: 1.0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-sans);
+    font-size:calc(13px * var(--ui-scale));
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow:hidden;
+  }
+  .mono{ font-family:var(--font-mono);font-variant-numeric:tabular-nums; }
+
+  /* ============================================================
+     SHARED TYPE SCALE — four explicit tiers (soft hierarchy)
+     ============================================================ */
+  .t0{ font-size:19px;font-family:var(--font-display);font-weight:700;letter-spacing:-0.01em;color:var(--ink);line-height:1.25; }
+  .t1{ font-size:13px;font-weight:600;color:var(--ink);line-height:1.45; }
+  .t2{ font-size:11.5px;font-weight:400;color:var(--ink2);line-height:1.6; }
+  .lbl{           /* T3 */
+    font-family:var(--label-font);
+    text-transform:var(--label-transform);
+    letter-spacing:0.1em;
+    font-weight:700;
+    font-size:9px;
+    color:var(--ink3);
+  }
+  .lbl-dim{ color:var(--ink4); }
+  .kick{          /* 8.5px kicker, breadcrumb-in-title */
+    font-family:var(--label-font);
+    text-transform:var(--label-transform);letter-spacing:0.1em;
+    font-weight:700;
+    font-size:8.5px;color:var(--ink3);
+  }
+  .deriv{         /* provenance derive-tag — quietest text */
+    font-size:8.5px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;
+    color:var(--ink3);text-transform:var(--label-transform);display:inline-flex;gap:6px;align-items:center;
+  }
+  .deriv b{ color:var(--ink2);font-weight:700; }
+
+  /* ----- status pills (soft tinted capsules — NO borders) ----- */
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:var(--label-font);
+    text-transform:var(--label-transform);letter-spacing:0.1em;
+    font-weight:700;
+    font-size:8.5px;line-height:1;
+    padding:5px 10px 4px;
+    border:0;
+    background:var(--st-constraint-bg);
+    color:var(--ink2);
+    white-space:nowrap;
+    border-radius:999px;
+    box-shadow:none;
+  }
+  .pill.flag{ color:var(--st-flag); background:var(--st-flag-bg); }
+  .pill.flag::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--red);display:inline-block;}
+  .pill.decline{ color:var(--st-decline); background:var(--st-decline-bg); }
+  .pill.constraint{ color:var(--st-constraint); background:var(--st-constraint-bg); }
+  .pill.safe{ color:var(--st-safe); background:var(--st-safe-bg); }       /* on-track GREEN */
+  .pill.elevated{ color:var(--st-elevated); background:var(--st-elevated-bg); } /* watch AMBER */
+  .pill.proposed{ color:var(--accent-ink); background:rgba(var(--accent-rgb),0.16); }
+  .pill.proposed::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent);display:inline-block;}
+  .pill.accent{ color:var(--green-ink); background:var(--green-soft); }   /* APPLIED == green confirm */
+
+  /* reference-style "+%" delta badge utility */
+  .delta{
+    display:inline-flex;align-items:center;gap:3px;
+    font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:0.02em;
+    padding:3px 7px;border-radius:999px;
+    background:var(--green-soft);color:var(--green-ink);
+  }
+  .delta.dn{ background:var(--amber-soft);color:var(--amber-ink); }
+  .delta::before{ content:"▲";font-size:7px; }
+  .delta.dn::before{ content:"▼"; }
+
+  /* ============ SHELL ============ */
+  .shell{ height:100vh;width:100vw;display:flex;flex-direction:column;background:var(--bg); }
+
+  /* ---- top app nav (multi-page coaching app) ---- */
+  .appnav{
+    height:58px;min-height:58px;flex:0 0 58px;
+    display:flex;align-items:stretch;
+    border-bottom:0;
+    box-shadow:0 1px 0 rgba(40,38,34,0.04);
+    background:var(--bg);
+    padding:0 22px;
+  }
+  .appnav .brand{
+    display:flex;align-items:center;gap:10px;flex:0 0 auto;
+    padding-right:18px;margin-right:6px;border-right:0;
+  }
+  .appnav .brand .mark{
+    font-family:var(--font-display);
+    font-size:12px;font-weight:700;letter-spacing:0.16em;color:var(--ink);text-transform:var(--label-transform);
+  }
+  .appnav .brand .mark b{ color:var(--green);font-weight:700; }
+  .appnav .tabs{ display:flex;align-items:center;gap:4px; }
+  .appnav .tab{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 16px;background:transparent;border:0;cursor:pointer;
+    font-family:var(--label-font);
+    font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:var(--label-transform);
+    color:var(--ink3);border-bottom:0;border-radius:999px;height:auto;align-self:center;
+    transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+  }
+  .appnav .tab .tn{ font-family:var(--font-mono);font-size:8px;color:var(--ink4);letter-spacing:0.1em; }
+  .appnav .tab:hover{ color:var(--ink2);background:var(--panel2); }
+  .appnav .tab.active{ color:var(--ink);background:var(--panel);box-shadow:var(--shadow-pill); }
+  .appnav .tab.active .tn{ color:var(--green); }
+  .appnav .nav-right{ margin-left:auto;display:flex;align-items:center;gap:18px; }
+  .appnav .member-chip{
+    font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.04em;color:var(--ink3);
+    display:flex;align-items:center;gap:7px;text-transform:var(--label-transform);
+  }
+  .appnav .member-chip b{ color:var(--ink);font-weight:700; }
+  .appnav .login{
+    font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:var(--label-transform);
+    color:var(--ink2);background:var(--panel);border:0;border-radius:999px;
+    padding:8px 18px;cursor:pointer;box-shadow:var(--shadow-pill);transition:box-shadow .15s ease,color .15s ease;
+  }
+  .appnav .login:hover{ color:var(--ink);box-shadow:var(--shadow-card); }
+
+  /* ---- body 3 columns: spine | artifact | coach ---- */
+  .cols{
+    display:grid;
+    grid-template-columns:52px 1fr 27%;
+    flex:1 1 auto;
+    min-height:0;
+    gap:0;
+    background:var(--bg);
+    transition:grid-template-columns .26s ease;
+  }
+  .cols.rail-open{ grid-template-columns:23% 1fr 27%; }
+  .col{ display:flex;flex-direction:column;min-height:0;min-width:0;position:relative; }
+  .col.left{ border-right:0;background:var(--bg);padding:14px 12px 14px 16px; }
+  .col.center{ border-right:0;background:var(--bg);padding:14px 14px 14px 14px; }
+
+  .scroll{ overflow-y:auto;overflow-x:hidden;flex:1;min-height:0; }
+  .scroll::-webkit-scrollbar,.fly-body::-webkit-scrollbar,.rail-scroll::-webkit-scrollbar,.chatscroll::-webkit-scrollbar{ width:9px;height:9px; }
+  .scroll::-webkit-scrollbar-thumb,.fly-body::-webkit-scrollbar-thumb,.rail-scroll::-webkit-scrollbar-thumb,.chatscroll::-webkit-scrollbar-thumb{ background:var(--scroll-thumb);border-radius:999px;border:2px solid transparent;background-clip:padding-box; }
+  .scroll::-webkit-scrollbar-thumb:hover,.fly-body::-webkit-scrollbar-thumb:hover,.rail-scroll::-webkit-scrollbar-thumb:hover,.chatscroll::-webkit-scrollbar-thumb:hover{ background:var(--ink4);background-clip:padding-box; }
+  .scroll::-webkit-scrollbar-track,.fly-body::-webkit-scrollbar-track,.rail-scroll::-webkit-scrollbar-track,.chatscroll::-webkit-scrollbar-track{ background:transparent; }
+  /* dark hero scrollbar (grafted from Direction A) — light track looks wrong on charcoal */
+  .col.center .scroll::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.16);background-clip:padding-box; }
+  .col.center .scroll::-webkit-scrollbar-thumb:hover{ background:rgba(255,255,255,0.28);background-clip:padding-box; }
+
+  /* ============ LEFT : 01 MEMBER — SPINE ============ */
+  /* spine becomes a floating white card on the canvas */
+  .spine{
+    display:flex;flex-direction:column;align-items:center;
+    height:100%;padding:14px 6px;gap:0;
+    background:var(--panel);
+    border-radius:var(--radius-md);
+    box-shadow:var(--shadow-card);
+  }
+  /* expand-rail control */
+  .spine-top{
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    padding-bottom:10px;margin-bottom:8px;border-bottom:0;width:100%;
+  }
+  .spine-expand{
+    font-family:var(--font-mono);font-size:12px;letter-spacing:0.02em;
+    color:var(--ink3);background:var(--panel2);border:0;
+    width:30px;height:28px;border-radius:12px;cursor:pointer;line-height:1;
+    display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-pill);transition:box-shadow .15s ease,color .15s ease;
+  }
+  .spine-expand:hover{ color:var(--ink);box-shadow:var(--shadow-card); }
+  .spine-id{
+    writing-mode:vertical-rl;text-orientation:mixed;
+    font-family:var(--label-font);font-size:8px;font-weight:700;letter-spacing:0.18em;
+    color:var(--ink4);text-transform:var(--label-transform);
+  }
+  /* glyph stack — colored rounded APP-ICON chips */
+  .spine-glyphs{ display:flex;flex-direction:column;align-items:center;gap:8px;width:100%; }
+  .gbtn{
+    width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:9px 0 8px;background:transparent;border:0;border-left:0;border-radius:14px;
+    cursor:pointer;color:var(--ink3);transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+  }
+  .gbtn .gly{
+    display:flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:10px;
+    background:var(--panel2);
+    box-shadow:var(--shadow-pill);
+    font-size:14px;line-height:1;color:var(--ink2);
+    transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+  }
+  .gbtn .gtk{ font-family:var(--label-font);font-size:8px;font-weight:700;letter-spacing:0.08em;text-transform:var(--label-transform); }
+  .gbtn:hover{ color:var(--ink);background:transparent; }
+  .gbtn:hover .gly{ box-shadow:var(--shadow-card);color:var(--ink); }
+  .gbtn.active{ color:var(--accent-ink);background:transparent; }
+  .gbtn.active .gly{
+    background:rgba(var(--accent-rgb),0.16);
+    color:var(--accent-ink);
+    box-shadow:var(--inset-well);
+  }
+  /* reference-faithful per-glyph chip tints (colored app-icon set) */
+  .gbtn:nth-child(1) .gly{ color:var(--green-ink); }     /* anatomy */
+  .gbtn:nth-child(2) .gly{ color:#5b8def; }              /* graph (calm blue) */
+  .gbtn:nth-child(3) .gly{ color:var(--amber-ink); }     /* labs */
+  .gbtn:nth-child(4) .gly{ color:#9a6ce0; }              /* signals (calm violet) */
+  .gbtn:nth-child(5) .gly{ color:var(--ink2); }          /* history */
+  /* active flag dots at spine foot */
+  .spine-flags{ margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:12px;border-top:0;width:100%; }
+  .fdot{ display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink3); }
+  .fdot .dt{ width:7px;height:7px;border-radius:50%; }
+  .fdot.pfp .dt{ background:var(--red); }
+  .fdot.ham .dt{ border:1px solid var(--amber);background:transparent; }
+  .fdot .ft{ font-family:var(--label-font);font-size:7px;font-weight:700;letter-spacing:0.08em;writing-mode:vertical-rl;text-orientation:mixed;text-transform:var(--label-transform); }
+  .fdot.pulse .dt{ box-shadow:0 0 0 4px rgba(var(--red-rgb),0.22); }
+  .fdot.pulse{ color:var(--red-ink); }
+
+  /* ----- FLYOVER panel (absolute, overlaps artifact) ----- */
+  .flyover{
+    position:absolute;top:14px;left:64px;width:320px;height:calc(100% - 28px);
+    background:var(--panel);border-right:0;
+    border-radius:var(--radius-md);
+    box-shadow:var(--shadow-pop);
+    display:none;flex-direction:column;z-index:40;min-height:0;overflow:hidden;
+  }
+  .flyover.on{ display:flex; }
+  .cols.rail-open .flyover{ display:none !important; }
+  .fly-head{
+    height:44px;min-height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;border-bottom:1px solid var(--seam);background:transparent;
+  }
+  .fly-head .fl{ letter-spacing:0.1em;color:var(--ink);font-weight:700; }
+  .fly-x{ font-family:var(--font-mono);font-size:14px;color:var(--ink3);background:transparent;border:0;cursor:pointer;line-height:1;padding:4px 6px;border-radius:10px; }
+  .fly-x:hover{ color:var(--ink);background:var(--panel2); }
+  .fly-body{ overflow-y:auto;flex:1;min-height:0; }
+
+  /* the per-block content (shared by flyover + full rail) */
+  .block{ border-bottom:1px solid var(--seam); }
+  .block-h{ display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px; }
+  .block-h .n{ color:var(--ink3);font-size:9px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;}
+  .block-b{ padding:4px 16px 18px; }
+
+  /* full-rail scroll (only when rail-open) */
+  .rail-full{ display:none;flex-direction:column;height:100%;min-height:0;
+    background:var(--panel);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden; }
+  .cols.rail-open .spine{ display:none; }
+  .cols.rail-open .rail-full{ display:flex; }
+  .rail-subhead{
+    height:44px;min-height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 16px;border-bottom:1px solid var(--seam);background:transparent;
+  }
+  .rail-collapse{ font-family:var(--font-mono);font-size:12px;color:var(--ink3);background:var(--panel2);border:0;border-radius:10px;cursor:pointer;padding:4px 9px;line-height:1.2;box-shadow:var(--shadow-pill);transition:box-shadow .15s ease,color .15s ease;}
+  .rail-collapse:hover{ color:var(--ink);box-shadow:var(--shadow-card); }
+  .rail-scroll{ overflow-y:auto;overflow-x:hidden;flex:1;min-height:0; }
+
+  /* anatomical figure */
+  .figure-wrap{ display:flex;gap:14px;padding:10px 14px 16px; }
+  .figure-svg{ flex:0 0 110px; }
+  .figure-side{ flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center; }
+  .flagrow{ display:flex;flex-direction:column;gap:5px;border-left:2px solid var(--seam); padding-left:11px; }
+  .flagrow .anat{ font-size:9px;letter-spacing:0.1em;color:var(--ink3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);}
+  .flagrow .desc{ font-size:11.5px;color:var(--ink2);line-height:1.55; }
+  text.anlabel{ font-family:var(--font-sans);font-size:6.2px;letter-spacing:0.04em;fill:var(--ink3);}
+  /* flagged anatomy ring & text retinted to red signal */
+  .figure-wrap circle[style*="--accent"]{ stroke:var(--red) !important; }
+  .figure-wrap text[style*="--accent"]{ fill:var(--red) !important; }
+
+  /* knowledge graph */
+  .kg-wrap{ padding:8px 12px 12px; }
+  .kg-legend{ display:flex;gap:14px;flex-wrap:wrap;padding:4px 12px 12px; }
+  .kg-legend span{ font-size:8.5px;color:var(--ink3);font-family:var(--label-font);font-weight:700;letter-spacing:0.08em;text-transform:var(--label-transform);display:flex;align-items:center;gap:5px;}
+  .kg-legend i{ width:7px;height:7px;border:1px solid var(--ink4);display:inline-block; }
+  .kg-legend i.goal{ border-radius:50%; }
+  .kg-legend i.inj{ transform:rotate(45deg); }
+  .kg-legend i.bio{ border-radius:0; }
+  text.kglabel{ font-family:var(--font-sans);font-size:6.6px;font-weight:700;letter-spacing:0.04em;fill:var(--ink2);text-transform:var(--label-transform);}
+  text.kgsub{ font-family:var(--font-sans);font-size:5.6px;letter-spacing:0.02em;fill:var(--ink4);}
+  .kg-node{ transition:opacity .2s; }
+  .kg-node circle,.kg-node rect,.kg-node polygon{ stroke:var(--mono2)!important;fill:var(--panel)!important; }
+  .kg-node.hl circle, .kg-node.hl rect, .kg-node.hl polygon{ stroke:var(--green);stroke-width:1.8px; }
+  .kg-node.hl text.kglabel{ fill:var(--green-ink); }
+
+  /* labs / biomarkers (charcoal-bar feel, recessed track) */
+  .labgrid{ display:grid;grid-template-columns:1fr 1fr;gap:10px;background:transparent;border:0;border-radius:var(--radius);overflow:visible;}
+  .lab{ background:var(--panel2);padding:13px 14px;display:flex;flex-direction:column;gap:4px;border-radius:var(--radius);box-shadow:var(--shadow-pill); }
+  .lab .k{ font-size:9px;letter-spacing:0.1em;color:var(--ink3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);}
+  .lab .v{ font-size:17px;color:var(--ink);font-family:var(--font-mono);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums; }
+  .lab .u{ font-size:8.5px;color:var(--ink3);font-family:var(--font-mono); }
+  .lab .bar{ height:6px;background:var(--panel3);margin-top:6px;position:relative;border-radius:999px;overflow:hidden;box-shadow:var(--inset-well); }
+  .lab .bar > i{ position:absolute;top:0;left:0;height:6px;background:var(--ink2);border-radius:999px; }
+  .lab:nth-child(1) .bar > i{ background:var(--amber); }   /* ferritin LOW-NORMAL = watch */
+  .lab:nth-child(2) .bar > i{ background:var(--green); }   /* VO2 moderate-good */
+
+  /* signals */
+  .sigrow{ display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--seam);}
+  .sigrow:last-child{ border-bottom:0; }
+  .sigrow .sk{ font-size:11.5px;color:var(--ink2); }
+  .sigrow .sv{ display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .spark{ display:inline-flex;align-items:flex-end;gap:1.5px;height:13px; }
+  .spark i{ width:3.5px;background:var(--ink4);display:inline-block;border-radius:2px; }
+  .spark i.dn{ background:var(--amber); }
+
+  /* ============ CENTER : 02 ARTIFACT — GLOSSY CHARCOAL HERO ============ */
+  .arthead{
+    border-bottom:1px solid var(--hero-seam);
+    background:var(--center-head-bg);
+    padding:14px 20px 14px;
+    display:flex;align-items:center;gap:18px;
+  }
+  .arthead .htitle{ display:flex;flex-direction:column;gap:5px;min-width:0; }
+  .arthead .htitle .crumb{ white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .arthead .htitle .crumb .seg{ color:var(--on-hero-3); }
+  .arthead .htitle .crumb .seg.active{ color:var(--on-hero); }
+  .arthead .htitle .crumb .sep{ color:var(--on-hero-4);margin:0 6px; }
+  .arthead .right{ margin-left:auto;display:flex;align-items:center;gap:12px;flex:0 0 auto; }
+
+  /* CONSTRAINTS button: recessed dark embossed pill */
+  .ca-btn{
+    font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:var(--label-transform);
+    color:var(--on-hero-2);background:var(--hero-2);border:0;border-radius:999px;
+    padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:7px;flex:0 0 auto;box-shadow:var(--hero-inset-btn);transition:box-shadow .15s ease,color .15s ease;
+  }
+  .ca-btn:hover{ color:var(--on-hero);box-shadow:var(--hero-inset-btn), 0 0 0 1px var(--hero-rim); }
+  .ca-btn.on{ color:#cfe8da;background:#21302a;box-shadow:var(--hero-inset-btn), 0 0 0 1px rgba(var(--green-rgb),0.4); }
+  .ca-btn .n{ color:var(--on-hero); }
+  .ca-btn .ar{ color:var(--on-hero-3);font-size:8px;transition:transform .15s; }
+  .ca-btn.on .ar{ transform:rotate(180deg);color:var(--green-on-dark); }
+
+  /* ZOOM control: embossed recessed segmented control on dark; active = raised light pill */
+  .zoomctl{ display:flex;border:0;border-radius:999px;overflow:hidden;background:var(--hero-3);padding:3px;box-shadow:var(--hero-inset-btn); }
+  .zoomctl button{
+    font-family:var(--label-font);
+    font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:var(--label-transform);
+    background:transparent;color:var(--on-hero-3);
+    border:0;
+    padding:7px 15px;cursor:pointer;position:relative;border-radius:999px;transition:color .15s ease,background .15s ease,box-shadow .15s ease;
+  }
+  .zoomctl button + button{ box-shadow:none; }
+  .zoomctl button.active{ color:#0f1013;background:#e9e8e4;box-shadow:0 2px 5px rgba(0,0,0,0.4); }
+  .zoomctl button.active::after{ display:none; }
+  .zoomctl button:hover:not(.active){ color:var(--on-hero); }
+
+  /* artifact body */
+  .artwrap{ flex:1;min-height:0;display:flex;flex-direction:column; }
+  .col.center > .arthead{
+    background:linear-gradient(180deg,#212228 0%, var(--hero) 60%);
+    border-bottom:1px solid var(--hero-seam);
+    border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);
+    padding:16px 22px;
+  }
+  .col.center > .artwrap{
+    background:var(--hero);
+    border-radius:0 0 var(--radius-lg) var(--radius-lg);
+    box-shadow:var(--shadow-pop), var(--hero-emboss);
+    position:relative;overflow:hidden;
+  }
+  .col.center > .artwrap::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(120% 60% at 50% -10%, var(--hero-sheen), transparent 60%);
+  }
+  .artbody{ padding:30px 28px 60px;position:relative;z-index:1; }
+  .view{ display:none; }
+  .view.on{ display:block; }
+
+  .art-title{ display:flex;align-items:baseline;gap:16px;margin-bottom:22px; }
+  .art-sub{ font-size:11.5px;color:var(--on-hero-2);max-width:64ch;margin:12px 0 24px;line-height:1.6; }
+  .view .lbl{ color:var(--on-hero-3); }
+
+  /* selectable cell affordance + drill corner control (shared) — sage selection on light cards */
+  .selectable{ position:relative;transition:background .15s ease; }
+  .selectable.selected{ background:rgba(var(--accent-rgb),0.10);box-shadow:inset 0 0 0 1.5px rgba(var(--accent-rgb),0.45); }
+  .selectable.selected::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);
+  }
+  .drill{
+    position:absolute;top:0;right:0;width:22px;height:22px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    color:var(--ink4);font-size:11px;line-height:1;
+    border-bottom-left-radius:var(--radius);
+    background:transparent;z-index:2;transition:color .15s ease,background .15s ease;
+  }
+  .drill:hover{ color:var(--accent);background:rgba(var(--accent-rgb),0.12); }
+  /* DARK-TILE overrides: the shared .selectable/.drill rules above were authored for
+     light cards and read as near-invisible on the charcoal WEEK/BLOCK tiles. Mirror the
+     proven .current green-on-dark treatment so selection + drill hover register. */
+  .wkcell.selectable.selected,.daycell.selectable.selected{
+    background:#21302a;
+    box-shadow:var(--hero-inset-btn), inset 0 0 0 1.5px rgba(var(--green-rgb),0.45);
+  }
+  .wkcell.selectable.selected::after,.daycell.selectable.selected::after{ background:var(--green-on-dark); }
+  .wkcell .drill:hover,.daycell .drill:hover{ color:var(--on-hero);background:rgba(255,255,255,0.08); }
+
+  /* PLAN view — block ledger rows (LIGHT floating card) */
+  .planrows{ display:flex;flex-direction:column;border:0;border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--hero-card-shadow);background:var(--panel); }
+  .planrow{
+    display:grid;grid-template-columns:150px 1fr;
+    border-bottom:1px solid var(--seam);cursor:pointer;
+    background:var(--panel);transition:background .15s ease;
+  }
+  .planrow:last-child{ border-bottom:0; }
+  .planrow:hover{ background:var(--panel2); }
+  .planrow .pr-id{ padding:18px 16px;border-right:1px solid var(--seam);display:flex;flex-direction:column;gap:7px; }
+  .planrow .pr-id .nm{ font-size:13px;font-weight:700;letter-spacing:-0.005em;color:var(--ink); }
+  .planrow .pr-id .wk{ font-size:9px;letter-spacing:0.1em;color:var(--ink3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);}
+  .planrow .pr-mid{ padding:18px 40px 18px 20px;display:flex;flex-direction:column;gap:12px; }
+  .planrow .pr-mid .intent{ font-size:11.5px;color:var(--ink2);line-height:1.6; }
+  .planrow .pr-mid .barrow{ display:flex;align-items:center;gap:10px; }
+  .planrow .pr-mid .barwrap{ height:7px;background:var(--panel3);position:relative;border-radius:999px;flex:1;overflow:hidden;box-shadow:var(--inset-well);}
+  .planrow .pr-mid .barwrap > i{ position:absolute;left:0;top:0;height:100%;background:var(--ink4);border-radius:999px; }
+  .planrow .pr-mid .barwrap > i.cur{ background:var(--green); }
+  .planrow.current{ background:rgba(var(--green-rgb),0.06); }
+  .planrow.current .pr-id .nm{ color:var(--green-ink); }
+  .cur-mark{ font-size:8px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--green-ink);border:0;background:var(--green-soft);padding:4px 8px 3px;border-radius:999px;align-self:flex-start;text-transform:var(--label-transform);}
+  .propmark{ font-size:8px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;color:var(--accent);align-self:flex-start;text-transform:var(--label-transform);}
+
+  /* BLOCK view — identity card (LIGHT) + week strip as embossed DARK tiles (Direction A rhythm) */
+  .blk-id{ border:0;border-radius:var(--radius-md);padding:18px 20px;margin-bottom:22px;background:var(--panel);box-shadow:var(--hero-card-shadow);}
+  .blk-id .nm{ font-size:13px;font-weight:700;letter-spacing:-0.005em;color:var(--ink);margin-bottom:8px;}
+  .blk-id .intent{ font-size:11.5px;color:var(--ink2);margin-bottom:14px;max-width:62ch;line-height:1.6;}
+  .blk-constraints{ display:flex;gap:9px;flex-wrap:wrap; }
+  .wkstrip{ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:transparent;border:0;border-radius:var(--radius-md);overflow:visible;}
+  .wkcell{ background:var(--hero-2);padding:16px 14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:12px;min-height:138px;border-radius:var(--radius);box-shadow:var(--hero-inset-btn);transition:box-shadow .15s ease;}
+  .wkcell:hover{ box-shadow:var(--hero-inset-btn), 0 0 0 1px var(--hero-rim); }
+  .wkcell .wh{ display:flex;align-items:center;justify-content:space-between; }
+  .wkcell .wn{ font-size:9px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--on-hero-3);text-transform:var(--label-transform);}
+  .wkcell.current .wn{ color:var(--green-on-dark); }
+  .wkcell.current{ background:#21302a;box-shadow:var(--hero-inset-btn), inset 0 0 0 1.5px rgba(var(--green-rgb),0.45);position:relative; }
+  .wkcell .wsum{ font-size:11.5px;color:var(--on-hero-2);line-height:1.55; }
+  .density{ display:flex;gap:3px;align-items:flex-end;height:18px;margin-top:auto; }
+  .density i{ width:6px;background:var(--on-hero-4);display:inline-block;border-radius:2px; }
+  .density i.h{ background:var(--green-on-dark); }
+
+  /* WEEK view — grid as embossed DARK tiles (Direction A rhythm) */
+  .weekgrid{ display:grid;grid-template-columns:repeat(7,1fr);gap:8px;background:transparent;border:0;border-radius:var(--radius-md);overflow:visible;}
+  .daycell{ background:var(--hero-2);min-height:184px;padding:13px 11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:9px;border-radius:var(--radius);box-shadow:var(--hero-inset-btn);transition:box-shadow .15s ease;}
+  .daycell:hover{ box-shadow:var(--hero-inset-btn), 0 0 0 1px var(--hero-rim); }
+  .daycell .dh{ display:flex;align-items:center;justify-content:space-between; }
+  .daycell .dn{ font-size:9px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--on-hero-3);text-transform:var(--label-transform);}
+  .daycell .dtype{ font-size:13px;color:var(--on-hero);font-weight:700;line-height:1.35; }
+  .daycell .dsub{ font-size:9px;color:var(--on-hero-3);font-family:var(--label-font);font-weight:700;letter-spacing:0.06em;text-transform:var(--label-transform);}
+  .daycell .dmetric{ font-size:11.5px;color:var(--on-hero-2);font-family:var(--font-mono);font-variant-numeric:tabular-nums; }
+  .daycell .dchip{ align-self:flex-start;margin-top:auto; }
+  .daycell.current{ background:#21302a;box-shadow:var(--hero-inset-btn), inset 0 0 0 1.5px rgba(var(--green-rgb),0.45);position:relative; }
+  .daycell.current .dn{ color:var(--green-on-dark); }
+  .daycell.rest{ background:var(--hero-3);cursor:default; }
+  .daycell.rest .dtype{ color:var(--on-hero-3);font-weight:600; }
+  .daycell.flagged .dn::after{ content:"·";color:var(--red-on-dark);margin-left:4px;font-weight:700; }
+  .daycell .propdot,.wkcell .propdot{ font-size:8px;color:var(--accent-on-dark);font-family:var(--label-font);font-weight:700;letter-spacing:0.08em;text-transform:var(--label-transform);}
+
+  /* DAY view — callout + exercise table as LIGHT cards */
+  .day-head{ display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px; }
+  .day-head .dt{ font-size:19px;font-family:var(--font-display);font-weight:700;letter-spacing:-0.01em;color:var(--on-hero);line-height:1.25;}
+  .day-head .dt-sub{ font-size:9px;letter-spacing:0.12em;color:var(--on-hero-3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);margin-top:8px;}
+  .day-note{
+    border:0;border-left:3px solid var(--red);border-radius:var(--radius);
+    padding:13px 16px;margin-bottom:22px;background:var(--red-soft);box-shadow:var(--shadow-pill);
+    display:flex;gap:14px;align-items:center;
+  }
+  .day-note .nt{ font-size:11.5px;color:var(--ink2);line-height:1.6; }
+  .extable{ width:100%;border-collapse:separate;border-spacing:0;border:0;border-radius:var(--radius-md);overflow:hidden;table-layout:fixed;box-shadow:var(--hero-card-shadow);background:var(--panel); }
+  .extable th{
+    text-align:left;font-family:var(--label-font);font-size:9px;letter-spacing:0.1em;
+    color:var(--ink3);text-transform:var(--label-transform);font-weight:700;
+    padding:12px 12px;border-bottom:1px solid var(--seam);background:var(--panel2);
+  }
+  .extable td{ padding:14px 12px;border-bottom:1px solid var(--seam);vertical-align:top;font-size:11.5px;color:var(--ink2);background:var(--panel);}
+  .extable tr:last-child td{ border-bottom:0; }
+  .extable tr.exrow{ cursor:pointer; }
+  .extable tr.exrow:hover td{ background:var(--panel2); }
+  .extable tr.exrow.selected td{ background:rgba(var(--accent-rgb),0.10); }
+  .extable tr.exrow.selected td.ord{ position:relative; }
+  .extable tr.exrow.selected td.ord::before{ content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent); }
+  .extable td.ord{ font-family:var(--font-mono);color:var(--ink3);font-size:9px;width:40px;font-variant-numeric:tabular-nums; }
+  .extable td.exn{ color:var(--ink);font-weight:700;font-size:13px; }
+  .extable td.sr{ font-family:var(--font-mono);color:var(--ink);width:88px;font-variant-numeric:tabular-nums; }
+  .extable td.load{ font-family:var(--font-mono);color:var(--ink2);width:96px;font-variant-numeric:tabular-nums; }
+  .extable td.note{ font-size:11.5px;color:var(--ink3); }
+  tr.ss td{ border-bottom:1px solid var(--seam2); }
+  .superset-tag{ font-size:8px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;color:var(--ink3);text-transform:var(--label-transform);}
+
+  /* proposed diff row — old struck grey, new GREEN-tinted */
+  tr.row-old td{ color:var(--ink4);text-decoration:line-through; }
+  tr.row-old td.exn{ color:var(--ink4); }
+  tr.row-new td{ background:var(--green-soft); }
+  tr.row-new td.exn{ color:var(--green-ink); }
+  tr.row-new.selected td{ background:rgba(var(--green-rgb),0.20); }
+  .diffctl{ display:flex;gap:8px;align-items:center;margin-top:10px; }
+  .diffctl button{
+    font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:none;
+    padding:7px 13px 6px;border:0;background:var(--panel2);color:var(--ink2);cursor:pointer;border-radius:999px;box-shadow:var(--shadow-pill);transition:box-shadow .15s ease,color .15s ease,background .15s ease;
+  }
+  .diffctl button.apply{ background:#1d1e23;color:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,0.45); }
+  .diffctl button.apply:hover{ background:#000;color:#fff;box-shadow:0 10px 20px -6px rgba(0,0,0,0.55); }
+  .diffctl button:hover{ color:var(--ink);box-shadow:var(--shadow-card); }
+
+  /* ============ BOTTOM DETAIL DRAWER (the 4th surface) ============ */
+  .drawer{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    background:transparent;
+    border-top:0;
+    height:30px;
+    display:flex;flex-direction:column;
+    transition:height .22s ease;
+    overflow:hidden;
+  }
+  .drawer.open{ box-shadow:none; }
+  .drawer.open{ height:248px; }
+  .drawer.min{ height:30px;box-shadow:none; }
+  .drawer-lip{
+    height:30px;min-height:30px;flex:0 0 30px;
+    display:flex;align-items:center;gap:12px;
+    padding:0 18px;cursor:pointer;
+    border-bottom:0;
+    background:var(--hero-2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05);
+    color:var(--on-hero-2);
+  }
+  .drawer-lip:hover{ background:#262731; }
+  .drawer-lip .dl-grip{ color:var(--on-hero-3);font-size:9px;font-family:var(--label-font);font-weight:700;letter-spacing:0.1em; }
+  .drawer.open .drawer-lip .dl-grip{ color:var(--green-on-dark); }
+  .drawer-lip .dl-label{ font-size:9px;letter-spacing:0.12em;color:var(--on-hero-2);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);}
+  .drawer-lip .dl-scope{ margin-left:auto;font-size:8px;letter-spacing:0.12em;color:var(--on-hero-4);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);}
+  .drawer-lip .dl-min{ margin-left:10px;color:var(--on-hero-3);font-size:12px;font-family:var(--font-mono);display:none;line-height:1;cursor:pointer;}
+  .drawer-lip .dl-x{ margin-left:10px;color:var(--on-hero-3);font-size:12px;font-family:var(--font-mono);display:none;line-height:1;cursor:pointer;}
+  .drawer.open .drawer-lip .dl-min,
+  .drawer.min .drawer-lip .dl-min{ display:inline; }
+  .drawer.open .drawer-lip .dl-x,
+  .drawer.min .drawer-lip .dl-x{ display:inline; }
+  .drawer-lip .dl-min:hover,
+  .drawer-lip .dl-x:hover{ color:var(--on-hero); }
+  .drawer.min .drawer-lip .dl-grip{ color:var(--green-on-dark); }
+  .drawer.min .drawer-lip .dl-min{ color:var(--green-on-dark); }
+
+  /* open body becomes a light floating panel ON the dark hero */
+  .drawer-body{ flex:1;min-height:0;display:none;padding:20px 22px;overflow-y:auto; }
+  .drawer.open .drawer-body{ display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:0;background:var(--panel);box-shadow:0 -10px 24px -12px rgba(0,0,0,0.5) inset; }
+  .drawer-body > section{ padding:0 24px;border-left:1px solid var(--seam); }
+  .drawer-body > section:first-child{ padding-left:0;border-left:0; }
+  .dsec-l{ font-size:8.5px;letter-spacing:0.12em;color:var(--ink3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);margin-bottom:14px;display:block;}
+
+  .dprimary{ font-size:13px;font-weight:600;color:var(--ink);line-height:1.55;margin-bottom:14px; }
+  .dprimary b{ color:var(--green-ink);font-weight:700; }
+  .dchain{ display:flex;flex-direction:column;gap:9px; }
+  .dchain .row{ display:flex;gap:10px;align-items:baseline; }
+  .dchain .ck{ font-size:8px;letter-spacing:0.12em;color:var(--ink4);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform);flex:0 0 88px;}
+  .dchain .cv{ font-size:11px;letter-spacing:0.01em;color:var(--ink2);font-family:var(--font-sans);}
+  .dchain .cv b{ color:var(--ink);font-weight:700; }
+
+  .dev{ display:flex;flex-direction:column;gap:9px; }
+  .dshape{ display:flex;flex-direction:column;gap:8px;margin-top:14px; }
+  .dshape .srow{ display:flex;align-items:center;justify-content:space-between; }
+  .dshape .sk{ font-size:8px;letter-spacing:0.1em;color:var(--ink3);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform); }
+  .dshape .sv{ font-size:11.5px;color:var(--ink);font-family:var(--font-mono);font-variant-numeric:tabular-nums; }
+  .drawer-empty{ font-size:9px;letter-spacing:0.12em;color:var(--ink4);font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform); }
+
+  /* ============ RIGHT : 03 COACH — bright neumorphic assistant card stack ============ */
+  .chead{
+    height:auto;min-height:0;
+    display:flex;align-items:center;gap:10px;
+    padding:4px 6px 12px;
+    border-bottom:0;
+    background:transparent;
+  }
+  .chead .sec{ letter-spacing:0.1em;color:var(--ink);font-weight:700;flex:0 0 auto; }
+  .chead .meta{ margin-left:auto;font-size:8px;letter-spacing:0.12em;color:var(--ink4);
+    font-family:var(--label-font);font-weight:700;text-transform:var(--label-transform); }
+  .col.right{ background:var(--bg);padding:14px 16px 14px 12px; }
+  .chatscroll{ flex:1;min-height:0;overflow-y:auto;padding:6px;background:transparent; display:flex;flex-direction:column;gap:14px;}
+  .msg-human{
+    align-self:flex-end;max-width:88%;
+    background:var(--panel2);border:0;
+    padding:12px 14px;border-radius:18px 18px 6px 18px;box-shadow:var(--shadow-pill);
+    font-size:11.5px;color:var(--ink2);line-height:1.55;
+  }
+  .msg-human .who{ font-size:8px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--ink4);text-transform:var(--label-transform);display:block;margin-bottom:5px;}
+
+  .react{
+    border:0;border-radius:var(--radius-md);background:var(--panel);
+    overflow:hidden;box-shadow:var(--shadow-card);
+  }
+  .react .rstep{ border-bottom:1px solid var(--seam);padding:13px 15px; }
+  .react .rstep:last-child{ border-bottom:0; }
+  .rstep .step-l{ font-size:8px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;color:var(--ink3);text-transform:var(--label-transform);display:block;margin-bottom:7px;}
+  .rstep.thought .txt{ font-size:11.5px;color:var(--ink2);line-height:1.6; }
+  .toolchip{
+    display:inline-flex;align-items:center;gap:7px;
+    border:0;background:var(--panel2);
+    padding:7px 11px;border-radius:999px;box-shadow:var(--inset-well);
+    font-family:var(--font-mono);font-size:10px;color:var(--ink);
+  }
+  .toolchip .fn{ color:var(--ink); }
+  .toolchip .arg{ color:var(--ink3); }
+  .toolchip::before{ content:"⌗";color:var(--green);font-size:10px; }
+  .rstep.obs .txt{ font-size:11.5px;color:var(--ink2);line-height:1.6; }
+
+  .grounded{ margin-top:10px;display:flex;flex-direction:column;gap:7px; }
+  .grounded .gl{ font-size:8px;letter-spacing:0.1em;font-family:var(--label-font);font-weight:700;color:var(--ink3);text-transform:var(--label-transform);}
+
+  /* evidence chips (right ReAct + bottom drawer share this) — soft white pill, hover lifts to green */
+  .evchip{
+    display:flex;align-items:center;gap:7px;cursor:pointer;
+    border:0;padding:8px 12px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow-pill);
+    font-family:var(--font-mono);font-size:9.5px;color:var(--ink2);transition:box-shadow .15s ease,color .15s ease,background .15s ease;
+  }
+  .evchip:hover{ background:var(--green-soft);color:var(--green-ink);box-shadow:var(--shadow-card); }
+  .evchip .node{ color:var(--ink);letter-spacing:0.02em; }
+  .evchip .edge{ color:var(--ink3); }
+  .evchip::before{ content:"◇";color:var(--ink4);font-size:8px; }
+  .evchip:hover::before{ color:var(--green); }
+
+  /* proposed change card — floating white card, GREEN proposal accent */
+  .proposal{
+    margin:14px 6px;border:0;border-radius:var(--radius-md);
+    background:var(--panel);overflow:hidden;box-shadow:var(--shadow-pop);
+  }
+  .proposal .ph{ display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:0;background:var(--green-soft);}
+  .proposal .pt{ font-size:9px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--green-ink);text-transform:var(--label-transform);}
+  .proposal .pb{ padding:14px 15px;font-size:11.5px;color:var(--ink2);line-height:1.6;background:var(--panel); }
+  .proposal .diff{ margin:10px 0;border:0;border-radius:var(--radius);overflow:hidden;font-family:var(--font-mono);font-size:10.5px;box-shadow:var(--inset-well);background:var(--panel2);}
+  .proposal .diff .dl{ padding:8px 11px;display:flex;gap:9px;align-items:center;background:transparent; }
+  .proposal .diff .dl.old{ color:var(--ink4);text-decoration:line-through;border-bottom:1px solid var(--seam);}
+  .proposal .diff .dl.new{ color:var(--green-ink);background:var(--green-soft);}
+  .proposal .diff .dl .mk{ color:var(--ink3);text-decoration:none;}
+  .proposal .target{ font-size:8px;letter-spacing:0.12em;font-family:var(--label-font);font-weight:700;color:var(--ink3);text-transform:var(--label-transform);margin:8px 0 12px;cursor:pointer;}
+  .proposal .target:hover{ color:var(--green-ink); }
+  .proposal .pf{ display:flex;gap:10px;padding:14px 15px;border-top:1px solid var(--seam);background:var(--panel);}
+  .proposal .pf button{
+    flex:1;font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:none;
+    padding:11px;border:0;background:var(--panel2);color:var(--ink2);cursor:pointer;border-radius:999px;box-shadow:var(--shadow-pill);transition:box-shadow .15s ease,color .15s ease,background .15s ease;
+  }
+  .proposal .pf button:hover{ color:var(--ink);box-shadow:var(--shadow-card); }
+  /* the single primary APPLY action — full-width BLACK PILL CTA */
+  .proposal .pf button.apply{ border:0;color:#ffffff;background:#1d1e23;box-shadow:0 8px 18px -8px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06) inset;}
+  .proposal .pf button.apply:hover{ color:#ffffff;background:#000000;box-shadow:0 12px 26px -8px rgba(0,0,0,0.55);}
+
+  .composer{
+    border-top:0;padding:12px 6px 6px;display:flex;align-items:center;gap:10px;background:transparent;
+  }
+  .composer .ipt{
+    flex:1;font-size:11.5px;color:var(--ink2);font-family:var(--font-sans);
+    border:0;background:var(--panel);padding:12px 16px;border-radius:999px;box-shadow:var(--inset-well);transition:box-shadow .15s ease;
+  }
+  .composer .ipt::placeholder{ color:var(--ink4); }
+  .composer .ipt:focus{ outline:none;box-shadow:var(--inset-well), 0 0 0 2px rgba(var(--green-rgb),0.35); }
+  .composer .send{
+    font-family:var(--label-font);font-size:9px;font-weight:700;letter-spacing:0.06em;color:#ffffff;background:#1d1e23;
+    border:0;padding:12px 18px;border-radius:999px;text-transform:none;cursor:pointer;box-shadow:0 6px 14px -6px rgba(0,0,0,0.4);transition:background .15s ease,box-shadow .15s ease;
+  }
+  .composer .send:hover{ color:#fff;background:#000;box-shadow:0 10px 20px -6px rgba(0,0,0,0.5); }
+  .hint{ font-size:9px;color:var(--ink4);font-family:var(--label-font);font-weight:700;letter-spacing:0.06em;text-transform:var(--label-transform);}</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ============ TOP APP NAV (multi-page coaching app) ============ -->
+  <nav class="appnav">
+    <div class="brand"><span class="mark">COACH<b>·</b>OS</span></div>
+    <div class="tabs">
+      <button class="tab active" data-nav="build">Build <span class="tn">01</span></button>
+      <button class="tab" data-nav="programs">Programs <span class="tn">02</span></button>
+      <button class="tab" data-nav="exercises">Exercises <span class="tn">03</span></button>
+    </div>
+    <div class="nav-right">
+      <span class="member-chip">MEMBER · <b>M. ARANDA</b> · 34F</span>
+      <button class="login">Log in</button>
+    </div>
+  </nav>
+
+  <!-- ============ 3 COLUMNS (no full-width topbar; each col owns one header) ============ -->
+  <div class="cols" id="cols">
+
+    <!-- ----------- LEFT : 01 MEMBER — SPINE (v2-a) ----------- -->
+    <div class="col left">
+
+      <!-- DEFAULT: thin 44px glyph spine -->
+      <div class="spine" id="spine">
+        <div class="spine-top">
+          <button class="spine-expand" id="rail-expand" title="Expand full member rail">&raquo;</button>
+          <span class="spine-id">01 · MEMBER</span>
+        </div>
+        <div class="spine-glyphs" id="spine-glyphs">
+          <button class="gbtn" data-fly="anatomy"><span class="gly">&#9671;</span><span class="gtk">ANAT</span></button>
+          <button class="gbtn" data-fly="graph"><span class="gly">&#11042;</span><span class="gtk">GRAPH</span></button>
+          <button class="gbtn" data-fly="labs"><span class="gly">&#9638;</span><span class="gtk">LABS</span></button>
+          <button class="gbtn" data-fly="signals"><span class="gly">&#8767;</span><span class="gtk">SIG</span></button>
+          <button class="gbtn" data-fly="history"><span class="gly">&#9095;</span><span class="gtk">HIST</span></button>
+        </div>
+        <div class="spine-flags">
+          <div class="fdot pfp" id="fdot-pfp"><span class="dt"></span><span class="ft">R-PFP</span></div>
+          <div class="fdot ham" id="fdot-ham"><span class="dt"></span><span class="ft">L-HAM</span></div>
+        </div>
+      </div>
+
+      <!-- POWER-USER: full 22% rail (hidden unless rail-open) -->
+      <div class="rail-full" id="rail-full">
+        <div class="rail-subhead">
+          <span class="lbl sec">01 / MEMBER · FULL</span>
+          <button class="rail-collapse" id="rail-collapse">&laquo; SPINE</button>
+        </div>
+        <div class="rail-scroll" id="rail-scroll"><!-- blocks injected by JS (shared with flyover) --></div>
+      </div>
+
+      <!-- FLYOVER (one open at a time; overlaps the artifact) -->
+      <div class="flyover" id="flyover">
+        <div class="fly-head">
+          <span class="lbl fl" id="fly-title">ANATOMY</span>
+          <button class="fly-x" id="fly-close">&times;</button>
+        </div>
+        <div class="fly-body" id="fly-body"></div>
+      </div>
+    </div>
+
+    <!-- ----------- CENTER : 02 ARTIFACT (v2-b) ----------- -->
+    <div class="col center">
+
+      <!-- ONE consolidated header: single CONSTRAINTS button (opens drawer) + kicker crumb + zoom -->
+      <div class="arthead">
+        <!-- single CONSTRAINTS button: opens the bottom provenance drawer (no popover) -->
+        <button class="ca-btn" id="ca-btn" aria-controls="drawer" title="Open constraints / provenance">CONSTRAINTS · <span class="n" id="ca-count">4</span> <span class="ar" id="ca-ar">&#9652;</span></button>
+        <!-- breadcrumb kicker -->
+        <div class="htitle">
+          <span class="kick crumb" id="crumb">
+            <span class="seg" data-c="plan">Q3 BUILD</span><span class="sep">&rsaquo;</span><span class="seg" data-c="block">ACCUMULATION</span><span class="sep">&rsaquo;</span><span class="seg" data-c="week">WK3</span><span class="sep">&rsaquo;</span><span class="seg" data-c="day">MON</span>
+          </span>
+        </div>
+        <div class="right">
+          <div class="zoomctl" id="zoomctl">
+            <button data-z="plan">PLAN</button>
+            <button data-z="block">BLOCK</button>
+            <button data-z="week">WEEK</button>
+            <button data-z="day" class="active">DAY</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="artwrap">
+        <div class="scroll">
+          <div class="artbody">
+
+            <!-- ===== PLAN VIEW ===== -->
+            <div class="view" data-view="plan">
+              <p class="art-sub">Macro build to return M. Aranda to a sub-3:20 marathon while rebuilding posterior chain capacity. Block sequence biased toward knee-safe lower loading under the active R-PFP flag.</p>
+              <div class="planrows">
+                <div class="planrow selectable" data-select="block-base"
+                     data-primary="<b>01 BASE</b> shaped by ferritin low-normal — aerobic base + tissue tolerance before load."
+                     data-chain="DERIVED-FROM|GOAL · SUB-3:20·SHAPED-BY|FERRITIN · LOW-NORM"
+                     data-ev="bio-ferritin|· low-norm running cap·goal-marathon|· sub-3:20"
+                     data-shape="FERRITIN|31 ng/mL·STATUS|COMPLETE"
+                     data-scope="01 BASE · WK 1–4">
+                  <div class="pr-id"><span class="nm">01 BASE</span><span class="wk">4 WK · WK 1–4</span></div>
+                  <div class="pr-mid">
+                    <span class="intent">Aerobic base + tissue tolerance. Low intensity, high frequency.</span>
+                    <div class="barrow"><div class="barwrap"><i style="width:100%"></i></div><span class="pill safe">COMPLETE</span></div>
+                  </div>
+                  <span class="drill" data-drill="block" title="Zoom into block">&#10530;</span>
+                </div>
+                <div class="planrow current selectable" data-select="block-accum"
+                     data-primary="<b>02 ACCUMULATION</b> biased by the R-PFP flag toward knee-safe lower loading; current block, wk 3/4."
+                     data-chain="BIASED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · POSTERIOR CHAIN·GATED-BY|L-HAM · ECC CAP"
+                     data-ev="injury-pfp|· R-KNEE · FLAGGED·constraint-kneeload|· contra: deep-flex·injury-lham|· ecc. cap"
+                     data-shape="ADHERENCE|82% ↓·SLEEP|6.1h ↓"
+                     data-scope="02 ACCUMULATION · WK 5–8">
+                  <div class="pr-id"><span class="nm">02 ACCUMULATION</span><span class="wk">4 WK · WK 5–8</span></div>
+                  <div class="pr-mid">
+                    <span class="intent">Progressive volume, knee-safe lower bias. Build work capacity under load.</span>
+                    <div class="barrow"><div class="barwrap"><i class="cur" style="width:62%"></i></div><span class="cur-mark">CURRENT · WK 3/4</span></div>
+                    <span class="propmark">&#9671; PROPOSED ·1</span>
+                  </div>
+                  <span class="drill" data-drill="block" title="Zoom into block">&#10530;</span>
+                </div>
+                <div class="planrow selectable" data-select="block-intens"
+                     data-primary="<b>03 INTENSIFICATION</b> gated by the R-PFP flag — only proceeds if the knee flag clears."
+                     data-chain="GATED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · RACE PACE"
+                     data-ev="injury-pfp|· gate condition·goal-marathon|· race pace"
+                     data-shape="FLAG|R-PFP ACTIVE·STATUS|CONDITIONAL"
+                     data-scope="03 INTENSIFICATION · WK 9–11">
+                  <div class="pr-id"><span class="nm">03 INTENSIFICATION</span><span class="wk">3 WK · WK 9–11</span></div>
+                  <div class="pr-mid">
+                    <span class="intent">Race-pace tempo + threshold. Intensity rises, volume held.</span>
+                    <div class="barrow"><div class="barwrap"><i style="width:0%"></i></div><span class="pill flag">CONDITIONAL</span></div>
+                  </div>
+                  <span class="drill" data-drill="block" title="Zoom into block">&#10530;</span>
+                </div>
+                <div class="planrow selectable" data-select="block-taper"
+                     data-primary="<b>04 TAPER</b> shaped by the declining sleep signal — offload volume, protect recovery + adherence."
+                     data-chain="SHAPED-BY|SLEEP ↓ SIGNAL·DERIVED-FROM|GOAL · RACE READY"
+                     data-ev="goal-marathon|· race ready"
+                     data-shape="SLEEP|6.1h ↓·STATUS|PLANNED"
+                     data-scope="04 TAPER · WK 12–13">
+                  <div class="pr-id"><span class="nm">04 TAPER</span><span class="wk">2 WK · WK 12–13</span></div>
+                  <div class="pr-mid">
+                    <span class="intent">Volume offload, sharpen, recover. Protect sleep + adherence.</span>
+                    <div class="barrow"><div class="barwrap"><i style="width:0%"></i></div><span class="pill safe">PLANNED</span></div>
+                  </div>
+                  <span class="drill" data-drill="block" title="Zoom into block">&#10530;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== BLOCK VIEW ===== -->
+            <div class="view" data-view="block">
+              <p class="art-sub">Progressive volume with knee-safe lower bias. Posterior-chain emphasis serves the rebuild goal while the patellofemoral flag is active. Eccentric hamstring load held under the L-HAM cap.</p>
+              <div class="blk-id">
+                <div class="nm">ACCUMULATION · 4 WK</div>
+                <div class="intent">Intent: progressive volume with knee-safe lower bias. Posterior-chain emphasis to serve the rebuild goal while the patellofemoral flag is active.</div>
+                <div class="blk-constraints">
+                  <span class="pill flag">R-PFP · NO DEEP-FLEX</span>
+                  <span class="pill constraint">L-HAM · ECC. CAPPED</span>
+                  <span class="pill elevated">CHURN · WATCH</span>
+                </div>
+              </div>
+              <div class="lbl" style="margin:0 0 8px;">WEEK STRIP — VOLUME / DENSITY</div>
+              <div class="wkstrip">
+                <div class="wkcell selectable" data-select="wk1"
+                     data-primary="<b>WK 1</b> intro volume derived from the base block carryover."
+                     data-chain="DERIVED-FROM|BASE CARRYOVER·SHAPED-BY|FERRITIN"
+                     data-ev="bio-ferritin|· low-norm"
+                     data-shape="SESSIONS|5·RUN|38 km"
+                     data-scope="ACCUMULATION · WK 1">
+                  <div class="wh"><span class="wn">WK 1</span><span class="pill safe">DONE</span></div>
+                  <div class="wsum">Intro volume. 5 sessions · 38 km run.</div>
+                  <div class="density"><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:8px"></i></div>
+                  <span class="drill" data-drill="week" title="Zoom into week">&#10530;</span>
+                </div>
+                <div class="wkcell selectable" data-select="wk2"
+                     data-primary="<b>WK 2</b> volume +12% — standard progression off WK 1."
+                     data-chain="DERIVED-FROM|PROGRESSION·BIASED-BY|R-PFP FLAG"
+                     data-ev="injury-pfp|· run cap"
+                     data-shape="SESSIONS|6·RUN|44 km"
+                     data-scope="ACCUMULATION · WK 2">
+                  <div class="wh"><span class="wn">WK 2</span><span class="pill safe">DONE</span></div>
+                  <div class="wsum">Volume +12%. 6 sessions · 44 km run.</div>
+                  <div class="density"><i style="height:8px"></i><i style="height:11px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:12px" class="h"></i></div>
+                  <span class="drill" data-drill="week" title="Zoom into week">&#10530;</span>
+                </div>
+                <div class="wkcell current selectable" data-select="wk3"
+                     data-primary="<b>WK 3</b> peak volume — carries the proposed Mon Lower edit (◇1)."
+                     data-chain="BIASED-BY|R-PFP FLAG·SHAPED-BY|SLEEP ↓·PROPOSED|MON #04 SWAP"
+                     data-ev="injury-pfp|· R-KNEE flag·constraint-kneeload|· contra: deep-flex"
+                     data-shape="SESSIONS|6·RUN|50 km·LONG|24 km"
+                     data-scope="ACCUMULATION · WK 3/4 (CURRENT)">
+                  <div class="wh"><span class="wn">WK 3</span><span class="cur-mark">CURRENT</span></div>
+                  <div class="wsum">Peak vol wk. 6 sessions · 50 km run · long 24k.</div>
+                  <div class="density"><i style="height:11px" class="h"></i><i style="height:13px" class="h"></i><i style="height:10px"></i><i style="height:9px"></i><i style="height:16px" class="h"></i></div>
+                  <span class="drill" data-drill="week" title="Zoom into week">&#10530;</span>
+                </div>
+                <div class="wkcell selectable" data-select="wk4"
+                     data-primary="<b>WK 4</b> deload −35% — placement shaped by the declining sleep signal."
+                     data-chain="SHAPED-BY|SLEEP ↓ SIGNAL·DERIVED-FROM|RECOVERY CYCLE"
+                     data-ev="bio-ferritin|· recovery"
+                     data-shape="SESSIONS|4·RUN|30 km"
+                     data-scope="ACCUMULATION · WK 4">
+                  <div class="wh"><span class="wn">WK 4</span><span class="pill safe">DELOAD</span></div>
+                  <div class="wsum">Deload −35%. 4 sessions · 30 km run.</div>
+                  <div class="density"><i style="height:6px"></i><i style="height:5px"></i><i style="height:7px"></i><i style="height:5px"></i></div>
+                  <span class="drill" data-drill="week" title="Zoom into week">&#10530;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== WEEK VIEW ===== -->
+            <div class="view" data-view="week">
+              <p class="art-sub">Peak-volume week. Lower-body and run sessions biased by the R-PFP flag; rest placement shaped by the declining sleep signal. Select a day for its provenance.</p>
+              <div class="weekgrid">
+                <div class="daycell current flagged selectable" data-select="mon"
+                     data-primary="<b>MON · LOWER</b> session biased by the R-PFP flag toward knee-safe loading; carries the proposed #04 swap."
+                     data-chain="BIASED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · POSTERIOR CHAIN·GATED-BY|L-HAM · ECC CAP"
+                     data-ev="injury-pfp|· R-KNEE · FLAGGED·constraint-kneeload|· contra: deep-flex·injury-lham|· ecc. cap (swap)"
+                     data-shape="ADHERENCE|82% ↓·FLAG|R-PFP ACTIVE"
+                     data-scope="MON LOWER · KNEE-SAFE">
+                  <div class="dh"><span class="dn">MON</span><span class="propdot">&#9671;1</span></div>
+                  <div class="dtype">Lower<span class="dsub" style="display:block;">knee-safe</span></div>
+                  <div class="dmetric">Trap-bar DL</div>
+                  <span class="pill flag dchip">BIASED · PFP</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+                <div class="daycell selectable" data-select="tue"
+                     data-primary="<b>TUE · EASY RUN</b> shaped by the low-normal ferritin — Z2 cap to protect aerobic recovery."
+                     data-chain="SHAPED-BY|FERRITIN · LOW-NORM·DERIVED-FROM|GOAL · AEROBIC"
+                     data-ev="bio-ferritin|· low-norm·goal-marathon|· aerobic base"
+                     data-shape="DIST|8 km·ZONE|Z2 · RPE 4"
+                     data-scope="TUE EASY RUN">
+                  <div class="dh"><span class="dn">TUE</span></div>
+                  <div class="dtype">Easy Run</div>
+                  <div class="dmetric">8 km · Z2</div>
+                  <span class="pill safe dchip">RPE 4</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+                <div class="daycell selectable" data-select="wed"
+                     data-primary="<b>WED · UPPER PUSH</b> derived from the general strength goal — no lower-body conflict with the knee flag."
+                     data-chain="DERIVED-FROM|GOAL · STRENGTH"
+                     data-ev="goal-postchain|· upper balance"
+                     data-shape="LIFTS|BENCH / OHP·RPE|7"
+                     data-scope="WED UPPER PUSH">
+                  <div class="dh"><span class="dn">WED</span></div>
+                  <div class="dtype">Upper Push</div>
+                  <div class="dmetric">Bench / OHP</div>
+                  <span class="pill safe dchip">RPE 7</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+                <div class="daycell flagged selectable" data-select="thu"
+                     data-primary="<b>THU · TEMPO RUN</b> biased by the R-PFP flag — monitored for knee response under T-pace."
+                     data-chain="BIASED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · THRESHOLD"
+                     data-ev="injury-pfp|· monitor knee·constraint-kneeload|· impact watch"
+                     data-shape="DIST|6 km·PACE|T-pace"
+                     data-scope="THU TEMPO RUN">
+                  <div class="dh"><span class="dn">THU</span></div>
+                  <div class="dtype">Tempo Run</div>
+                  <div class="dmetric">6 km · T-pace</div>
+                  <span class="pill flag dchip">MONITOR · KNEE</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+                <div class="daycell rest selectable" data-select="fri"
+                     data-primary="<b>FRI · REST</b> placement shaped by the declining sleep signal — recovery before the long run."
+                     data-chain="SHAPED-BY|SLEEP ↓ SIGNAL"
+                     data-ev="bio-ferritin|· recovery aid"
+                     data-shape="SLEEP|6.1h ↓·STATUS|REST"
+                     data-scope="FRI REST">
+                  <div class="dh"><span class="dn">FRI</span></div>
+                  <div class="dtype">Rest</div>
+                  <div class="dmetric" style="color:var(--on-hero-4)">—</div>
+                  <span class="pill decline dchip">SLEEP ↓</span>
+                </div>
+                <div class="daycell selectable" data-select="sat"
+                     data-primary="<b>SAT · LONG RUN</b> derived from the marathon goal — Z2 long aerobic effort, the week's key session."
+                     data-chain="DERIVED-FROM|GOAL · MARATHON·SHAPED-BY|FERRITIN"
+                     data-ev="goal-marathon|· long aerobic·bio-ferritin|· fuel watch"
+                     data-shape="DIST|24 km·ZONE|Z2 · RPE 5"
+                     data-scope="SAT LONG RUN">
+                  <div class="dh"><span class="dn">SAT</span></div>
+                  <div class="dtype">Long Run</div>
+                  <div class="dmetric">24 km · Z2</div>
+                  <span class="pill safe dchip">RPE 5</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+                <div class="daycell selectable" data-select="sun"
+                     data-primary="<b>SUN · MOBILITY</b> derived from the L-HAM constraint — gentle posterior-chain mobility, no eccentric load."
+                     data-chain="DERIVED-FROM|L-HAM CONSTRAINT"
+                     data-ev="injury-lham|· ecc. cap·constraint-kneeload|· no deep-flex"
+                     data-shape="DURATION|30 min·LOAD|none"
+                     data-scope="SUN MOBILITY">
+                  <div class="dh"><span class="dn">SUN</span></div>
+                  <div class="dtype">Mobility</div>
+                  <div class="dmetric">30 min</div>
+                  <span class="pill constraint dchip">L-HAM</span>
+                  <span class="drill" data-drill="day" title="Zoom into day">&#10530;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== DAY / WORKOUT VIEW ===== -->
+            <div class="view" data-view="day">
+              <div class="day-head">
+                <div>
+                  <div class="dt">MON · LOWER · KNEE-SAFE</div>
+                  <div class="dt-sub">SESSION · FLAGGED · SELECT A ROW FOR PROVENANCE</div>
+                </div>
+                <span class="pill flag">SESSION · FLAGGED</span>
+              </div>
+
+              <div class="day-note">
+                <span class="pill flag">CONSTRAINT</span>
+                <span class="nt">Avoid deep-knee-flexion loading under the active R-PFP flag. Click any exercise to trace its provenance in the drawer below.</span>
+              </div>
+
+              <table class="extable">
+                <thead>
+                  <tr>
+                    <th style="width:34px;">#</th><th>Exercise</th><th style="width:84px;">Sets×Reps</th><th style="width:92px;">Load · RPE</th><th>Note</th>
+                  </tr>
+                </thead>
+                <tbody id="day-tbody">
+                  <tr class="exrow selectable" data-select="ex01"
+                      data-primary="<b>Trap-bar Deadlift</b> derived from the posterior-chain rebuild goal — knee-safe hip-dominant pull."
+                      data-chain="DERIVED-FROM|GOAL · POST-CHAIN·SHAPED-BY|R-PFP · KNEE-SAFE"
+                      data-ev="goal-postchain|· rebuild·injury-pfp|· knee-safe pick"
+                      data-shape="LOAD|@ RPE 7·SETS|4 × 5"
+                      data-scope="MON LOWER / #01">
+                    <td class="ord">01</td>
+                    <td class="exn">Trap-bar Deadlift</td>
+                    <td class="sr">4 × 5</td>
+                    <td class="load">@ RPE 7</td>
+                    <td class="note">Neutral spine, full hip drive.</td>
+                  </tr>
+                  <tr class="exrow selectable" data-select="ex02"
+                      data-primary="<b>Hip Thrust</b> derived from the posterior-chain goal — glute-dominant, zero knee compression."
+                      data-chain="DERIVED-FROM|GOAL · POST-CHAIN"
+                      data-ev="goal-postchain|· glute drive·injury-pfp|· knee-safe"
+                      data-shape="LOAD|@ RPE 7·SETS|3 × 8"
+                      data-scope="MON LOWER / #02">
+                    <td class="ord">02</td>
+                    <td class="exn">Hip Thrust</td>
+                    <td class="sr">3 × 8</td>
+                    <td class="load">@ RPE 7</td>
+                    <td class="note">Pause at top, no lumbar hyperext.</td>
+                  </tr>
+                  <tr class="exrow ss selectable" data-select="ex03"
+                      data-primary="<b>Split Squat (RFE)</b> biased by the R-PFP flag — knee travel limited, no deep flexion under load."
+                      data-chain="BIASED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · UNILATERAL"
+                      data-ev="injury-pfp|· R-KNEE · FLAGGED·constraint-kneeload|· contra: deep-flex"
+                      data-shape="LOAD|@ RPE 6·SETS|3 × 10/side"
+                      data-scope="MON LOWER / #03 · SS·A">
+                    <td class="ord">03<br><span class="superset-tag">SS·A</span></td>
+                    <td class="exn">Split Squat <span style="color:var(--ink3);font-weight:400;font-size:11px;">(RFE)</span></td>
+                    <td class="sr">3 × 10<span style="color:var(--ink3)">/side</span></td>
+                    <td class="load">@ RPE 6</td>
+                    <td class="note">Shin vertical. Limit knee travel — no deep flexion.</td>
+                  </tr>
+                  <!-- PROPOSED DIFF: Nordic Curl swap -->
+                  <tr class="exrow ss row-old selectable" id="prop-old" data-select="ex04old"
+                      data-primary="<b>Nordic Curl</b> derived from the L-HAM constraint but loads it eccentrically — flagged for swap by the coach."
+                      data-chain="DERIVED-FROM|L-HAM·CONFLICT|ECC. CAP EXCEEDED"
+                      data-ev="injury-lham|· ecc. cap · CONFLICT"
+                      data-shape="LOAD|BW·SETS|3 × 6"
+                      data-scope="MON LOWER / #04 · CURRENT">
+                    <td class="ord">04<br><span class="superset-tag">SS·A</span></td>
+                    <td class="exn">Nordic Curl</td>
+                    <td class="sr">3 × 6</td>
+                    <td class="load">BW</td>
+                    <td class="note">Eccentric control.</td>
+                  </tr>
+                  <tr class="exrow ss row-new selectable" id="prop-new" data-select="ex04new"
+                      data-primary="<b>Single-Leg RDL</b> — proposed swap. Hip-hinge ham loading inside both the R-PFP and L-HAM constraints."
+                      data-chain="BIASED-BY|R-PFP FLAG·SATISFIES|L-HAM · ECC CAP·CITES|constraint-kneeload"
+                      data-ev="constraint-kneeload|· no knee compression·injury-lham|· within ecc. cap·goal-postchain|· ham loading"
+                      data-shape="LOAD|@ RPE 6·SETS|3 × 8/side"
+                      data-scope="MON LOWER / #04 · PROPOSED">
+                    <td class="ord">04<br><span class="superset-tag">SS·A</span></td>
+                    <td class="exn">Single-Leg RDL <span class="pill proposed" style="margin-left:5px;">PROPOSED</span></td>
+                    <td class="sr">3 × 8<span style="color:var(--ink3)">/side</span></td>
+                    <td class="load">@ RPE 6</td>
+                    <td class="note">Hip-hinge ham loading, no knee compression.
+                      <div class="diffctl">
+                        <button class="apply" id="btn-apply-center">Apply</button>
+                        <button id="btn-reject-center">Reject</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="exrow selectable" data-select="ex05"
+                      data-primary="<b>Calf Raise</b> derived from run-support needs — lower-leg stiffness for the marathon block."
+                      data-chain="DERIVED-FROM|RUN SUPPORT·SHAPED-BY|GOAL · MARATHON"
+                      data-ev="goal-marathon|· run support"
+                      data-shape="LOAD|@ RPE 6·SETS|3 × 15"
+                      data-scope="MON LOWER / #05">
+                    <td class="ord">05</td>
+                    <td class="exn">Calf Raise</td>
+                    <td class="sr">3 × 15</td>
+                    <td class="load">@ RPE 6</td>
+                    <td class="note">Full ROM, tempo 2-1-2.</td>
+                  </tr>
+                  <tr class="exrow selectable" data-select="ex06"
+                      data-primary="<b>Dead Bug</b> derived from trunk-stability needs — anti-extension core, no spinal load."
+                      data-chain="DERIVED-FROM|TRUNK STABILITY"
+                      data-ev="goal-postchain|· trunk support"
+                      data-shape="LOAD|BW·SETS|3 × 12"
+                      data-scope="MON LOWER / #06">
+                    <td class="ord">06</td>
+                    <td class="exn">Dead Bug</td>
+                    <td class="sr">3 × 12</td>
+                    <td class="load">BW</td>
+                    <td class="note">Anti-extension core.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ============ BOTTOM DETAIL DRAWER ============ -->
+        <div class="drawer" id="drawer">
+          <div class="drawer-lip" id="drawer-lip">
+            <span class="dl-grip" id="drawer-grip">▴</span>
+            <span class="dl-label" id="drawer-label">SELECT A CELL FOR PROVENANCE / EVIDENCE</span>
+            <span class="dl-scope" id="drawer-scope"></span>
+            <span class="dl-min" id="drawer-min" title="Minimize">▾</span>
+            <span class="dl-x" id="drawer-x" title="Collapse drawer">✕</span>
+          </div>
+          <div class="drawer-body" id="drawer-body">
+            <section>
+              <span class="dsec-l">PROVENANCE · PRIMARY</span>
+              <div class="dprimary" id="d-primary"></div>
+              <div class="dchain" id="d-chain"></div>
+            </section>
+            <section>
+              <span class="dsec-l">DERIVED-FROM / BIASED-BY</span>
+              <div class="dchain" id="d-chain2"></div>
+              <div class="dshape" id="d-shape"></div>
+            </section>
+            <section>
+              <span class="dsec-l">GRAPH-GROUNDED · EVIDENCE</span>
+              <div class="dev" id="d-ev"></div>
+            </section>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ----------- RIGHT : 03 COACH (v2-b) ----------- -->
+    <div class="col right">
+      <div class="chead">
+        <span class="lbl sec">03 / COACH</span>
+        <span class="meta">REACT · GRAPH-GROUNDED</span>
+      </div>
+      <div class="chatscroll">
+        <div class="msg-human">
+          <span class="who">M. ARANDA · HUMAN</span>
+          My knee's been aching after running this week.
+        </div>
+
+        <div class="react">
+          <div class="rstep thought">
+            <span class="step-l">THOUGHT</span>
+            <span class="txt">Knee pain post-run. Check the injury graph for an active flag and review recent adherence/run load before touching the plan.</span>
+          </div>
+          <div class="rstep">
+            <span class="step-l">ACTION · TOOL CALL</span>
+            <span class="toolchip"><span class="fn">query_member_graph</span>(<span class="arg">injury=patellofemoral</span>)</span>
+          </div>
+          <div class="rstep obs">
+            <span class="step-l">OBSERVATION</span>
+            <span class="txt">Flag active. Deep knee flexion under load is contraindicated. Returned node + derived constraint edge:</span>
+            <div class="grounded">
+              <span class="gl">GRAPH-GROUNDED · EVIDENCE</span>
+              <div class="evchip" data-target="injury-pfp"><span class="node">injury-pfp</span><span class="edge">· R-KNEE · status=FLAGGED</span></div>
+              <div class="evchip" data-target="constraint-kneeload"><span class="node">constraint-kneeload</span><span class="edge">· contra: deep-flex</span></div>
+              <div class="evchip" data-target="injury-lham"><span class="node">injury-lham</span><span class="edge">· ecc. cap (ham swap)</span></div>
+            </div>
+          </div>
+          <div class="rstep thought">
+            <span class="step-l">THOUGHT</span>
+            <span class="txt">Mon Lower already biased by PFP. The Nordic Curl (SS·A) is fine for the knee but loads the capped L-HAM eccentrically. Propose swapping it for a hip-hinge ham variant that loads the posterior chain without knee compression.</span>
+          </div>
+          <div class="rstep">
+            <span class="step-l">ACTION · TOOL CALL</span>
+            <span class="toolchip"><span class="fn">propose_edit</span>(<span class="arg">day=mon, swap=#04</span>)</span>
+          </div>
+        </div>
+
+        <!-- PROPOSED CHANGE -->
+        <div class="proposal" id="proposal-card">
+          <div class="ph">
+            <span class="pt">&#9671; PROPOSED CHANGE</span>
+            <span class="pill proposed">PENDING</span>
+          </div>
+          <div class="pb">
+            Swap <b style="color:var(--ink)">Nordic Curl</b> &rarr; <b style="color:var(--green-ink)">Single-Leg RDL</b> in Mon Lower (SS·A, exercise #04). Hip-hinge hamstring loading keeps the posterior-chain goal while staying inside both the R-PFP and L-HAM constraints.
+            <div class="diff">
+              <div class="dl old"><span class="mk">−</span>04 · Nordic Curl · 3×6 · BW</div>
+              <div class="dl new"><span class="mk">+</span>04 · Single-Leg RDL · 3×8/side · RPE 6</div>
+            </div>
+            <div class="target" id="prop-target">TARGET · DAY / MON LOWER / #04 — OPEN DRAWER &rsaquo;</div>
+            Justified by cited contraindication <span class="mono" style="color:var(--ink)">constraint-kneeload</span>. Apply writes the provenance link back into the cell.
+          </div>
+          <div class="pf">
+            <button class="apply" id="btn-apply-right">Apply</button>
+            <button id="btn-reject-right">Reject</button>
+          </div>
+        </div>
+
+        <div class="hint" style="padding:0 10px 4px;">EVIDENCE CHIPS → HIGHLIGHT GRAPH NODE · LEFT SPINE</div>
+      </div>
+
+      <div class="composer">
+        <span class="ipt">Message coach…</span>
+        <span class="send">Send</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== MEMBER SUB-BLOCK TEMPLATES (rendered into flyover OR full rail) ===== -->
+<template id="tpl-anatomy">
+  <div class="block">
+    <div class="block-h"><span class="lbl">ANATOMY · FLAGS</span><span class="n">R-KNEE · L-HAM</span></div>
+    <div class="figure-wrap">
+      <svg class="figure-svg" viewBox="0 0 116 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="58" cy="20" r="11" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="58" y1="31" x2="58" y2="108" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="34" y1="44" x2="82" y2="44" stroke-width="1" style="stroke:var(--ink3)"/>
+        <path d="M40 50 L76 50 L72 92 L44 92 Z" stroke-width="0.8" style="stroke:var(--ink4)"/>
+        <path d="M44 108 L72 108 L66 122 L50 122 Z" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="34" y1="44" x2="26" y2="86" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="26" y1="86" x2="22" y2="120" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="82" y1="44" x2="90" y2="86" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="90" y1="86" x2="94" y2="120" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="52" y1="122" x2="46" y2="170" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="46" y1="170" x2="44" y2="216" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="64" y1="122" x2="70" y2="170" stroke-width="1" style="stroke:var(--ink3)"/>
+        <line x1="70" y1="170" x2="72" y2="216" stroke-width="1" style="stroke:var(--ink3)"/>
+        <circle cx="46" cy="170" r="2.4" stroke-width="0.8" style="stroke:var(--ink3);fill:var(--bg)" />
+        <circle cx="70" cy="170" r="2.4" stroke-width="0.8" style="stroke:var(--ink3);fill:var(--bg)" />
+        <circle cx="46" cy="170" r="8" stroke-width="1.2" style="stroke:var(--accent)"/>
+        <line x1="46" y1="170" x2="14" y2="158" stroke-width="0.7" style="stroke:var(--ink4)"/>
+        <text class="anlabel" x="2" y="150">R-PFP</text>
+        <text class="anlabel" x="2" y="158" style="fill:var(--accent)">FLAGGED</text>
+        <rect x="65" y="138" width="10" height="20" stroke-width="1" fill="none" style="stroke:var(--ink3)"/>
+        <line x1="75" y1="148" x2="104" y2="138" stroke-width="0.7" style="stroke:var(--ink4)"/>
+        <text class="anlabel" x="92" y="130">L-HAM</text>
+        <text class="anlabel" x="86" y="138">CONSTRAINT</text>
+      </svg>
+      <div class="figure-side">
+        <div class="flagrow">
+          <span class="anat">R · PATELLOFEMORAL</span>
+          <span class="desc">Right PFP, anterior knee. Pain on deep flexion under load.</span>
+          <span class="pill flag" style="align-self:flex-start;margin-top:2px;">INJURY · FLAGGED</span>
+        </div>
+        <div class="flagrow">
+          <span class="anat">L · HAMSTRING</span>
+          <span class="desc">Prior strain, healed. Eccentric load capped.</span>
+          <span class="pill constraint" style="align-self:flex-start;margin-top:2px;">CONSTRAINT</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-graph">
+  <div class="block">
+    <div class="block-h"><span class="lbl">KNOWLEDGE GRAPH</span><span class="n">6 NODES · 7 EDGES</span></div>
+    <div class="kg-legend">
+      <span><i class="goal"></i>GOAL</span><span><i class="inj"></i>INJURY</span><span><i class="bio"></i>BIOMARKER</span>
+    </div>
+    <div class="kg-wrap">
+      <svg viewBox="0 0 240 210" width="100%" xmlns="http://www.w3.org/2000/svg">
+        <g stroke-width="0.9" style="stroke:var(--pill-br)">
+          <line x1="120" y1="34" x2="56" y2="96"/>
+          <line x1="120" y1="34" x2="180" y2="96"/>
+          <line x1="56" y1="96" x2="120" y2="150"/>
+          <line x1="180" y1="96" x2="120" y2="150"/>
+          <line x1="180" y1="96" x2="200" y2="158"/>
+          <line x1="56" y1="96" x2="40" y2="158"/>
+          <line x1="120" y1="150" x2="40" y2="158"/>
+        </g>
+        <g class="kg-node" data-node="goal-marathon">
+          <circle cx="120" cy="34" r="14" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kglabel" x="120" y="32" text-anchor="middle">GOAL</text>
+          <text class="kgsub" x="120" y="40" text-anchor="middle">SUB-3:20</text>
+          <text class="kgsub" x="120" y="14" text-anchor="middle" style="fill:var(--ink3)">MARATHON</text>
+        </g>
+        <g class="kg-node" data-node="injury-pfp">
+          <polygon points="56,84 68,96 56,108 44,96" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kglabel" x="56" y="98" text-anchor="middle">PFP</text>
+          <text class="kgsub" x="56" y="120" text-anchor="middle">R-KNEE FLAG</text>
+        </g>
+        <g class="kg-node" data-node="goal-postchain">
+          <circle cx="180" cy="96" r="13" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kglabel" x="180" y="94" text-anchor="middle">POST</text>
+          <text class="kglabel" x="180" y="103" text-anchor="middle">CHAIN</text>
+        </g>
+        <g class="kg-node" data-node="constraint-kneeload">
+          <polygon points="120,138 132,150 120,162 108,150" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kgsub" x="120" y="148" text-anchor="middle">KNEE</text>
+          <text class="kgsub" x="120" y="156" text-anchor="middle">LOAD</text>
+          <text class="kgsub" x="120" y="178" text-anchor="middle" style="fill:var(--ink3)">CONTRA: DEEP-FLEX</text>
+        </g>
+        <g class="kg-node" data-node="bio-ferritin">
+          <rect x="28" y="148" width="24" height="20" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kgsub" x="40" y="160" text-anchor="middle">FERRITIN</text>
+          <text class="kgsub" x="40" y="184" text-anchor="middle" style="fill:var(--ink3)">LOW-NORM</text>
+        </g>
+        <g class="kg-node" data-node="injury-lham">
+          <polygon points="200,146 212,158 200,170 188,158" stroke-width="1" style="stroke:var(--mono2);fill:var(--panel)" />
+          <text class="kgsub" x="200" y="160" text-anchor="middle">L-HAM</text>
+          <text class="kgsub" x="200" y="186" text-anchor="middle" style="fill:var(--ink3)">ECC. CAP</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-labs">
+  <div class="block">
+    <div class="block-h"><span class="lbl">BIOMARKERS · LABS</span><span class="n">PANEL · DEXA</span></div>
+    <div class="block-b">
+      <div class="labgrid">
+        <div class="lab"><span class="k">Ferritin</span><span class="v">31 <span class="u">ng/mL</span></span><div class="bar"><i style="width:34%"></i></div><span class="u" style="color:var(--ink3)">LOW-NORMAL</span></div>
+        <div class="lab"><span class="k">VO₂ est.</span><span class="v">48 <span class="u">ml/kg</span></span><div class="bar"><i style="width:66%"></i></div><span class="u" style="color:var(--ink3)">MODERATE</span></div>
+        <div class="lab"><span class="k">DEXA · BF</span><span class="v">21 <span class="u">%</span></span><div class="bar"><i style="width:42%"></i></div><span class="u" style="color:var(--ink3)">BASELINE</span></div>
+        <div class="lab"><span class="k">Resting HR</span><span class="v">54 <span class="u">bpm</span></span><div class="bar"><i style="width:38%"></i></div><span class="u" style="color:var(--ink3)">STABLE</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-signals">
+  <div class="block">
+    <div class="block-h"><span class="lbl">SIGNALS · DECLINE</span><span class="n">2-WK WINDOW</span></div>
+    <div class="block-b">
+      <div class="sigrow"><span class="sk">Adherence</span><span class="sv"><span class="spark"><i style="height:12px"></i><i style="height:12px"></i><i style="height:11px"></i><i style="height:9px" class="dn"></i><i style="height:7px" class="dn"></i><i style="height:6px" class="dn"></i></span>82%<span class="delta dn">12%</span><span class="pill decline">DECLINING</span></span></div>
+      <div class="sigrow"><span class="sk">Sleep avg</span><span class="sv"><span class="spark"><i style="height:11px"></i><i style="height:10px"></i><i style="height:9px" class="dn"></i><i style="height:8px" class="dn"></i><i style="height:6px" class="dn"></i><i style="height:6px" class="dn"></i></span>6.1h<span class="pill decline">DECLINING</span></span></div>
+      <div class="sigrow"><span class="sk">Churn risk</span><span class="sv"><span class="pill elevated">ELEVATED</span></span></div>
+      <div class="sigrow"><span class="sk">Goal status</span><span class="sv" style="color:var(--ink2)">ON-TRACK · GUARDED</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-history">
+  <div class="block">
+    <div class="block-h"><span class="lbl">INJURY HISTORY</span></div>
+    <div class="block-b">
+      <div class="sigrow"><span class="sk">2026-05 · R PFP onset</span><span class="pill flag">ACTIVE</span></div>
+      <div class="sigrow"><span class="sk">2025-11 · L hamstring strain</span><span class="pill safe">HEALED</span></div>
+      <div class="sigrow"><span class="sk">2025-03 · R ITB irritation</span><span class="pill safe">RESOLVED</span></div>
+    </div>
+  </div>
+</template>
+
+<script>
+(function(){
+  "use strict";
+
+  /* PELOTON CARBON is the single design language, baked into :root — no theming. */
+
+  var cols = document.getElementById('cols');
+
+  /* ============================================================
+     LEFT SPINE (from v2-a): block-template registry + flyover + full rail
+     ============================================================ */
+  var FLY_TITLE = { anatomy:'ANATOMY · FLAGS', graph:'KNOWLEDGE GRAPH', labs:'BIOMARKERS · LABS', signals:'SIGNALS · DECLINE', history:'INJURY HISTORY' };
+  var ORDER = ['anatomy','graph','labs','signals','history'];
+  function tpl(name){ return document.getElementById('tpl-'+name).content.cloneNode(true); }
+
+  /* ---------- SPINE FLYOVER (one open at a time) ---------- */
+  var flyover  = document.getElementById('flyover');
+  var flyBody  = document.getElementById('fly-body');
+  var flyTitle = document.getElementById('fly-title');
+  var gbtns    = document.querySelectorAll('#spine-glyphs .gbtn');
+  var openName = null;
+
+  function openFly(name){
+    if(openName === name){ closeFly(); return; }
+    openName = name;
+    flyBody.innerHTML = '';
+    flyBody.appendChild(tpl(name));
+    flyTitle.textContent = FLY_TITLE[name] || name.toUpperCase();
+    flyover.classList.add('on');
+    gbtns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-fly')===name); });
+  }
+  function closeFly(){
+    openName = null;
+    flyover.classList.remove('on');
+    gbtns.forEach(function(b){ b.classList.remove('active'); });
+  }
+  gbtns.forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); openFly(b.getAttribute('data-fly')); });
+  });
+  document.getElementById('fly-close').addEventListener('click', closeFly);
+  /* click outside flyover (on the artifact) closes it */
+  document.addEventListener('click', function(e){
+    if(!flyover.classList.contains('on')) return;
+    if(flyover.contains(e.target)) return;
+    if(e.target.closest('#spine-glyphs')) return;
+    closeFly();
+  });
+
+  /* ---------- FULL RAIL (power-user »  /  « SPINE) ---------- */
+  var railScroll = document.getElementById('rail-scroll');
+  function buildFullRail(){
+    if(railScroll.childElementCount) return;
+    ORDER.forEach(function(name){ railScroll.appendChild(tpl(name)); });
+  }
+  document.getElementById('rail-expand').addEventListener('click', function(){
+    buildFullRail();
+    closeFly();
+    cols.classList.add('rail-open');
+  });
+  document.getElementById('rail-collapse').addEventListener('click', function(){
+    cols.classList.remove('rail-open');
+  });
+
+  /* ============================================================
+     CENTER: ZOOM CONTROL (v2-b crumb + v2-a constraints affordance scoping)
+     ============================================================ */
+  var views = document.querySelectorAll('.view');
+  var zbtns = document.querySelectorAll('#zoomctl button');
+  var crumbSegs = document.querySelectorAll('#crumb .seg');
+  var order = ['plan','block','week','day'];
+  var caCount  = document.getElementById('ca-count');
+
+  /* constraint count carried by the single CONSTRAINTS button, scoped per zoom level */
+  var caCountMap = { plan:6, block:3, week:5, day:4 };
+
+  function setZoom(z){
+    views.forEach(function(v){ v.classList.toggle('on', v.getAttribute('data-view')===z); });
+    zbtns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-z')===z); });
+    var depth = order.indexOf(z);
+    crumbSegs.forEach(function(s){
+      var i = order.indexOf(s.getAttribute('data-c'));
+      s.classList.toggle('active', i <= depth);
+    });
+    /* constraints count updates per zoom level */
+    if(caCount)  caCount.textContent = caCountMap[z] || 0;
+  }
+  zbtns.forEach(function(b){
+    b.addEventListener('click', function(){ setZoom(b.getAttribute('data-z')); });
+  });
+
+  /* drill-in: small ⤢ corner control zooms one level deeper (distinct from SELECT) */
+  document.querySelectorAll('[data-drill]').forEach(function(el){
+    el.addEventListener('click', function(e){
+      e.stopPropagation(); /* don't trigger the cell's SELECT */
+      setZoom(el.getAttribute('data-drill'));
+    });
+  });
+
+  /* ---------- single CONSTRAINTS button: opens the provenance drawer (session scope) ---------- */
+  var caBtn = document.getElementById('ca-btn');
+
+  /* ============================================================
+     CENTER: BOTTOM DETAIL DRAWER (from v2-b)
+     ============================================================ */
+  var drawer   = document.getElementById('drawer');
+  var lip      = document.getElementById('drawer-lip');
+  var label    = document.getElementById('drawer-label');
+  var scopeEl  = document.getElementById('drawer-scope');
+  var dxBtn    = document.getElementById('drawer-x');
+  var dMinBtn  = document.getElementById('drawer-min');
+  var dPrimary = document.getElementById('d-primary');
+  var dChain   = document.getElementById('d-chain');
+  var dChain2  = document.getElementById('d-chain2');
+  var dShape   = document.getElementById('d-shape');
+  var dEv      = document.getElementById('d-ev');
+
+  function renderChain(el, str){
+    el.innerHTML = '';
+    if(!str) return;
+    str.split('·').forEach(function(pair){
+      var bits = pair.split('|');
+      var row = document.createElement('div'); row.className='row';
+      row.innerHTML = '<span class="ck">'+(bits[0]||'')+'</span><span class="cv"><b>'+(bits[1]||'')+'</b></span>';
+      el.appendChild(row);
+    });
+  }
+  function renderShape(el, str){
+    el.innerHTML = '';
+    if(!str) return;
+    str.split('·').forEach(function(pair){
+      var bits = pair.split('|');
+      var row = document.createElement('div'); row.className='srow';
+      row.innerHTML = '<span class="sk">'+(bits[0]||'')+'</span><span class="sv">'+(bits[1]||'')+'</span>';
+      el.appendChild(row);
+    });
+  }
+  function renderEv(el, str){
+    el.innerHTML = '';
+    if(!str) return;
+    str.split('·').forEach(function(pair){
+      var bits = pair.split('|');
+      var node = (bits[0]||'').trim();
+      var chip = document.createElement('div');
+      chip.className='evchip'; chip.setAttribute('data-target', node);
+      chip.innerHTML = '<span class="node">'+node+'</span><span class="edge">'+(bits[1]||'')+'</span>';
+      bindChip(chip);
+      el.appendChild(chip);
+    });
+  }
+
+  function fillDrawer(el){
+    var primary = el.getAttribute('data-primary') || '';
+    var chain   = el.getAttribute('data-chain') || '';
+    var ev      = el.getAttribute('data-ev') || '';
+    var shape   = el.getAttribute('data-shape') || '';
+    var scope   = el.getAttribute('data-scope') || '';
+    dPrimary.innerHTML = primary;
+    /* split chain across the two left sections for breathing room */
+    var parts = chain.split('·');
+    renderChain(dChain,  parts.slice(0, Math.ceil(parts.length/2)).join('·'));
+    renderChain(dChain2, parts.slice(Math.ceil(parts.length/2)).join('·'));
+    renderShape(dShape, shape);
+    renderEv(dEv, ev);
+    label.textContent = 'PROVENANCE · ' + (scope || 'SELECTED CELL');
+    scopeEl.textContent = '◇ ' + scope;
+    openState();
+  }
+
+  /* ---- drawer state: closed | open(212) | min(lip, still active) ---- */
+  function syncCaBtn(){
+    /* CONSTRAINTS button reads 'on' whenever the drawer is active (open OR minimized) */
+    var active = drawer.classList.contains('open') || drawer.classList.contains('min');
+    caBtn.classList.toggle('on', active);
+  }
+  function openState(){
+    drawer.classList.add('open');
+    drawer.classList.remove('min');
+    syncCaBtn();
+  }
+  function minimizeDrawer(){
+    /* keep content, just collapse to the lip and leave it active */
+    if(!drawer.classList.contains('open') && !drawer.classList.contains('min')) return;
+    drawer.classList.remove('open');
+    drawer.classList.add('min');
+    syncCaBtn();
+  }
+  function closeDrawer(){
+    drawer.classList.remove('open');
+    drawer.classList.remove('min');
+    clearSelection();
+    label.textContent = 'SELECT A CELL FOR PROVENANCE / EVIDENCE';
+    scopeEl.textContent = '';
+    syncCaBtn();
+  }
+
+  function clearSelection(){
+    document.querySelectorAll('.selectable.selected').forEach(function(s){ s.classList.remove('selected'); });
+  }
+  function selectCell(el){
+    clearSelection();
+    el.classList.add('selected');
+    fillDrawer(el);
+  }
+
+  /* SELECT gesture on any [data-select] cell (distinct from drill ⤢) */
+  document.querySelectorAll('[data-select]').forEach(function(el){
+    el.addEventListener('click', function(e){
+      if(e.target.closest('.drill')) return;          /* drill handles itself */
+      if(e.target.closest('.diffctl')) return;        /* apply/reject buttons */
+      selectCell(el);
+    });
+  });
+
+  /* lip click: if minimized, restore; if open, minimize; if closed, open session scope.
+     The two lip icons are explicit: ▾ minimize, ✕ collapse/close. */
+  lip.addEventListener('click', function(e){
+    if(e.target === dxBtn){ closeDrawer(); return; }
+    if(e.target === dMinBtn){
+      if(drawer.classList.contains('min')) openState(); else minimizeDrawer();
+      return;
+    }
+    if(drawer.classList.contains('open')){ minimizeDrawer(); }
+    else if(drawer.classList.contains('min')){ openState(); }
+    else { openSessionScope(); }
+  });
+
+  /* session scope: drawer scoped to the whole focused artifact (the CONSTRAINTS button) */
+  function openSessionScope(){
+    clearSelection();
+    dPrimary.innerHTML = '<b>MON LOWER</b> session is biased by the R-PFP flag and gated by the L-HAM eccentric cap; posterior-chain emphasis serves the marathon rebuild goal.';
+    renderChain(dChain,  'BIASED-BY|R-PFP FLAG·DERIVED-FROM|GOAL · POSTERIOR CHAIN');
+    renderChain(dChain2, 'GATED-BY|L-HAM · ECC CAP·SHAPED-BY|ADHERENCE ↓ · SLEEP ↓');
+    renderShape(dShape, 'CONSTRAINTS|4·FLAG|R-PFP ACTIVE');
+    renderEv(dEv, 'injury-pfp|· R-KNEE · FLAGGED·constraint-kneeload|· contra: deep-flex·injury-lham|· ecc. cap');
+    label.textContent = 'PROVENANCE · SESSION SCOPE';
+    scopeEl.textContent = '◇ MON LOWER · 4 constraints';
+    openState();
+  }
+
+  /* the single CONSTRAINTS header button: toggle the session-scope drawer open/closed */
+  caBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(drawer.classList.contains('open') || drawer.classList.contains('min')){ closeDrawer(); }
+    else { openSessionScope(); }
+  });
+
+  /* ============================================================
+     EVIDENCE CHIP -> HIGHLIGHT GRAPH NODE (graph now lives in the SPINE)
+     coordinates BOTH the right ReAct chips and the bottom-drawer chips
+     ============================================================ */
+  /* graph lives in a flyover/rail now; auto-open the graph flyover so the highlight is visible */
+  function ensureGraphVisible(){
+    if(cols.classList.contains('rail-open')){ return; }    /* full rail already shows graph */
+    if(openName !== 'graph') openFly('graph');
+  }
+  function hl(target, on){
+    document.querySelectorAll('.kg-node[data-node="'+target+'"]').forEach(function(n){ n.classList.toggle('hl', on); });
+  }
+  function bindChip(c){
+    var t = c.getAttribute('data-target');
+    c.addEventListener('mouseenter', function(){ ensureGraphVisible(); hl(t, true); });
+    c.addEventListener('mouseleave', function(){ hl(t, false); });
+    c.addEventListener('click', function(e){
+      e.stopPropagation();
+      ensureGraphVisible();   /* open the graph flyover (or full rail already open) */
+      document.querySelectorAll('.kg-node').forEach(function(n){ n.classList.remove('hl'); });
+      hl(t, true);
+    });
+  }
+  document.querySelectorAll('.react .evchip[data-target]').forEach(bindChip);
+
+  /* ---------- DAY-CELL / ROW HOVER -> PULSE MATCHING SPINE FLAG GLYPH ---------- */
+  var fdotPfp = document.getElementById('fdot-pfp');
+  var fdotHam = document.getElementById('fdot-ham');
+  function pulseFor(text){
+    var t = (text||'').toUpperCase();
+    if(t.indexOf('PFP')>-1 || t.indexOf('R-PFP')>-1) fdotPfp.classList.add('pulse');
+    if(t.indexOf('HAM')>-1 || t.indexOf('L-HAM')>-1) fdotHam.classList.add('pulse');
+  }
+  function clearPulse(){ fdotPfp.classList.remove('pulse'); fdotHam.classList.remove('pulse'); }
+  document.querySelectorAll('[data-select]').forEach(function(el){
+    el.addEventListener('mouseenter', function(){ pulseFor(el.getAttribute('data-chain') || ''); });
+    el.addEventListener('mouseleave', clearPulse);
+  });
+
+  /* ============================================================
+     PROPOSED CHANGE: APPLY / REJECT (all four button ids; works from both surfaces)
+     ============================================================ */
+  var oldRow = document.getElementById('prop-old');
+  var newRow = document.getElementById('prop-new');
+  var card   = document.getElementById('proposal-card');
+
+  function applyChange(){
+    if(oldRow && oldRow.parentNode) oldRow.parentNode.removeChild(oldRow);
+    if(newRow){
+      newRow.classList.remove('row-new');
+      var pill = newRow.querySelector('.pill.proposed');
+      if(pill) pill.remove();
+      var ctl = newRow.querySelector('.diffctl');
+      if(ctl){
+        ctl.outerHTML = '<span class="deriv" style="display:block;margin-top:5px;">APPLIED · '+new Date().toISOString().slice(0,10)+'</span>';
+      }
+      newRow.setAttribute('data-primary','<b>Single-Leg RDL</b> applied. Provenance written: biased by R-PFP, satisfies L-HAM ecc. cap.');
+      newRow.setAttribute('data-scope','MON LOWER / #04 · APPLIED');
+    }
+    retireCard('APPLIED');
+    clearProposalMarkers();
+  }
+  function rejectChange(){
+    if(newRow && newRow.parentNode) newRow.parentNode.removeChild(newRow);
+    if(oldRow){ oldRow.classList.remove('row-old'); }
+    retireCard('REJECTED');
+    clearProposalMarkers();
+  }
+  function retireCard(state){
+    if(!card) return;
+    var pill = card.querySelector('.ph .pill');
+    if(pill){ pill.className='pill '+(state==='APPLIED'?'accent':'safe'); pill.textContent=state; }
+    var pf = card.querySelector('.pf');
+    if(pf) pf.innerHTML = '<span class="hint" style="text-align:center;width:100%;padding:6px 0;">CHANGE '+state+' · PROVENANCE WRITTEN TO #04</span>';
+  }
+  function clearProposalMarkers(){
+    document.querySelectorAll('.propmark, .propdot').forEach(function(m){ m.style.display='none'; });
+  }
+  ['btn-apply-center','btn-apply-right'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.addEventListener('click', applyChange);
+  });
+  ['btn-reject-center','btn-reject-right'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.addEventListener('click', rejectChange);
+  });
+
+  /* right-rail proposal TARGET focuses the drawer on #04 in DAY view */
+  var propTarget = document.getElementById('prop-target');
+  if(propTarget){
+    propTarget.addEventListener('click', function(){
+      setZoom('day');
+      var t = newRow || document.querySelector('[data-select="ex04new"]');
+      if(t) selectCell(t);
+    });
+  }
+
+  /* ---------- top app nav: tab active-state (pages not wired yet) ---------- */
+  document.querySelectorAll('.appnav .tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('.appnav .tab').forEach(function(t){ t.classList.remove('active'); });
+      tab.classList.add('active');
+    });
+  });
+
+  /* ============ INIT ============ */
+  setZoom('day');           /* DAY is the default entry point */
+})();
+</script>
+</body>
+</html>

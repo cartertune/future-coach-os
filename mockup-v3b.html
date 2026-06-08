@@ -49,17 +49,19 @@
     --font-display: var(--font-sans);
     --label-font: var(--font-sans);
     --label-transform: uppercase;
-    --label-spacing: 0.14em;
+    --label-spacing: 0.10em;   /* softened from 0.14em — labels read as product chips, not instrumentation */
     --weight-label: 600;
-    --weight-title: 600;
+    --weight-title: 650;       /* page titles a touch bolder + cleaner */
     /* ---- shape / borders (soft) ---- */
     --radius: 10px;
     --radius-md: 13px;
     --radius-lg: 16px;
     --border-w: 1px;
     --seam-w: 1px;
-    /* ---- depth (near-eliminated) + density (breathable) ---- */
+    /* ---- depth + density (breathable; soft tactile lift on surfaces) ---- */
     --shadow: none;
+    --shadow-card: 0 1px 2px rgba(31,33,32,0.04), 0 4px 14px rgba(31,33,32,0.05);
+    --shadow-lift: 0 2px 6px rgba(31,33,32,0.06), 0 10px 26px rgba(31,33,32,0.07);
     --shadow-pop: 0 12px 40px rgba(31,33,32,0.10);
     --ui-scale: 1.0;
 
@@ -113,7 +115,7 @@
   .lbl-dim{ color:var(--ink4); }
   .kick{          /* 8.5px kicker, breadcrumb-in-title */
     font-family:var(--label-font);
-    text-transform:var(--label-transform);letter-spacing:0.16em;
+    text-transform:var(--label-transform);letter-spacing:0.11em;
     font-size:8.5px;color:var(--ink3);
   }
   .deriv{         /* provenance derive-tag — quietest text */
@@ -168,21 +170,22 @@
     padding-right:26px;margin-right:14px;border-right:var(--seam-w) solid var(--seam);
   }
   .appnav .brand .mark{
-    font-family:var(--font-sans);font-weight:600;
-    font-size:12px;letter-spacing:0.18em;color:var(--ink);text-transform:var(--label-transform);
+    font-family:var(--font-sans);font-weight:650;
+    font-size:12px;letter-spacing:0.12em;color:var(--ink);text-transform:var(--label-transform);
   }
   .appnav .brand .mark b{ color:var(--accent);font-weight:600; }
-  .appnav .tabs{ display:flex;align-items:stretch;gap:0; }
+  .appnav .tabs{ display:flex;align-items:center;gap:4px; }
   .appnav .tab{
     display:flex;align-items:center;gap:8px;
-    padding:0 20px;background:transparent;border:0;cursor:pointer;
+    padding:7px 15px;background:transparent;border:0;cursor:pointer;
     font-family:var(--font-sans);font-weight:500;
-    font-size:10px;letter-spacing:0.16em;text-transform:var(--label-transform);
-    color:var(--ink3);border-bottom:2px solid transparent;transition:color .15s;
+    font-size:10px;letter-spacing:0.10em;text-transform:var(--label-transform);
+    color:var(--ink3);border-radius:999px;transition:color .15s,background .15s;
   }
-  .appnav .tab .tn{ font-family:var(--font-sans);font-size:8.5px;color:var(--ink4);letter-spacing:0.1em; }
-  .appnav .tab:hover{ color:var(--ink2); }
-  .appnav .tab.active{ color:var(--ink);border-bottom-color:var(--accent); }
+  .appnav .tab .tn{ font-family:var(--font-sans);font-size:8.5px;color:var(--ink4);letter-spacing:0.08em; }
+  .appnav .tab:hover{ color:var(--ink2);background:var(--panel2); }
+  /* active = soft warm sage pill, integrated into the shell */
+  .appnav .tab.active{ color:var(--accent-ink);background:rgba(var(--accent-rgb),0.14); }
   .appnav .tab.active .tn{ color:var(--accent); }
   .appnav .nav-right{ margin-left:auto;display:flex;align-items:center;gap:20px; }
   .appnav .member-chip{
@@ -191,11 +194,11 @@
   }
   .appnav .member-chip b{ color:var(--ink2);font-weight:500; }
   .appnav .login{
-    font-family:var(--font-sans);font-weight:500;font-size:9.5px;letter-spacing:0.14em;text-transform:var(--label-transform);
+    font-family:var(--font-sans);font-weight:550;font-size:11px;letter-spacing:0.01em;
     color:var(--ink2);background:var(--panel);border:var(--seam-w) solid var(--seam);border-radius:999px;
-    padding:7px 16px 6px;cursor:pointer;transition:border-color .15s,color .15s;
+    padding:7px 16px 6px;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s,background .15s;
   }
-  .appnav .login:hover{ color:var(--ink);border-color:var(--ink3); }
+  .appnav .login:hover{ color:var(--ink);border-color:var(--ink3);box-shadow:var(--shadow-card);background:var(--panel); }
 
   /* ---- body 3 columns: spine | artifact | coach ---- */
   .cols{
@@ -336,8 +339,8 @@
   .sigrow:last-child{ border-bottom:0; }
   .sigrow .sk{ font-size:11.5px;color:var(--ink2); }
   .sigrow .sv{ display:flex;align-items:center;gap:9px;font-family:var(--font-sans);font-size:11.5px;color:var(--ink);font-variant-numeric:tabular-nums;}
-  .spark{ display:inline-flex;align-items:flex-end;gap:2px;height:14px; }
-  .spark i{ width:3px;background:var(--ink4);display:inline-block;border-radius:1px; }
+  .spark{ display:inline-flex;align-items:flex-end;gap:2.5px;height:14px; }
+  .spark i{ width:3px;background:var(--ink4);display:inline-block;border-radius:999px; }
   .spark i.dn{ background:var(--ink3); }
 
   /* ============ CENTER : 02 ARTIFACT (from v2-b) ============ */
@@ -404,7 +407,7 @@
   .drill:hover{ color:var(--accent);background:var(--panel2); }
 
   /* PLAN view — block ledger rows */
-  .planrows{ display:flex;flex-direction:column;border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden; }
+  .planrows{ display:flex;flex-direction:column;border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card); }
   .planrow{
     display:grid;grid-template-columns:170px 1fr;
     border-bottom:var(--seam-w) solid var(--seam);cursor:pointer;
@@ -431,7 +434,7 @@
   .blk-id .nm{ font-size:13px;font-weight:600;letter-spacing:0;color:var(--ink);margin-bottom:9px;}
   .blk-id .intent{ font-size:11.5px;color:var(--ink2);margin-bottom:16px;max-width:62ch;line-height:1.6;}
   .blk-constraints{ display:flex;gap:9px;flex-wrap:wrap; }
-  .wkstrip{ display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--seam);border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden;}
+  .wkstrip{ display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--seam);border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);}
   .wkcell{ background:var(--panel);padding:18px 16px 18px;cursor:pointer;display:flex;flex-direction:column;gap:13px;min-height:140px;transition:background .15s;}
   .wkcell:hover{ background:var(--panel2); }
   .wkcell .wh{ display:flex;align-items:center;justify-content:space-between; }
@@ -439,12 +442,12 @@
   .wkcell.current .wn{ color:var(--accent-ink); }
   .wkcell.current{ outline:1px solid rgba(var(--accent-rgb),0.55);outline-offset:-1px;background:rgba(var(--accent-rgb),0.05); }
   .wkcell .wsum{ font-size:11.5px;color:var(--ink2);line-height:1.55; }
-  .density{ display:flex;gap:3px;align-items:flex-end;height:20px;margin-top:auto; }
-  .density i{ width:6px;background:var(--ink4);display:inline-block;border-radius:1px; }
+  .density{ display:flex;gap:4px;align-items:flex-end;height:20px;margin-top:auto; }
+  .density i{ width:6px;background:var(--ink4);display:inline-block;border-radius:999px; }
   .density i.h{ background:var(--ink3); }
 
   /* WEEK view */
-  .weekgrid{ display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--seam);border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden;}
+  .weekgrid{ display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--seam);border:var(--seam-w) solid var(--seam);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);}
   .daycell{ background:var(--panel);min-height:188px;padding:14px 12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:background .15s;}
   .daycell:hover{ background:var(--panel2); }
   .daycell .dh{ display:flex;align-items:center;justify-content:space-between; }
@@ -463,14 +466,21 @@
   /* DAY view — exercise table (NO provenance column in default state) */
   .day-head{ display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px; }
   .day-head .dt{ font-size:19px;font-family:var(--font-display);font-weight:var(--weight-title);letter-spacing:-0.005em;color:var(--ink);line-height:1.22;}
-  .day-head .dt-sub{ font-size:9px;letter-spacing:0.14em;color:var(--mono2);font-family:var(--font-sans);font-weight:500;text-transform:var(--label-transform);margin-top:8px;}
+  .day-head .dt-sub{ font-size:11px;letter-spacing:0.01em;color:var(--ink3);font-family:var(--font-sans);font-weight:400;margin-top:8px;}
+  /* rounded callout — soft warm-tinted card, icon container, no hard left bar */
   .day-note{
-    border:var(--seam-w) solid var(--seam);border-left:2px solid var(--accent);
-    padding:14px 16px;margin-bottom:22px;background:rgba(var(--accent-rgb),0.06);border-radius:var(--radius);
-    display:flex;gap:12px;align-items:center;
+    border:var(--seam-w) solid rgba(var(--accent-rgb),0.30);
+    padding:14px 16px;margin-bottom:22px;background:rgba(var(--accent-rgb),0.07);border-radius:var(--radius-md);
+    display:flex;gap:13px;align-items:center;box-shadow:var(--shadow-card);
   }
   .day-note .nt{ font-size:11.5px;color:var(--ink2);line-height:1.55; }
-  .extable{ width:100%;border-collapse:separate;border-spacing:0;border:var(--seam-w) solid var(--seam);table-layout:fixed;border-radius:var(--radius-md);overflow:hidden; }
+  /* soft rounded icon container for callouts */
+  .note-ic{
+    flex:0 0 auto;width:26px;height:26px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(var(--accent-rgb),0.16);color:var(--accent-ink);font-size:13px;line-height:1;
+  }
+  .extable{ width:100%;border-collapse:separate;border-spacing:0;border:var(--seam-w) solid var(--seam);table-layout:fixed;border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card); }
   .extable th{
     text-align:left;font-family:var(--font-sans);font-weight:600;font-size:9px;letter-spacing:0.12em;
     color:var(--mono2);text-transform:var(--label-transform);
@@ -483,7 +493,8 @@
   .extable tr.exrow.selected td{ background:rgba(var(--accent-rgb),0.07); }
   .extable tr.exrow.selected td.ord{ position:relative; }
   .extable tr.exrow.selected td.ord::before{ content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent); }
-  .extable td.ord{ font-family:var(--font-sans);color:var(--ink3);font-size:10px;width:40px;font-variant-numeric:tabular-nums; }
+  /* subtle index, not a code-line number */
+  .extable td.ord{ font-family:var(--font-sans);color:var(--ink4);font-size:10.5px;font-weight:500;width:40px;font-variant-numeric:tabular-nums; }
   .extable td.exn{ color:var(--ink);font-weight:600;font-size:13px; }
   .extable td.sr{ font-family:var(--font-sans);color:var(--ink);width:92px;font-variant-numeric:tabular-nums; }
   .extable td.load{ font-family:var(--font-sans);color:var(--ink2);width:100px;font-variant-numeric:tabular-nums; }
@@ -499,12 +510,12 @@
   tr.row-new.selected td{ background:rgba(var(--accent-rgb),0.15); }
   .diffctl{ display:flex;gap:9px;align-items:center;margin-top:12px; }
   .diffctl button{
-    font-family:var(--font-sans);font-weight:500;font-size:9px;letter-spacing:0.12em;text-transform:var(--label-transform);
-    padding:7px 14px 6px;border:var(--seam-w) solid var(--seam);background:var(--panel);color:var(--ink2);cursor:pointer;border-radius:999px;transition:border-color .15s,color .15s;
+    font-family:var(--font-sans);font-weight:550;font-size:11px;letter-spacing:0.01em;
+    padding:7px 16px 6px;border:var(--seam-w) solid var(--seam);background:var(--panel);color:var(--ink2);cursor:pointer;border-radius:999px;transition:border-color .15s,color .15s,box-shadow .15s,background .15s;
   }
   .diffctl button.apply{ border-color:var(--accent);color:#fff;background:var(--accent); }
-  .diffctl button.apply:hover{ background:#717f64;border-color:#717f64;color:#fff; }
-  .diffctl button:hover{ color:var(--ink);border-color:var(--ink3); }
+  .diffctl button.apply:hover{ background:#717f64;border-color:#717f64;color:#fff;box-shadow:var(--shadow-lift); }
+  .diffctl button:hover{ color:var(--ink);border-color:var(--ink3);box-shadow:var(--shadow-card); }
 
   /* ============ BOTTOM DETAIL DRAWER (the 4th surface) ============ */
   .drawer{
@@ -658,16 +669,16 @@
   .col.right .proposal .diff .dl.old{ color:var(--mist-ink4);text-decoration:line-through;border-bottom:var(--seam-w) solid var(--mist-seam2);}
   .col.right .proposal .diff .dl.new{ color:var(--mist-accent-ink);background:rgba(var(--accent-rgb),0.18);}
   .col.right .proposal .diff .dl .mk{ color:var(--mist-ink3);text-decoration:none;}
-  .col.right .proposal .target{ font-size:8px;letter-spacing:0.12em;font-family:var(--font-sans);font-weight:600;color:var(--mist-ink3);text-transform:var(--label-transform);margin:8px 0 12px;cursor:pointer;}
+  .col.right .proposal .target{ font-size:10px;letter-spacing:0.01em;font-family:var(--font-sans);font-weight:500;color:var(--mist-ink3);margin:8px 0 12px;cursor:pointer;}
   .col.right .proposal .target:hover{ color:var(--mist-accent); }
   .col.right .proposal .pf{ display:flex;gap:10px;padding:14px;border-top:var(--seam-w) solid rgba(var(--accent-rgb),0.30);}
   .col.right .proposal .pf button{
-    flex:1;font-family:var(--font-sans);font-weight:500;font-size:9.5px;letter-spacing:0.12em;text-transform:var(--label-transform);
-    padding:10px;border:var(--seam-w) solid var(--mist-seam);background:rgba(255,255,255,0.04);color:var(--mist-ink2);cursor:pointer;border-radius:999px;transition:background .15s,color .15s,border-color .15s;
+    flex:1;font-family:var(--font-sans);font-weight:550;font-size:11.5px;letter-spacing:0.01em;
+    padding:10px;border:var(--seam-w) solid var(--mist-seam);background:rgba(255,255,255,0.04);color:var(--mist-ink2);cursor:pointer;border-radius:999px;transition:background .15s,color .15s,border-color .15s,box-shadow .15s;
   }
-  /* the primary APPLY — tactile, friendly, the single loudest sage moment */
+  /* the primary Apply — tactile, friendly, the single loudest sage moment */
   .col.right .proposal .pf button.apply{ border-color:var(--accent);color:#fff;background:var(--accent);}
-  .col.right .proposal .pf button.apply:hover{ background:#8f9d82;border-color:#8f9d82; }
+  .col.right .proposal .pf button.apply:hover{ background:#8f9d82;border-color:#8f9d82;box-shadow:var(--shadow-lift); }
   .col.right .proposal .pf button:hover{ color:var(--mist-ink);border-color:var(--mist-ink3); }
 
   .col.right .composer{
@@ -675,14 +686,16 @@
   }
   .col.right .composer .ipt{
     flex:1;font-size:11.5px;color:var(--mist-ink3);font-family:var(--font-sans);
-    border:var(--seam-w) solid var(--mist-seam);background:rgba(255,255,255,0.05);padding:10px 12px;border-radius:999px;
+    border:var(--seam-w) solid var(--mist-seam);background:rgba(255,255,255,0.06);padding:11px 14px;border-radius:999px;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,0.10);
   }
+  /* Send — calm filled sage control, the friendly assistant action */
   .col.right .composer .send{
-    font-family:var(--font-sans);font-weight:600;font-size:9px;letter-spacing:0.12em;color:var(--mist-ink2);
-    border:var(--seam-w) solid var(--mist-seam);background:rgba(255,255,255,0.05);padding:9px 14px;border-radius:999px;text-transform:var(--label-transform);cursor:pointer;
+    font-family:var(--font-sans);font-weight:600;font-size:11px;letter-spacing:0.01em;color:#fff;
+    border:var(--seam-w) solid var(--accent);background:var(--accent);padding:10px 17px;border-radius:999px;cursor:pointer;transition:background .15s,box-shadow .15s;
   }
-  .col.right .composer .send:hover{ color:var(--mist-ink);border-color:var(--mist-ink3); }
-  .col.right .hint{ font-size:8.5px;color:var(--mist-ink4);font-family:var(--font-sans);font-weight:500;letter-spacing:0.1em;text-transform:var(--label-transform);}
+  .col.right .composer .send:hover{ background:#8f9d82;box-shadow:var(--shadow-lift); }
+  .col.right .hint{ font-size:9.5px;color:var(--mist-ink4);font-family:var(--font-sans);font-weight:400;letter-spacing:0.01em;}
 </style>
 </head>
 <body>
@@ -700,6 +713,7 @@
     <div class="nav-right">
       <span class="member-chip">MEMBER · <b>M. ARANDA</b> · 34F</span>
       <button class="login">Log in</button>
+
     </div>
   </nav>
 
@@ -989,15 +1003,15 @@
             <div class="view" data-view="day">
               <div class="day-head">
                 <div>
-                  <div class="dt">MON · LOWER · KNEE-SAFE</div>
-                  <div class="dt-sub">SESSION · FLAGGED · SELECT A ROW FOR PROVENANCE</div>
+                  <div class="dt">Mon · Lower · Knee-safe</div>
+                  <div class="dt-sub">Session flagged · select a row to trace its provenance</div>
                 </div>
                 <span class="pill flag">SESSION · FLAGGED</span>
               </div>
 
               <div class="day-note">
-                <span class="pill flag">CONSTRAINT</span>
-                <span class="nt">Avoid deep-knee-flexion loading under the active R-PFP flag. Click any exercise to trace its provenance in the drawer below.</span>
+                <span class="note-ic">&#9888;</span>
+                <span class="nt"><b style="color:var(--accent-ink);font-weight:600;">Constraint</b> — avoid deep-knee-flexion loading under the active R-PFP flag. Click any exercise to trace its provenance in the drawer below.</span>
               </div>
 
               <table class="extable">
@@ -1068,8 +1082,8 @@
                     <td class="load">@ RPE 6</td>
                     <td class="note">Hip-hinge ham loading, no knee compression.
                       <div class="diffctl">
-                        <button class="apply" id="btn-apply-center">APPLY</button>
-                        <button id="btn-reject-center">REJECT</button>
+                        <button class="apply" id="btn-apply-center">Apply</button>
+                        <button id="btn-reject-center">Reject</button>
                       </div>
                     </td>
                   </tr>
@@ -1187,21 +1201,21 @@
               <div class="dl old"><span class="mk">−</span>04 · Nordic Curl · 3×6 · BW</div>
               <div class="dl new"><span class="mk">+</span>04 · Single-Leg RDL · 3×8/side · RPE 6</div>
             </div>
-            <div class="target" id="prop-target">TARGET · DAY / MON LOWER / #04 — OPEN DRAWER &rsaquo;</div>
+            <div class="target" id="prop-target">Target · Day / Mon Lower / #04 — open drawer &rsaquo;</div>
             Justified by cited contraindication <span class="mono" style="color:var(--ink)">constraint-kneeload</span>. APPLY writes the provenance link back into the cell.
           </div>
           <div class="pf">
-            <button class="apply" id="btn-apply-right">APPLY</button>
-            <button id="btn-reject-right">REJECT</button>
+            <button class="apply" id="btn-apply-right">Apply</button>
+            <button id="btn-reject-right">Reject</button>
           </div>
         </div>
 
-        <div class="hint" style="padding:0 10px 4px;">EVIDENCE CHIPS → HIGHLIGHT GRAPH NODE · LEFT SPINE</div>
+        <div class="hint" style="padding:0 10px 4px;">Evidence chips highlight their graph node in the left spine.</div>
       </div>
 
       <div class="composer">
         <span class="ipt">Message coach…</span>
-        <span class="send">SEND</span>
+        <span class="send">Send</span>
       </div>
     </div>
 

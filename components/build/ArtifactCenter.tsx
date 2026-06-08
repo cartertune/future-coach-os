@@ -192,7 +192,7 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
           return (
           <div
             key={d.id}
-            onClick={() => !isRest && onSelect(d.id)}
+            onClick={() => { if (!isRest) { onSelect(d.id); onDrill("week", { dayId: d.id }); } }}
             className={`relative flex min-h-[184px] flex-col gap-[9px] rounded p-[13px] transition-colors ${
               isRest ? "cursor-default" : isSelected || highlighted ? "cursor-pointer" : "cursor-pointer bg-panel2 hover:bg-panel"
             }`}
