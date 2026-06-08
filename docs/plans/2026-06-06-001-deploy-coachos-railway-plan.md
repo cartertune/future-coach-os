@@ -1,7 +1,7 @@
 ---
 title: "deploy: COACH·OS to Railway (single-instance container + persistent volume)"
 type: feat
-status: active
+status: completed
 depth: standard
 created: 2026-06-06
 plan_id: 2026-06-06-001

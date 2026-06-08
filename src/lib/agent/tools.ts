@@ -36,8 +36,10 @@ export const queryMemberGraphInput = z.object({
 export const proposeEditInput = z.object({
   target: z.string().describe("The artifact node id to edit (a day id)"),
   op: z
-    .enum(["swap", "generate", "remove"])
-    .describe("swap one exercise, generate a session, or remove specific exercises"),
+    .enum(["swap", "generate", "remove", "retarget"])
+    .describe(
+      "swap one exercise, generate a session, remove specific exercises, or retarget a day to a new focus (e.g. make it an upper-body day)",
+    ),
   exerciseId: z.string().optional().describe("For swap: the replacement catalog exercise id"),
   targetExerciseInstanceId: z
     .string()
@@ -51,8 +53,14 @@ export const proposeEditInput = z.object({
     .describe(
       "For remove: the ids of the exercise INSTANCES to drop from the day (from the view context, e.g. the last 4 exercises' ids). Use this for 'remove these exercises' / 'trim the session' — no full regenerate needed.",
     ),
+  focus: z
+    .enum(["upper", "lower", "push", "pull", "core"])
+    .optional()
+    .describe(
+      "For retarget: the new focus the day should become. Use this for 'change Thursday to an upper-body day' / 'make this a push day' — it changes the day's LABEL + type + target muscles AND regenerates the session. 'generate' only swaps the exercises and leaves the day labeled as before, so use retarget when the coach wants to change WHAT the day is.",
+    ),
   prompt: z.string().optional().describe("For generate: the session prompt"),
-  timeWindowMinutes: z.number().optional().describe("For generate: the time window"),
+  timeWindowMinutes: z.number().optional().describe("For generate/retarget: the time window"),
 });
 
 export const listSafeExercisesInput = z.object({
@@ -323,6 +331,7 @@ export type ProposeEditResult =
   | { ok: true; target: string; op: "swap"; exerciseId: string; targetExerciseInstanceId?: string }
   | { ok: true; op: "generate"; target: string; prompt: string; timeWindowMinutes: number }
   | { ok: true; op: "remove"; target: string; removeExerciseInstanceIds: string[] }
+  | { ok: true; op: "retarget"; target: string; focus: string; timeWindowMinutes: number }
   | { ok: false; blocked: true; reason: string };
 
 /**
@@ -378,6 +387,22 @@ export function handleProposeEdit(
     return { ok: true, op: "remove", target: input.target, removeExerciseInstanceIds: ids };
   }
 
+  if (input.op === "retarget") {
+    if (!input.focus) {
+      return { ok: false, blocked: true, reason: "retarget requires a focus (upper, lower, push, pull, or core)" };
+    }
+    // The session is re-derived from the focus at apply time and re-gated there
+    // (the safety filter still decides what's safe for the focus) — the proposal
+    // just carries the requested focus.
+    return {
+      ok: true,
+      op: "retarget",
+      target: input.target,
+      focus: input.focus,
+      timeWindowMinutes: input.timeWindowMinutes ?? 50,
+    };
+  }
+
   // generate: defer to U7 at apply time; the proposal just carries the request.
   return {
     ok: true,
@@ -398,5 +423,5 @@ export const TOOL_DESCRIPTIONS = {
   query_member_graph:
     "Retrieve the member's context (adherence, sleep, injuries, morning brief, churn risk, goals, equipment). Call this to ground any answer about the member in their real data — never invent member facts.",
   propose_edit:
-    "Propose an edit to the training plan. THREE ops: 'swap' one exercise for another, 'generate' a fresh session for a day, or 'remove' specific exercises. REQUIRES coach approval. For SWAP, set targetExerciseInstanceId to the id of the exercise the coach wants changed (the selected cell id, or the named slot's instance id, from the view context — omitting it swaps the first exercise, usually wrong). For REMOVE (e.g. 'remove the last 4 exercises', 'trim this session'), set removeExerciseInstanceIds to the instance ids to drop (from the view context) — do NOT regenerate the whole day for a removal. Only propose an exercise from list_safe_exercises (or one you verified safe). An unsafe proposal is blocked by the harness.",
+    "Propose an edit to the training plan. FOUR ops: 'swap' one exercise for another, 'generate' a fresh session for a day, 'remove' specific exercises, or 'retarget' a day to a new focus. REQUIRES coach approval. For SWAP, set targetExerciseInstanceId to the id of the exercise the coach wants changed (the selected cell id, or the named slot's instance id, from the view context — omitting it swaps the first exercise, usually wrong). For REMOVE (e.g. 'remove the last 4 exercises', 'trim this session'), set removeExerciseInstanceIds to the instance ids to drop (from the view context) — do NOT regenerate the whole day for a removal. For RETARGET (e.g. 'change Thursday to an upper-body day', 'make this a push day'), set op='retarget' and focus to one of upper/lower/push/pull/core — this changes the day's LABEL + type + target muscles AND regenerates the session, so the day visibly becomes e.g. 'THU · UPPER'. Use retarget (NOT generate) whenever the coach wants to change WHAT a day is; generate only swaps the exercises and leaves the label unchanged. Only propose an exercise from list_safe_exercises (or one you verified safe). An unsafe proposal is blocked by the harness.",
 } as const;

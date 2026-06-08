@@ -43,8 +43,17 @@ function currentBlock(plan: Plan, scope: Props["scope"]): Block {
 function currentWeek(block: Block, scope: Props["scope"]): Week {
   return block.weeks.find((w) => w.id === scope.weekId) ?? block.weeks.find((w) => w.isCurrent) ?? block.weeks[0];
 }
-function currentDay(week: Week, scope: Props["scope"]): Day {
-  return week.days.find((d) => d.id === scope.dayId) ?? week.days.find((d) => d.isFlagged) ?? week.days[0];
+function currentDay(week: Week, scope: Props["scope"], selectedId: string | null): Day {
+  // Prefer the explicitly scoped day, then a SELECTED day (so picking a day at
+  // week zoom and zooming in shows it), then the flagged-day fallback. Without
+  // the selectedId step, multiple flagged days made the fallback always resolve
+  // to the first one (Monday) — so every un-drilled day-view showed Monday.
+  return (
+    week.days.find((d) => d.id === scope.dayId) ??
+    week.days.find((d) => d.id === selectedId) ??
+    week.days.find((d) => d.isFlagged) ??
+    week.days[0]
+  );
 }
 
 export function ArtifactCenter(props: Props) {
@@ -59,7 +68,11 @@ export function ArtifactCenter(props: Props) {
       {zoom === "day" && (
         <DayView
           {...props}
-          day={currentDay(currentWeek(currentBlock(plan, props.scope), props.scope), props.scope)}
+          day={currentDay(
+            currentWeek(currentBlock(plan, props.scope), props.scope),
+            props.scope,
+            props.selectedId,
+          )}
         />
       )}
     </div>
@@ -179,7 +192,16 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
           return (
           <div
             key={d.id}
-            onClick={() => !isRest && onSelect(d.id)}
+            onClick={() => {
+              if (isRest) return;
+              // Select (highlight + provenance drawer) AND pin scope.dayId — so a
+              // subsequent DAY zoom (⤢ or the zoom control) renders THIS day, not
+              // the flagged-day fallback (which strands every day-view on Monday).
+              // drillTo shallow-merges scope, so passing the current "week" zoom
+              // keeps the week grid in place; only scope.dayId changes.
+              onSelect(d.id);
+              onDrill("week", { dayId: d.id });
+            }}
             className={`relative flex min-h-[184px] flex-col gap-[9px] rounded p-[13px] transition-colors ${
               isRest ? "cursor-default" : isSelected || highlighted ? "cursor-pointer" : "cursor-pointer bg-panel2 hover:bg-panel"
             }`}
@@ -258,8 +280,11 @@ function buildDiffRows(day: Day, preview: ProposalPreview | null): DiffRow[] {
 
 function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
   const pendingProposal = useArtifactStore((s) => s.pendingProposal);
-  const generateHere =
-    pendingProposal?.kind === "generate" && pendingProposal.dayId === day.id
+  // A generate OR retarget proposal on this day shows a summary banner (the exact
+  // new set isn't known until apply). Both carry a `summary`.
+  const summaryHere =
+    (pendingProposal?.kind === "generate" || pendingProposal?.kind === "retarget") &&
+    pendingProposal.dayId === day.id
       ? pendingProposal
       : null;
   const rows = buildDiffRows(day, pendingProposal);
@@ -285,13 +310,13 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
       )}
       {/* A pending-proposal banner so the center panel announces the in-review
           change (mirrors the chat card), matching the original mockup. */}
-      {(rows.some((r) => r.kind !== "row") || generateHere) && (
+      {(rows.some((r) => r.kind !== "row") || summaryHere) && (
         <div
           className="mb-2.5 flex items-center gap-2 rounded bg-green-soft px-2.5 py-1.5 text-[10px] uppercase text-green-ink"
           style={{ boxShadow: "var(--shadow-pill)", fontFamily: "var(--font-mono)", letterSpacing: "0.1em" }}
         >
           ◇ PROPOSED CHANGE · IN REVIEW
-          {generateHere && <span className="text-ink2 normal-case">{generateHere.summary}</span>}
+          {summaryHere && <span className="text-ink2 normal-case">{summaryHere.summary}</span>}
         </div>
       )}
       <table className="w-full table-fixed overflow-hidden rounded-md bg-panel" style={{ borderCollapse: "separate", borderSpacing: 0, boxShadow: "var(--shadow-card)" }}>
@@ -349,7 +374,7 @@ function DayView({ day, selectedId, onSelect }: Props & { day: Day }) {
               </tr>
             );
           })}
-          {day.exercises.length === 0 && !generateHere && (
+          {day.exercises.length === 0 && !summaryHere && (
             <tr><td colSpan={5} className="px-2 py-6 text-center text-[11px] text-ink3">No session generated for this day yet.</td></tr>
           )}
         </tbody>

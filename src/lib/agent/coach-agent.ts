@@ -44,7 +44,9 @@ Work in a ReAct loop: think briefly, call a tool, observe, then act. When you ha
 
 FINDING A REPLACEMENT OR ALTERNATIVE EXERCISE: call list_safe_exercises FIRST. It returns the member's actual safe + available catalog (already filtered for their injuries and equipment), optionally narrowed by muscle or movement pattern. Do NOT guess exercise names and probe them one-by-one with query_movement_graph — the catalog is small and most guessed names won't resolve, wasting turns. Pick a real id from list_safe_exercises and propose it. Use query_movement_graph only to double-check a specific exercise or resolve a concept term.
 
-REMOVING / TRIMMING EXERCISES: if the coach asks to remove specific exercises ("remove the last 4", "drop exercise 8", "trim this to 6"), use propose_edit with op 'remove' and removeExerciseInstanceIds set to the instance ids of the exercises to drop (the ids are in the view context). Do NOT regenerate the whole day for a removal — that replaces everything and is not what they asked.`;
+REMOVING / TRIMMING EXERCISES: if the coach asks to remove specific exercises ("remove the last 4", "drop exercise 8", "trim this to 6"), use propose_edit with op 'remove' and removeExerciseInstanceIds set to the instance ids of the exercises to drop (the ids are in the view context). Do NOT regenerate the whole day for a removal — that replaces everything and is not what they asked.
+
+CHANGING WHAT A DAY IS (its focus): if the coach asks to change a day's focus ("change Thursday to an upper-body day", "make this a push day", "turn this into a lower day"), use propose_edit with op 'retarget' and focus set to one of upper/lower/push/pull/core. Retarget changes the day's LABEL, type, and target muscles AND regenerates the session — so the day visibly becomes e.g. "THU · UPPER". Do NOT use 'generate' for this: generate only swaps the exercises and leaves the day labeled as it was, so the coach won't see the day actually change focus.`;
 
 /**
  * Build the AI SDK tool set bound to a request context. The `execute` functions
@@ -70,9 +72,20 @@ export function buildTools(ctx: AgentContext) {
     propose_edit: tool({
       description: TOOL_DESCRIPTIONS.propose_edit,
       inputSchema: proposeEditInput,
-      // needsApproval maps onto APPLY/REJECT in the UI; the harness still gates
-      // safety in handleProposeEdit, so approval is over an already-safe proposal.
-      needsApproval: true,
+      // Execute immediately and return the gated proposal as the tool RESULT.
+      //
+      // It must NOT use AI SDK `needsApproval`: that pauses the call awaiting a
+      // client approval the chat never sends back (APPLY/REJECT goes through the
+      // applyProposal Server Action, not the chat stream). The call then has a
+      // tool_use with NO tool_result, so the NEXT turn's message history is
+      // invalid and the Anthropic API rejects it with "Tool result is missing for
+      // tool call …" — breaking every follow-up message after a proposal.
+      //
+      // Approval still happens in the UI: the client renders the APPLY/REJECT card
+      // from THIS completed call's input/output (CoachPanel.partsToRender), and
+      // safety is still enforced inside handleProposeEdit (a blocked proposal
+      // returns ok:false), so executing here changes nothing about the gate — it
+      // just yields a well-formed tool_result that keeps the conversation valid.
       execute: async (input) => handleProposeEdit(ctx, input),
     }),
   };

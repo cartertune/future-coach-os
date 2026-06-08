@@ -36,7 +36,7 @@ export type ProposalState =
 
 /** The concrete edit a proposal carries, marshalled to the Server Action. */
 export interface ProposalEdit {
-  op: "swap" | "generate" | "remove";
+  op: "swap" | "generate" | "remove" | "retarget";
   /** The real artifact day id being edited (NOT the synthetic card id). */
   target: string;
   exerciseId?: string;
@@ -44,6 +44,8 @@ export interface ProposalEdit {
   targetExerciseInstanceId?: string;
   /** For remove: the exercise instance ids to drop. */
   removeExerciseInstanceIds?: string[];
+  /** For retarget: the new day focus (upper, lower, push, pull, core). */
+  focus?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }

@@ -150,4 +150,96 @@ describe("plan-store", () => {
   it("returns null for an absent plan", () => {
     expect(loadPlan(sqlite, "does-not-exist")).toBeNull();
   });
+
+  it("self-heals a stale-id persisted plan on ensurePlan (without rebuilding)", () => {
+    // A plan persisted under the OLD scheme: day id not block-scoped, exercise id
+    // not day-scoped. ensurePlan must migrate it to globally-unique ids on load —
+    // NOT call build() (which would discard applied edits).
+    const stale = makePlan({
+      blocks: [
+        {
+          id: "block-02-accumulation",
+          index: 1,
+          name: "02 ACCUMULATION",
+          spec: { intent: "x", constraints: [] },
+          weekRange: "WK 5–8",
+          durationWeeks: 4,
+          status: "current",
+          progressPct: 0,
+          isCurrent: true,
+          weeks: [
+            {
+              id: "wk-3",
+              index: 3,
+              label: "WK 3",
+              spec: { intent: null },
+              summary: "",
+              densityBars: [],
+              status: "current",
+              isCurrent: true,
+              days: [
+                {
+                  id: "wk3-thu", // old scheme — not block-scoped
+                  weekday: "Thu",
+                  spec: { intent: null },
+                  type: "strength",
+                  sessionType: "strength_lower",
+                  primary: "THU · LOWER",
+                  durationMin: 50,
+                  targetMuscleGroups: [],
+                  isFlagged: false,
+                  chip: null,
+                  note: null,
+                  exercises: [
+                    {
+                      id: "gen-1", // old scheme — not day-scoped
+                      order: 1,
+                      exerciseId: "exercise:ex-1",
+                      displayName: "Ex 1",
+                      phase: "main",
+                      sets: 3,
+                      reps: "3 × 8",
+                      loadOrRpe: "@ RPE 7",
+                      restSeconds: 90,
+                      note: null,
+                      supersetGroup: null,
+                      diffState: "current",
+                      provenance: null,
+                    },
+                  ],
+                  provenance: null,
+                },
+              ],
+              provenance: null,
+            },
+          ],
+          provenance: null,
+        },
+      ],
+    });
+    savePlan(sqlite, { plan: stale, activity: "generate", payload: {} });
+
+    let buildCount = 0;
+    const build = () => {
+      buildCount += 1;
+      return makePlan();
+    };
+
+    const healed = ensurePlan(sqlite, PLAN_ID, build);
+    // It did NOT rebuild — the migration preserved the persisted document.
+    expect(buildCount).toBe(0);
+    // The day id is now block-scoped + the exercise id day-scoped.
+    const day = healed.blocks[0].weeks[0].days[0];
+    expect(day.id).toBe("block-02-accumulation-wk3-thu");
+    expect(day.exercises[0].id).toBe("block-02-accumulation-wk3-thu-gen-1");
+    // The migration was persisted (a cascade provenance row) so it self-heals once.
+    const activities = provenanceRows(PLAN_ID).map((r) => r.activity);
+    expect(activities).toContain("cascade");
+
+    // A second ensurePlan is a no-op — the predicate is false post-migration.
+    const provBefore = countProvenance(PLAN_ID);
+    ensurePlan(sqlite, PLAN_ID, build);
+    expect(buildCount).toBe(0);
+    expect(countProvenance(PLAN_ID)).toBe(provBefore); // no further migration write
+  });
 });

@@ -69,6 +69,7 @@ interface ProposeInput {
   exerciseId?: string;
   targetExerciseInstanceId?: string;
   removeExerciseInstanceIds?: string[];
+  focus?: string;
   prompt?: string;
   timeWindowMinutes?: number;
 }
@@ -120,6 +121,29 @@ function proposalFromEdit(msgId: string, idx: number, input: ProposeInput): Prop
       ],
       state: "pending",
       edit: { op: "remove", target: realTarget, removeExerciseInstanceIds: ids },
+    };
+  }
+  if (input.op === "retarget") {
+    const focus = input.focus ?? "upper";
+    return {
+      title: "PROPOSED CHANGE",
+      body: `Retarget ${targetLabel} to a ${focus}-body day (changes the label + regenerates the session).`,
+      children: [
+        {
+          targetId: cardId,
+          label: targetLabel,
+          before: "current focus",
+          after: `${focus} · regenerated`,
+          status: "clean",
+        },
+      ],
+      state: "pending",
+      edit: {
+        op: "retarget",
+        target: realTarget,
+        focus,
+        timeWindowMinutes: input.timeWindowMinutes,
+      },
     };
   }
   // swap
@@ -338,6 +362,12 @@ function enrichProposal(p: Proposal, preview: ProposalPreview | undefined): Prop
       })),
     };
   }
+  if (preview.kind === "retarget") {
+    return {
+      ...p,
+      children: [{ ...child, before: preview.fromLabel, after: preview.toLabel }],
+    };
+  }
   // generate — a readable summary line.
   return {
     ...p,
@@ -406,6 +436,10 @@ export function CoachPanel({
   // replaces it from the Server Action's response (Risk R18/R4).
   const reconcile = useArtifactStore((s) => s.reconcile);
   const setPendingProposal = useArtifactStore((s) => s.setPendingProposal);
+  // After an apply, navigate the center panel to the edited day so the change is
+  // visible (the store plan updates, but the rendered day only follows scope).
+  const select = useArtifactStore((s) => s.select);
+  const drillTo = useArtifactStore((s) => s.drillTo);
   // Live per-card lifecycle (keyed by the synthetic card id). Drives the
   // applying/applied/stale/failed states on each ProposalCard.
   const [proposalState, setProposalState] = useState<
@@ -429,7 +463,7 @@ export function CoachPanel({
   const pendingEdits = collectPendingEdits(messages, proposalState);
   const active = pendingEdits[pendingEdits.length - 1];
   const activeKey = active
-    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}|${(active.edit.removeExerciseInstanceIds ?? []).join(",")}`
+    ? `${active.id}|${active.edit.op}|${active.edit.target}|${active.edit.exerciseId ?? ""}|${active.edit.targetExerciseInstanceId ?? ""}|${(active.edit.removeExerciseInstanceIds ?? []).join(",")}|${active.edit.focus ?? ""}`
     : "";
   useEffect(() => {
     if (!active) {
@@ -445,6 +479,7 @@ export function CoachPanel({
         exerciseId: active.edit.exerciseId,
         targetExerciseInstanceId: active.edit.targetExerciseInstanceId,
         removeExerciseInstanceIds: active.edit.removeExerciseInstanceIds,
+        focus: active.edit.focus,
         prompt: active.edit.prompt,
         timeWindowMinutes: active.edit.timeWindowMinutes,
       });
@@ -489,12 +524,26 @@ export function CoachPanel({
           exerciseId: edit.exerciseId,
           targetExerciseInstanceId: edit.targetExerciseInstanceId,
           removeExerciseInstanceIds: edit.removeExerciseInstanceIds,
+          focus: edit.focus,
           prompt: edit.prompt,
           timeWindowMinutes: edit.timeWindowMinutes,
           baseHash: baseHash ?? "",
         });
         if (res.ok) {
+          // Navigate the center panel to the EDITED day so the change is visible.
+          // Without this, an agent-initiated edit on (say) Thursday is invisible
+          // while the view is pinned to another day — the store plan updates but
+          // the rendered day doesn't change. Prefer the preview's resolved dayId
+          // (a weekday-name target was already mapped to a real id server-side),
+          // captured BEFORE reconcile clears pendingProposal; fall back to the
+          // edit target. Then drill to that day at DAY zoom.
+          const editedDayId =
+            useArtifactStore.getState().pendingProposal?.dayId ?? edit.target;
           reconcile(res.plan);
+          if (editedDayId) {
+            select(editedDayId);
+            drillTo("day", { dayId: editedDayId });
+          }
           setCard(id, "applied");
         } else if (res.reason === "stale") {
           // The plan changed since this proposal was read — refresh + clear the
@@ -568,6 +617,19 @@ export function CoachPanel({
     }
   };
 
+  // NEW — clear the conversation and all per-conversation UI state. Clears the
+  // chat history (so the next message starts a fresh model context with no
+  // dangling tool calls), the in-flight composer text, and every proposal/preview
+  // map keyed by message id. The persisted PLAN is untouched — this only resets
+  // the chat, not any applied edits. Also tears down the center-panel overlay.
+  const newChat = () => {
+    setMessages([]);
+    setInput("");
+    setProposalState({});
+    setPreviews({});
+    setPendingProposal(null);
+  };
+
   return (
     // Bulletproof chat layout: a CSS grid with explicit rows where the message
     // list row is `minmax(0, 1fr)`. This is what robust web chats use — a grid
@@ -582,11 +644,20 @@ export function CoachPanel({
       <div className="flex items-center gap-2 bg-transparent px-1.5 pb-3 pt-1">
         <span className="text-[9px] uppercase text-ink" style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700 }}>03 / COACH</span>
         <button
+          onClick={newChat}
+          disabled={messages.length === 0}
+          title="Start a new chat — clears the conversation (the plan + applied edits are untouched)"
+          className="ml-auto cursor-pointer rounded border border-seam px-1.5 py-0.5 text-[8px] uppercase text-mono2 hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          style={{ letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
+        >
+          + NEW
+        </button>
+        <button
           onClick={copyLogs}
           disabled={messages.length === 0}
           title="Copy the full agent trace + current view context for debugging"
-          className="ml-auto cursor-pointer rounded-full bg-panel2 px-2.5 py-1 text-[8px] uppercase text-ink3 hover:text-ink disabled:opacity-40"
-          style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700, boxShadow: "var(--shadow-pill)" }}
+          className="cursor-pointer rounded border border-seam px-1.5 py-0.5 text-[8px] uppercase text-mono2 hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          style={{ letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
         >
           {copied ? "COPIED ✓" : "COPY LOGS"}
         </button>

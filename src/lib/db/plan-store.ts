@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import { contentHash } from "../artifact/cascade";
 import type { Plan } from "../artifact/model";
+import { migratePlanIds, planNeedsIdMigration } from "../artifact/migrate-ids";
 
 /** A provenance activity, matching the `provenance.activity` enum in schema.ts. */
 export type ProvenanceActivity =
@@ -178,7 +179,26 @@ export function ensurePlan(
   build: () => Plan,
 ): Plan {
   const existing = loadPlan(sqlite, planId);
-  if (existing) return existing.document;
+  if (existing) {
+    // Self-heal a plan persisted under the OLD non-globally-unique id scheme
+    // (day `wk3-mon`, exercise `gen-1` repeated across days). Without this, a DB
+    // seeded before the id fix serves stale ids forever: the agent can't address
+    // a day at week zoom, and a remove/swap can hit the wrong duplicate-id node.
+    // Rewrite the ids in place (applied edits preserved) and re-persist ONCE; the
+    // remap is deterministic and identical to a fresh build, so a later apply
+    // targets the same node a fresh plan would. Idempotent — the predicate is
+    // false after the first migration, so subsequent loads skip it.
+    if (planNeedsIdMigration(existing.document)) {
+      const migrated = migratePlanIds(existing.document);
+      savePlan(sqlite, {
+        plan: migrated,
+        activity: "cascade",
+        payload: { source: "ensurePlan", migration: "globally-unique-ids" },
+      });
+      return loadPlan(sqlite, planId)?.document ?? migrated;
+    }
+    return existing.document;
+  }
 
   const plan = build();
   savePlan(sqlite, { plan, activity: "generate", payload: { source: "ensurePlan" } });
