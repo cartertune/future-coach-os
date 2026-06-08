@@ -65,9 +65,22 @@ export function buildMemberView(
   const biomarkers = (member.biomarkers ?? {}) as Record<string, unknown>;
   const coachBrief = (member.coach_brief ?? {}) as Record<string, unknown>;
 
-  // --- Flags: one per real injury (Jordan → exactly one, left-knee PFP). ---
+  // Is THIS member built into the shared knowledge graph (Jordan), or a roster
+  // client that lives only as a members-table row (Marcus/Dana)? Detected by
+  // whether the member id owns equipment in the graph — the same signal the
+  // safety layer's resolveMemberOwnership uses. The graph-resident member gets
+  // the real injury→anatomy→exercise spine; a JSON-only client gets a subgraph
+  // built from its OWN data, so it never shows another member's spine.
+  const memberId = String(profile.id ?? "");
+  const graphResident = isGraphResident(graph, memberId);
+
+  // --- Flags: one per real injury, derived from the member's OWN injury records.
+  // For the graph-resident member (Jordan) the flag's nodeId matches the seeded
+  // graph injury node id (so evidence chips / pulse keep targeting it); for a
+  // JSON-only roster client it uses the injury record's own id (the panel renders;
+  // evidence-highlight simply has no graph target). ---
   const flags: SpineFlag[] = injuries.map((inj) => ({
-    nodeId: "injury-knee-left-pfp",
+    nodeId: injuryNodeId(graph, inj),
     region: String(inj.region ?? "injury"),
     joint: String(inj.joint ?? ""),
     status: String(inj.status ?? "active"),
@@ -75,26 +88,35 @@ export function buildMemberView(
     note: String(inj.notes ?? ""),
   }));
 
-  // --- Labs (blood panel highlights + DEXA). ---
+  // --- Labs (blood panel highlights + DEXA). Status is computed from the VALUE
+  // via simple reference thresholds, so a different client's labs aren't mislabeled
+  // with another member's interpretation. Missing values degrade to "—". ---
   const blood = labs.blood_panel ?? {};
   const dexa = labs.dexa_scan ?? {};
   const labRows: MemberView["labs"] = [
-    { key: "Ferritin", value: String(blood.ferritin_ng_ml ?? "—"), unit: "ng/mL", status: "in range" },
-    { key: "Vitamin D", value: String(blood.vitamin_d_ng_ml ?? "—"), unit: "ng/mL", status: "low-normal" },
-    { key: "HbA1c", value: String(blood.hba1c_pct ?? "—"), unit: "%", status: "normal" },
-    { key: "DEXA · BF", value: String(dexa.body_fat_pct ?? "—"), unit: "%", status: "baseline" },
+    labRow("Ferritin", blood.ferritin_ng_ml, "ng/mL", (v) => (v < 30 ? "low" : v > 300 ? "high" : "in range")),
+    labRow("Vitamin D", blood.vitamin_d_ng_ml, "ng/mL", (v) => (v < 30 ? "low-normal" : "in range")),
+    labRow("HbA1c", blood.hba1c_pct, "%", (v) => (v < 5.7 ? "normal" : v < 6.5 ? "elevated" : "high")),
+    labRow("DEXA · BF", dexa.body_fat_pct, "%", () => "baseline"),
   ];
 
-  // --- Signals (the real shaping inputs — adherence/sleep/churn, NOT ferritin). ---
+  // --- Signals (the real shaping inputs — adherence/sleep/churn). Severity/trend
+  // are derived from the member's OWN values, not a hardcoded decline framing — a
+  // healthy client reads "stable", not "decline". ---
   const weekly = (adherence.weekly_completion_pct ?? []) as { pct: number }[];
   const lastPct = weekly.length ? weekly[weekly.length - 1].pct : 0;
+  const adhTrend = String(adherence.trend ?? "");
+  const adhSeverity = severityFromTrend(adhTrend, lastPct < 70);
   const sleep = (biomarkers.sleep_hours_last_7_days ?? []) as number[];
-  const sleepAvg = sleep.length ? (sleep.reduce((a, b) => a + b, 0) / sleep.length).toFixed(1) : "—";
+  const sleepAvgNum = sleep.length ? sleep.reduce((a, b) => a + b, 0) / sleep.length : null;
+  const sleepAvg = sleepAvgNum != null ? sleepAvgNum.toFixed(1) : "—";
+  const sleepLow = sleepAvgNum != null && sleepAvgNum < 7;
   const churn = (coachBrief.churn_risk ?? {}) as Record<string, unknown>;
+  const churnLevel = String(churn.level ?? "—").toLowerCase();
   const signals: MemberView["signals"] = [
-    { key: "Adherence", value: `${lastPct}%`, trend: String(adherence.trend ?? ""), severity: "decline" },
-    { key: "Sleep avg", value: `${sleepAvg}h`, trend: "declining", severity: "decline" },
-    { key: "Churn risk", value: String(churn.level ?? "—"), trend: "", severity: "elevated" },
+    { key: "Adherence", value: `${lastPct}%`, trend: adhTrend, severity: adhSeverity },
+    { key: "Sleep avg", value: `${sleepAvg}h`, trend: sleepLow ? "low" : "ok", severity: sleepLow ? "decline" : "ok" },
+    { key: "Churn risk", value: String(churn.level ?? "—"), trend: "", severity: churnLevel === "elevated" || churnLevel === "high" ? "elevated" : churnLevel === "moderate" ? "watch" : "ok" },
   ];
 
   // --- Injury history. ---
@@ -104,23 +126,112 @@ export function buildMemberView(
     status: String(inj.status ?? ""),
   }));
 
-  // --- Graph subgraph (FutureFit-shaped safety spine): the injury, the joints it
-  // affects, the member goals + signals, AND a few exercises that STRESS the
-  // injured anatomy — so the view shows the real injury → joint → exercise spine,
-  // not just an isolated injury node. ---
-  // The injured-anatomy nodes are reached from the injury via `affects`/`part_of`
-  // closure; the catalog joint (joint:knee) is what exercises actually `stresses`.
+  // --- Graph subgraph. For the graph-resident member, the real FutureFit-shaped
+  // safety spine (injury → anatomy → stressing exercises + that member's goals/
+  // signals). For a JSON-only roster client, a minimal subgraph built from the
+  // member's OWN injuries/goals — never the shared graph's (which is Jordan's). ---
+  const graphView = graphResident
+    ? buildResidentSubgraph(graph)
+    : buildClientSubgraph(member);
+
+  return {
+    name: String(profile.name ?? "Member"),
+    age: Number(profile.age ?? 0),
+    sex: String(profile.sex ?? ""),
+    flags,
+    labs: labRows,
+    signals,
+    history,
+    graphView,
+  };
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+/** One lab row: value from the JSON, status computed from the value (or "—" when
+ * the value is missing, so we never assert a status for an absent number). */
+function labRow(
+  key: string,
+  raw: unknown,
+  unit: string,
+  status: (v: number) => string,
+): MemberView["labs"][number] {
+  const n = typeof raw === "number" ? raw : Number(raw);
+  const present = raw != null && raw !== "" && Number.isFinite(n);
+  return {
+    key,
+    value: present ? String(raw) : "—",
+    unit,
+    status: present ? status(n) : "—",
+  };
+}
+
+/** Map an adherence trend (+ a low-last-week flag) to a severity token, instead
+ * of hardcoding "decline". */
+function severityFromTrend(trend: string, low: boolean): string {
+  const t = trend.toLowerCase();
+  if (t.includes("declin") || low) return "decline";
+  if (t.includes("improv")) return "improving";
+  return "ok";
+}
+
+/**
+ * Is this member built into the shared graph? True when the member id is the
+ * source of an `available_to_member` edge — the same signal `resolveMemberOwnership`
+ * uses to find "the member". Roster clients (members-table rows only) own no
+ * graph equipment, so they're not resident.
+ */
+function isGraphResident(graph: KnowledgeGraph, memberId: string): boolean {
+  if (!memberId) return false;
+  for (const eq of graph.nodesOfType("equipment")) {
+    for (const e of graph.inEdges(eq.id, "available_to_member")) {
+      if (e.src === memberId) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The flag's node id. For the graph-resident member the injury IS a seeded graph
+ * node (`injury-knee-left-pfp`) — find it so evidence chips/pulse keep working.
+ * For a JSON-only client there's no graph node, so use the injury record's own id.
+ */
+function injuryNodeId(graph: KnowledgeGraph, inj: Record<string, unknown>): string {
+  // The seeded member injury node (sourced:'member-context'); exists only for the
+  // graph-resident member. Matching by joint keeps this robust if more graph
+  // injuries are ever seeded.
+  for (const node of graph.nodesOfType("injury")) {
+    if (node.props?.sourced !== "member-context") continue;
+    const j = String(inj.joint ?? "").toLowerCase();
+    if (j && node.label.toLowerCase().includes(j)) return node.id;
+  }
+  return String(inj.id ?? `injury-${inj.joint ?? inj.region ?? "unknown"}`);
+}
+
+const shapeOf = (n: GraphNode): GraphViewKind => {
+  if (n.type === "goal") return "goal";
+  if (n.type === "injury") return "injury";
+  if (n.type === "signal") return "signal";
+  if (n.type === "exercise") return "exercise";
+  return "anatomy";
+};
+
+/**
+ * The real safety spine for the graph-resident member: the injury, the anatomy it
+ * localizes to, that member's goals + signals, and up to 5 exercises that stress
+ * the injured anatomy (the "why this is unsafe" path).
+ */
+function buildResidentSubgraph(graph: KnowledgeGraph): MemberView["graphView"] {
+  const INJURY = "injury-knee-left-pfp";
   const anatomySet = new Set<string>(["719442003", "49076000", "129160003", "joint:knee"]);
-  for (const e of graph.outEdges("injury-knee-left-pfp")) {
+  for (const e of graph.outEdges(INJURY)) {
     if (e.type === "affects" || e.type === "exactMatch") anatomySet.add(e.dst);
   }
-  const viewIds = new Set<string>(["injury-knee-left-pfp", ...anatomySet]);
+  const viewIds = new Set<string>([INJURY, ...anatomySet]);
   for (const n of graph.nodesOfType("goal")) viewIds.add(n.id);
   for (const n of graph.nodesOfType("signal")) viewIds.add(n.id);
 
-  // The safety spine: exercises that `stresses` an injured-anatomy node (capped
-  // so the view stays legible — the highlighted "why this is unsafe" path).
-  const spineEdges = new Set<string>(); // "src|dst" of spine edges
+  const spineEdges = new Set<string>();
   let spineExerciseCount = 0;
   for (const ex of graph.nodesOfType("exercise")) {
     if (ex.props?.synthetic === true) continue;
@@ -133,13 +244,6 @@ export function buildMemberView(
     }
   }
 
-  const shapeOf = (n: GraphNode): GraphViewKind => {
-    if (n.type === "goal") return "goal";
-    if (n.type === "injury") return "injury";
-    if (n.type === "signal") return "signal";
-    if (n.type === "exercise") return "exercise";
-    return "anatomy";
-  };
   const nodes: GraphViewNode[] = [...viewIds]
     .map((id) => graph.node(id))
     .filter((n): n is GraphNode => !!n)
@@ -156,19 +260,46 @@ export function buildMemberView(
       edges.push({ src: e.src, dst: e.dst, type: e.type, spine: spineEdges.has(`${e.src}|${e.dst}`) });
     }
   }
-  // Also mark the injury → anatomy hops as spine (the clinical localization).
+  // Mark the injury → anatomy hops as spine (the clinical localization).
   for (const e of edges) {
-    if (e.src === "injury-knee-left-pfp" && anatomySet.has(e.dst)) e.spine = true;
+    if (e.src === INJURY && anatomySet.has(e.dst)) e.spine = true;
   }
 
-  return {
-    name: String(profile.name ?? "Member"),
-    age: Number(profile.age ?? 0),
-    sex: String(profile.sex ?? ""),
-    flags,
-    labs: labRows,
-    signals,
-    history,
-    graphView: { nodes, edges },
+  return { nodes, edges };
+}
+
+/**
+ * A minimal subgraph for a JSON-only roster client, built entirely from the
+ * member's OWN data: one node per injury, one per affected joint (with an
+ * injury→joint spine edge), and one per goal. NEVER touches the shared graph, so
+ * it can't leak Jordan's injury/anatomy/goal/signal nodes onto another client.
+ */
+function buildClientSubgraph(member: MemberData): MemberView["graphView"] {
+  const injuries = (member.injuries ?? []) as Record<string, unknown>[];
+  const goals = (member.goals ?? []) as Record<string, unknown>[];
+  const nodes: GraphViewNode[] = [];
+  const edges: GraphViewEdge[] = [];
+  const seen = new Set<string>();
+  const add = (n: GraphViewNode) => {
+    if (seen.has(n.id)) return;
+    seen.add(n.id);
+    nodes.push(n);
   };
+
+  for (const inj of injuries) {
+    const injId = String(inj.id ?? `injury-${inj.joint ?? inj.region ?? "x"}`);
+    add({ id: injId, label: String(inj.region ?? inj.joint ?? "injury"), type: "injury", shape: "injury" });
+    const joint = String(inj.joint ?? "");
+    if (joint) {
+      const jointId = `joint:${joint}`;
+      add({ id: jointId, label: joint, type: "joint", shape: "anatomy" });
+      edges.push({ src: injId, dst: jointId, type: "affects", spine: true });
+    }
+  }
+  for (const g of goals) {
+    const gid = `goal:${String(g.id ?? g.text ?? "goal")}`;
+    add({ id: gid, label: String(g.text ?? "goal"), type: "goal", shape: "goal" });
+  }
+
+  return { nodes, edges };
 }
