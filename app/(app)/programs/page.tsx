@@ -1,5 +1,6 @@
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
+import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 
 export const runtime = "nodejs";
@@ -15,7 +16,12 @@ export default function ProgramsPage() {
   const sqlite = getSqlite();
   // B-U5: graph/resolver/constraints from the process-cached kernel (G1).
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
-  const plan = buildJordanPlan({ graph, constraints, resolver });
+  const plan = buildJordanPlan({
+    graph,
+    constraints,
+    resolver,
+    disabledIds: readDisabledExerciseIds(sqlite),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto bg-center-bg p-6">

@@ -155,4 +155,25 @@ describe("buildSingleWorkout", () => {
     if (result.ok) return;
     expect(result.reason).toBe("blocked_unresolved");
   });
+
+  it("U4 — a disabled exercise never appears in a create-from-scratch workout", () => {
+    // Find an exercise that the baseline 'upper' workout actually picks, then
+    // disable it and assert it is gone from the regenerated workout.
+    const baseline = buildSingleWorkout({
+      graph, constraints, resolver,
+      focus: "upper", durationMin: 60, planId: "workout-disabled-baseline",
+    });
+    if (!baseline.ok) throw new Error("baseline blocked");
+    const trainingDay = baseline.plan.blocks[0].weeks[0].days.find((d) => d.isFlagged)!;
+    const target = trainingDay.exercises.find((e) => e.phase === "main")!.exerciseId;
+
+    const gated = buildSingleWorkout({
+      graph, constraints, resolver,
+      focus: "upper", durationMin: 60, planId: "workout-disabled-gated",
+      disabledIds: new Set([target]),
+    });
+    if (!gated.ok) throw new Error("gated blocked");
+    const gatedDay = gated.plan.blocks[0].weeks[0].days.find((d) => d.isFlagged)!;
+    expect(gatedDay.exercises.some((e) => e.exerciseId === target)).toBe(false);
+  });
 });

@@ -35,6 +35,13 @@ export interface GenerateInput {
   focusTerms?: string[];
   /** Explicit exclusion terms ("exclude deadlifts"). */
   excludeTerms?: string[];
+  /**
+   * Exercise ids the coach has turned OFF in the catalog. Forwarded to the
+   * safety filter so disabled exercises are never generated, and subtracted from
+   * the scarcity denominator so "N of M enabled" stays honest. Read live per
+   * request by the caller; omitted in tests/direct calls means "nothing off".
+   */
+  disabledIds?: ReadonlySet<string>;
 }
 
 export interface GeneratedSession {
@@ -129,15 +136,20 @@ export function generateSession(input: GenerateInput): GenerateResult {
   const focus = resolved.focus;
 
   // 2. Deterministic safety filter — the already-safe candidate set.
+  const disabledIds = input.disabledIds ?? new Set<string>();
   const safety = safetyFilter({
     graph,
     constraints,
+    disabledIds,
     request: { excludeTerms: input.excludeTerms },
   });
   const safeIds = safety.included.map((i) => i.exerciseId);
+  // Scarcity denominator is the ENABLED catalog (KTD-4): a disabled exercise is
+  // not part of "how many could be safe", so "5 of 12 enabled" is the honest
+  // signal, not "5 of 50 total".
   const catalogCount = graph
     .nodesOfType("exercise")
-    .filter((n) => n.props?.synthetic !== true).length;
+    .filter((n) => n.props?.synthetic !== true && !disabledIds.has(n.id)).length;
 
   // 3. Rank the safe set by focus relevance (muscle/pattern overlap), then by a
   // stable id for determinism. Focus is a soft preference, NOT a safety gate.

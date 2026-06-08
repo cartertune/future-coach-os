@@ -88,6 +88,13 @@ export interface AgentContext {
   resolver: Resolver;
   /** Member-context payload (the verbatim member-context.json), for retrieval. */
   member: Record<string, unknown>;
+  /**
+   * Exercise ids the coach has turned OFF in the catalog. Read live per request
+   * from `exercise_settings` and threaded into every safety call so the agent
+   * never lists, proposes, or verifies a disabled exercise as safe. Omitted in
+   * tests means "nothing off".
+   */
+  disabledIds?: ReadonlySet<string>;
 }
 
 // ── query_movement_graph ─────────────────────────────────────────────────────
@@ -144,7 +151,11 @@ export function handleQueryMovementGraph(
     // "Not in the excluded list" is NOT "safe": an exercise that was never a
     // candidate is neither included nor excluded, yet also not in the safe set.
     // Delegate to the single source of truth — the gate.
-    const safety = safetyFilter({ graph: ctx.graph, constraints: ctx.constraints });
+    const safety = safetyFilter({
+      graph: ctx.graph,
+      constraints: ctx.constraints,
+      disabledIds: ctx.disabledIds,
+    });
     const excluded = safety.excluded.find((e) => e.exerciseId === input.query);
     const probe: ExerciseInstance = {
       id: "probe",
@@ -161,7 +172,7 @@ export function handleQueryMovementGraph(
       diffState: "proposed-new",
       provenance: null,
     };
-    const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe]);
+    const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe], ctx.disabledIds);
     const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
     // The walked path (exercise → anatomy/equipment) as labeled steps — the same
     // traversal that justified the verdict, drawn as the inline approval/rejection
@@ -240,7 +251,11 @@ export function handleListSafeExercises(
   ctx: AgentContext,
   input: ListSafeExercisesInput,
 ): SafeExercisesAnswer {
-  const safety = safetyFilter({ graph: ctx.graph, constraints: ctx.constraints });
+  const safety = safetyFilter({
+    graph: ctx.graph,
+    constraints: ctx.constraints,
+    disabledIds: ctx.disabledIds,
+  });
   const labelOf = (id: string) => ctx.graph.node(id)?.label ?? id;
   // Member-derived "safe" wording (don't hardcode "knee-safe" — a future member
   // may have a different injury).
@@ -364,7 +379,7 @@ export function handleProposeEdit(
       diffState: "proposed-new",
       provenance: null,
     };
-    const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe]);
+    const gate = gateChildExercises(ctx.graph, ctx.constraints, [probe], ctx.disabledIds);
     if (!gate.safe) {
       return { ok: false, blocked: true, reason: gate.reason };
     }

@@ -108,4 +108,24 @@ describe("createPlanCore", () => {
     const after = (sqlite.prepare("SELECT COUNT(*) AS n FROM plans").get() as { n: number }).n;
     expect(after).toBe(before);
   });
+
+  it("U4 — a catalog-disabled exercise is never produced or persisted by createPlan", () => {
+    // Baseline: which exercise does an 'upper' create actually pick?
+    const baseline = createPlanCore(env, { focus: "upper", durationMin: 60 });
+    if (!baseline.ok) throw new Error("baseline blocked");
+    const day = loadPlan(sqlite, baseline.planId)!.document.blocks[0].weeks[0].days.find(
+      (d) => d.isFlagged,
+    )!;
+    const target = day.exercises.find((e) => e.phase === "main")!.exerciseId;
+
+    // Disable it on the env (as buildEnv does live from exercise_settings) and
+    // re-create: the persisted plan must not contain it.
+    const gatedEnv: ApplyEnv = { ...env, disabledIds: new Set([target]) };
+    const gated = createPlanCore(gatedEnv, { focus: "upper", durationMin: 60 });
+    if (!gated.ok) throw new Error("gated blocked");
+    const gatedDay = loadPlan(sqlite, gated.planId)!.document.blocks[0].weeks[0].days.find(
+      (d) => d.isFlagged,
+    )!;
+    expect(gatedDay.exercises.some((e) => e.exerciseId === target)).toBe(false);
+  });
 });

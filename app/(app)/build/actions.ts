@@ -15,6 +15,7 @@
 
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
+import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
 import {
   applyProposalCore,
   createPlanCore,
@@ -40,7 +41,10 @@ import type { Plan } from "@/src/lib/artifact/model";
 function buildEnv(): ApplyEnv {
   const sqlite = getSqlite();
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
-  return { sqlite, graph, constraints, resolver };
+  // Read the catalog toggle set live (NOT from the kernel memo) so a toggle takes
+  // effect on the next apply/generate/create action without a restart.
+  const disabledIds = readDisabledExerciseIds(sqlite);
+  return { sqlite, graph, constraints, resolver, disabledIds };
 }
 
 export async function createPlan(input: CreatePlanInput): Promise<CreatePlanResult> {

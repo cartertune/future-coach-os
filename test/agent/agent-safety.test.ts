@@ -331,3 +331,40 @@ describe("query_movement_graph — safetyPath for the inline viz", () => {
     expect(ans.safetyPath ?? []).toEqual([]);
   });
 });
+
+describe("U4 — agent tools honor the catalog disabled set (chat path)", () => {
+  /** ctx with `safeId` turned OFF in the catalog. */
+  function disabledCtx(): AgentContext {
+    return { ...ctx, disabledIds: new Set([safeId]) };
+  }
+
+  it("list_safe_exercises omits a disabled exercise", () => {
+    const off = disabledCtx();
+    const ans = handleListSafeExercises(off, {});
+    expect(ans.exercises.some((e) => e.exerciseId === safeId)).toBe(false);
+    // And it IS present when nothing is disabled (proves the toggle is the cause).
+    const on = handleListSafeExercises(ctx, {});
+    expect(on.exercises.some((e) => e.exerciseId === safeId)).toBe(true);
+  });
+
+  it("propose_edit swap to a disabled exercise is blocked with a turned-off reason", () => {
+    const res = handleProposeEdit(disabledCtx(), {
+      target: "mon",
+      op: "swap",
+      exerciseId: safeId,
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toMatch(/turned off|safe set/i);
+  });
+
+  it("the same swap is allowed when nothing is disabled (toggle is the only difference)", () => {
+    const res = handleProposeEdit(ctx, { target: "mon", op: "swap", exerciseId: safeId });
+    expect(res.ok).toBe(true);
+  });
+
+  it("query_movement_graph reports a disabled exercise as not safe with a turned-off reason", () => {
+    const ans = handleQueryMovementGraph(disabledCtx(), { query: safeId });
+    expect(ans.exerciseSafety?.safe).toBe(false);
+    expect(ans.exerciseSafety?.reason).toMatch(/turned off/i);
+  });
+});

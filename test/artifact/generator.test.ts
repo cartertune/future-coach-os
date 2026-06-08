@@ -121,6 +121,30 @@ describe("U7 — provenance + scarcity", () => {
   });
 });
 
+describe("U4 — disabled exercises drop out of generation + scarcity denominator (KTD-4)", () => {
+  it("a disabled exercise never appears in the generated session", () => {
+    const baseline = gen("lower body");
+    if (baseline.status !== "generated") throw new Error("blocked");
+    const target = baseline.exercises[0].exerciseId;
+    const res = gen("lower body", 50, { disabledIds: new Set([target]) });
+    if (res.status !== "generated") throw new Error("blocked");
+    expect(res.exercises.some((e) => e.exerciseId === target)).toBe(false);
+  });
+
+  it("the scarcity denominator (catalogCount) is the ENABLED catalog, not the full one", () => {
+    const baseline = gen("lower body");
+    if (baseline.status !== "generated") throw new Error("blocked");
+    // Disable two safe exercises: catalogCount drops by exactly 2 (they were real,
+    // non-synthetic, and now excluded from the enabled count).
+    const toDisable = baseline.safety.included.slice(0, 2).map((i) => i.exerciseId);
+    const res = gen("lower body", 50, { disabledIds: new Set(toDisable) });
+    if (res.status !== "generated") throw new Error("blocked");
+    expect(res.scarcity.catalogCount).toBe(baseline.scarcity.catalogCount - 2);
+    // And the safe count drops too (the disabled ones left the safe set).
+    expect(res.scarcity.safeCount).toBe(baseline.scarcity.safeCount - 2);
+  });
+});
+
 describe("U7 — ambiguous safety-critical focus blocks, not empties", () => {
   it("an ambiguous safety-critical focus term returns blocked_unresolved with candidates", () => {
     // Force a safety-critical ambiguity via focusTerms (a joint typo that abstains).

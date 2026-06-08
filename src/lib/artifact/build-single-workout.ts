@@ -27,6 +27,9 @@ export interface BuildSingleWorkoutArgs {
   focus: string;
   durationMin: number;
   planId: string;
+  /** Catalog-disabled exercise ids; forwarded to the generator so a turned-off
+   * exercise is never in a create-from-scratch workout. */
+  disabledIds?: ReadonlySet<string>;
 }
 
 export interface BuildSingleWorkoutResult {
@@ -42,7 +45,7 @@ export interface BuildSingleWorkoutRefused {
 export function buildSingleWorkout(
   args: BuildSingleWorkoutArgs,
 ): BuildSingleWorkoutResult | BuildSingleWorkoutRefused {
-  const { graph, constraints, resolver, focus, durationMin, planId } = args;
+  const { graph, constraints, resolver, focus, durationMin, planId, disabledIds } = args;
 
   const dayFocus = resolveDayFocus(focus);
   if (!dayFocus) {
@@ -60,6 +63,7 @@ export function buildSingleWorkout(
     graph,
     constraints,
     resolver,
+    disabledIds,
   });
 
   if (gen.status !== "generated") {

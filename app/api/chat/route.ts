@@ -1,6 +1,7 @@
 import { convertToModelMessages, type UIMessage } from "ai";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
+import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
 import { runCoach } from "@/src/lib/agent/coach-agent";
 import type { AgentContext } from "@/src/lib/agent/tools";
 
@@ -19,7 +20,10 @@ function buildContext(): AgentContext {
     | { data: string }
     | undefined;
   const member = memberRow ? JSON.parse(memberRow.data) : {};
-  return { graph, constraints, resolver, member };
+  // Read the catalog toggle set live (NOT from the kernel memo) so a toggle takes
+  // effect on the very next chat turn without a restart.
+  const disabledIds = readDisabledExerciseIds(sqlite);
+  return { graph, constraints, resolver, member, disabledIds };
 }
 
 export async function POST(req: Request) {

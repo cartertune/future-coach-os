@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
+import { readDisabledExerciseIds } from "@/src/lib/db/exercise-settings";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 import { ensurePlan, listPlans } from "@/src/lib/db/plan-store";
 import { buildMemberView } from "@/src/lib/artifact/member-view";
@@ -58,7 +59,7 @@ export default async function BuildPage({
     planId,
     () =>
       planId === "plan-jordan-q3"
-        ? buildJordanPlan({ graph, constraints, resolver })
+        ? buildJordanPlan({ graph, constraints, resolver, disabledIds: readDisabledExerciseIds(sqlite) })
         : (() => { throw new Error(`No builder for plan id "${planId}"`); })(),
   );
 

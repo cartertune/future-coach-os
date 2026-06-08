@@ -48,6 +48,13 @@ export interface ApplyEnv {
   graph: KnowledgeGraph;
   constraints: MemberConstraints;
   resolver: Resolver;
+  /**
+   * Exercise ids the coach has turned OFF in the catalog. The server-side
+   * authority: every generate / retarget / swap re-gate here forwards this set,
+   * so a disabled exercise is never produced or persisted — even if a stale
+   * client "approved" it. Read live per request by `buildEnv` (actions.ts).
+   */
+  disabledIds?: ReadonlySet<string>;
 }
 
 export interface ApplyProposalInput {
@@ -95,7 +102,7 @@ export async function applyProposalCore(
   env: ApplyEnv,
   input: ApplyProposalInput,
 ): Promise<ApplyResult> {
-  const { sqlite, graph, constraints, resolver } = env;
+  const { sqlite, graph, constraints, resolver, disabledIds } = env;
 
   const loaded = loadPlan(sqlite, input.planId);
   if (!loaded) return { ok: false, reason: "not_found", message: "plan not found" };
@@ -133,6 +140,7 @@ export async function applyProposalCore(
       graph,
       constraints,
       resolver,
+      disabledIds,
     });
     if (gen.status !== "generated") {
       return { ok: false, reason: "blocked_unresolved", message: gen.reason };
@@ -164,6 +172,7 @@ export async function applyProposalCore(
       graph,
       constraints,
       resolver,
+      disabledIds,
     });
     if (gen.status !== "generated") {
       return { ok: false, reason: "blocked_unresolved", message: gen.reason };
@@ -175,7 +184,7 @@ export async function applyProposalCore(
 
   // 3. Server-side safety re-gate (the R1 invariant). Even a "generated" set is
   //    re-validated here — the harness is the authority, not the generator.
-  const gate = gateChildExercises(graph, constraints, newExercises);
+  const gate = gateChildExercises(graph, constraints, newExercises, disabledIds);
   if (!gate.safe) {
     return { ok: false, reason: "unsafe", message: gate.reason };
   }
@@ -244,7 +253,7 @@ export function createPlanCore(
   env: ApplyEnv,
   input: CreatePlanInput,
 ): CreatePlanResult {
-  const { sqlite, graph, constraints, resolver } = env;
+  const { sqlite, graph, constraints, resolver, disabledIds } = env;
   const now = new Date();
   const ts = now
     .toISOString()
@@ -263,6 +272,7 @@ export function createPlanCore(
     focus: input.focus,
     durationMin: input.durationMin,
     planId,
+    disabledIds,
   });
 
   if (!result.ok) {
@@ -354,7 +364,7 @@ export async function previewProposalCore(
     // Don't preview a confident diff for a swap apply would reject. Re-gate with
     // the SAME check apply uses, so the preview is honest if the safe set shifted
     // since the proposal was made.
-    if (!gateChildExercises(env.graph, env.constraints, exercises).safe) {
+    if (!gateChildExercises(env.graph, env.constraints, exercises, env.disabledIds).safe) {
       return null;
     }
     return {
@@ -392,6 +402,7 @@ export async function previewProposalCore(
       graph: env.graph,
       constraints: env.constraints,
       resolver: env.resolver,
+      disabledIds: env.disabledIds,
     });
     if (gen.status !== "generated" || !gen.exercises.some((e) => e.phase === "main")) {
       return null; // apply would block — no confident preview.
@@ -419,6 +430,7 @@ export async function previewProposalCore(
     graph: env.graph,
     constraints: env.constraints,
     resolver: env.resolver,
+    disabledIds: env.disabledIds,
   });
   if (gen.status !== "generated" || !gen.exercises.some((e) => e.phase === "main")) {
     // Apply would block this (blocked_unresolved) — no confident preview.

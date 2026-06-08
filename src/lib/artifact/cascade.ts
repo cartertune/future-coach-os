@@ -68,8 +68,9 @@ export function gateChildExercises(
   graph: KnowledgeGraph,
   constraints: MemberConstraints,
   exercises: ExerciseInstance[],
+  disabledIds?: ReadonlySet<string>,
 ): ChildGateResult {
-  const safety = safetyFilter({ graph, constraints });
+  const safety = safetyFilter({ graph, constraints, disabledIds });
   const safeSet = new Set(safety.included.map((i) => i.exerciseId));
 
   for (const ex of exercises) {

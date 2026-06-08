@@ -25,6 +25,9 @@ interface BuildArgs {
   graph: KnowledgeGraph;
   constraints: MemberConstraints;
   resolver: Resolver;
+  /** Catalog-disabled exercise ids; forwarded to the generator so the live-built
+   * current-week sessions never include a turned-off exercise. */
+  disabledIds?: ReadonlySet<string>;
 }
 
 const kneeProvenance: ProvenanceChain = {
@@ -80,6 +83,7 @@ function makeDay(
       graph: args.graph,
       constraints: args.constraints,
       resolver: args.resolver,
+      disabledIds: args.disabledIds,
     });
     if (res.status === "generated") exercises = res.exercises;
   }
