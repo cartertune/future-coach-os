@@ -36,10 +36,11 @@ export interface GenerateInput {
   /** Explicit exclusion terms ("exclude deadlifts"). */
   excludeTerms?: string[];
   /**
-   * Exercise ids the coach has turned OFF in the catalog. Forwarded to the
-   * safety filter so disabled exercises are never generated, and subtracted from
-   * the scarcity denominator so "N of M enabled" stays honest. Read live per
-   * request by the caller; omitted in tests/direct calls means "nothing off".
+   * Exercise ids excluded by the active catalog mode (every expanded exercise in
+   * core mode; empty in expanded mode). Forwarded to the safety filter so
+   * out-of-catalog exercises are never generated, and subtracted from the
+   * scarcity denominator so "N of M available" stays honest. Read live per
+   * request by the caller; omitted in tests/direct calls means "full catalog".
    */
   disabledIds?: ReadonlySet<string>;
 }

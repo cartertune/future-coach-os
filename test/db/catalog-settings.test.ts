@@ -103,4 +103,18 @@ describe("computeModeDisabledIds", () => {
   it("core mode keeps exactly the 50 original exercises available", () => {
     expect(coreIds.length).toBe(50);
   });
+
+  it("degrades to the full catalog when the graph has NO tier data (un-tiered/stale graph)", () => {
+    // Simulate a process-cached graph built BEFORE the tier migration: real
+    // exercise nodes, none tagged with a tier. Core mode must NOT collapse the
+    // whole catalog to 0 active — it returns an empty disabled set instead.
+    const untiered = KnowledgeGraph.fromArrays(
+      [
+        { id: "ex-a", type: "exercise", label: "A", props: {} },
+        { id: "ex-b", type: "exercise", label: "B", props: {} },
+      ],
+      [],
+    );
+    expect(computeModeDisabledIds(untiered, "core")).toEqual(new Set());
+  });
 });

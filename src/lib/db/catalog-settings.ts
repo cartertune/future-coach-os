@@ -69,21 +69,30 @@ export function setCatalogMode(
  *   - "expanded" → empty set (nothing excluded; full catalog).
  *   - "core"     → every real exercise node whose `props.tier` is NOT "core".
  *
- * Using `!== "core"` (not `=== "expanded"`) is deliberate: any future exercise
- * that somehow lacks a tier tag is treated as non-core, i.e. it fails CLOSED to
+ * Using `!== "core"` (not `=== "expanded"`) is deliberate per-exercise: any future
+ * exercise that lacks a tier tag is treated as non-core, i.e. it fails CLOSED to
  * the restrictive catalog rather than silently leaking into core mode.
+ *
+ * BUT a graph with NO core-tier exercises AT ALL means tiers were never seeded
+ * (a process-cached graph built before the tier migration — e.g. a dev server
+ * still running from before a re-seed). Per-exercise fail-closed would then nuke
+ * the ENTIRE catalog to "0 active", which is a confusing failure, not a safe
+ * one. So when zero exercises are core-tagged, treat the graph as un-tiered and
+ * disable nothing — degrade to the full catalog until the process picks up the
+ * seeded graph. (In a correctly-seeded graph there are always 50 core, so this
+ * branch never fires in production.)
  */
 export function computeModeDisabledIds(
   graph: KnowledgeGraph,
   mode: CatalogMode,
 ): Set<string> {
   if (mode === "expanded") return new Set();
-  return new Set(
-    graph
-      .nodesOfType("exercise")
-      .filter((n) => n.props?.synthetic !== true && n.props?.tier !== "core")
-      .map((n) => n.id),
-  );
+  const real = graph
+    .nodesOfType("exercise")
+    .filter((n) => n.props?.synthetic !== true);
+  const hasAnyCoreTier = real.some((n) => n.props?.tier === "core");
+  if (!hasAnyCoreTier) return new Set(); // un-tiered graph → don't collapse to 0
+  return new Set(real.filter((n) => n.props?.tier !== "core").map((n) => n.id));
 }
 
 /**
