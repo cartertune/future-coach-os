@@ -25,7 +25,7 @@ export function Breadcrumb({
             {i > 0 && (
               <span className="mx-1 text-ink4">{"›"}</span>
             )}
-            <span className={active ? "text-ink2" : "text-ink3"}>{segments[z]}</span>
+            <span className={active ? "font-bold text-ink" : "text-ink3"}>{segments[z]}</span>
           </span>
         );
       })}

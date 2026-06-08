@@ -638,11 +638,11 @@ export function CoachPanel({
     // the list grow to its content and push the composer off-screen).
     // Rows: [header | charts | MESSAGES(scroll) | quick-prompts | composer].
     <div
-      className="grid h-full bg-panel"
-      style={{ gridTemplateRows: "auto auto minmax(0, 1fr) auto auto" }}
+      className="grid h-full overflow-hidden rounded-lg bg-panel px-3 pt-3"
+      style={{ gridTemplateRows: "auto auto minmax(0, 1fr) auto auto", boxShadow: "var(--shadow-card)" }}
     >
-      <div className="flex h-[30px] items-center gap-2 border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
-        <span className="text-[9px] uppercase text-mono" style={{ letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}>03 / COACH</span>
+      <div className="flex items-center gap-2 bg-transparent px-1.5 pb-3 pt-1">
+        <span className="text-[9px] uppercase text-ink" style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700 }}>03 / COACH</span>
         <button
           onClick={newChat}
           disabled={messages.length === 0}
@@ -681,10 +681,10 @@ export function CoachPanel({
           m.role === "user" ? (
             <div
               key={m.id}
-              className="max-w-[88%] flex-shrink-0 self-end rounded-[14px] border border-seam2 bg-panel2 px-[9px] py-[7px] text-[11px] text-ink3"
-              style={{ borderWidth: "var(--border-w)", boxShadow: "var(--shadow)" }}
+              className="max-w-[88%] flex-shrink-0 self-end bg-panel2 px-3.5 py-3 text-[11px] text-ink2"
+              style={{ borderRadius: "18px 18px 6px 18px", boxShadow: "var(--shadow-pill)" }}
             >
-              <span className="mb-[3px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>
+              <span className="mb-[5px] block text-[8px] uppercase text-ink4" style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.12em" }}>
                 COACH · HUMAN
               </span>
               {m.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
@@ -713,12 +713,12 @@ export function CoachPanel({
 
       <QuickPrompts onSend={submit} />
 
-      <div className="flex flex-shrink-0 items-center gap-2 border-t border-seam bg-panel2 px-2.5 py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
+      <div className="flex flex-shrink-0 items-center gap-2.5 bg-transparent px-1.5 pb-1.5 pt-3">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="flex-1 rounded border border-seam bg-panel px-2 py-1.5 text-[11px] text-ink2 placeholder:text-ink4"
-          style={{ borderWidth: "var(--seam-w)" }}
+          className="flex-1 rounded-full bg-panel2 px-4 py-3 text-[11px] text-ink2 placeholder:text-ink4 focus:outline-none"
+          style={{ boxShadow: "var(--shadow-inset-well)" }}
           placeholder="Message coach…"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -728,15 +728,15 @@ export function CoachPanel({
           }}
         />
         <button
-          className="cursor-pointer rounded-full px-3 py-1.5 text-[9px] uppercase disabled:opacity-50"
-          style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
+          className="cursor-pointer rounded-full px-[18px] py-3 text-[9px] font-bold disabled:opacity-50"
+          style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--label-font)", letterSpacing: "0.06em" }}
           disabled={thinking}
           onClick={() => {
             submit(input);
             setInput("");
           }}
         >
-          SEND
+          Send
         </button>
       </div>
     </div>

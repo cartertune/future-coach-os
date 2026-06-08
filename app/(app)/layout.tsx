@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { NavTabs } from "@/components/NavTabs";
+import { DisclaimerBanner } from "@/components/DisclaimerBanner";
+import { IntroDialog } from "@/components/IntroDialog";
 
 // Top app-nav for the multi-page shell. NavTabs (U13) provides route-aware active
 // state. Member chip shows Jordan Rivera (the single seeded member).
@@ -10,9 +12,11 @@ export default function AppLayout({
 }) {
   return (
     <div className="flex h-screen w-screen flex-col bg-panel">
+      <DisclaimerBanner />
+      <IntroDialog />
       <nav
-        className="flex h-[38px] min-h-[38px] items-stretch border-b border-seam bg-panel2 pr-3 pl-[14px]"
-        style={{ borderBottomWidth: "var(--seam-w)" }}
+        className="flex h-[58px] min-h-[58px] items-stretch bg-bg pr-3 pl-[14px]"
+        style={{ boxShadow: "0 1px 0 rgba(40,38,34,0.04)" }}
       >
         <div
           className="mr-1.5 flex flex-shrink-0 items-center gap-2 border-r border-seam pr-[18px]"

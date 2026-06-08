@@ -84,19 +84,18 @@ export function ProposalCard({
 
   return (
     <div
-      className="m-2.5 overflow-hidden rounded-[14px] border bg-[rgba(var(--accent-rgb),0.08)]"
-      style={{ borderColor: "var(--accent)", borderWidth: "var(--border-w)", boxShadow: "var(--shadow-pop)" }}
+      className="m-3.5 overflow-hidden rounded-md bg-panel"
+      style={{ boxShadow: "var(--shadow-pop)" }}
     >
-      <div className="flex items-center justify-between border-b border-seam bg-[rgba(var(--accent-rgb),0.06)] px-[9px] py-[7px]" style={{ borderBottomWidth: "var(--seam-w)" }}>
-        <span className="text-[9px] uppercase text-accent-ink" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.14em" }}>
+      <div className="flex items-center justify-between bg-green-soft px-[15px] py-[13px]">
+        <span className="text-[9px] uppercase text-green-ink" style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.12em" }}>
           ◇ {multi ? `${clean.length} PROPOSED CHANGES` : "PROPOSED CHANGE"}
         </span>
         <span
-          className="inline-flex rounded border px-[5px] py-0.5 text-[9px] uppercase"
+          className="inline-flex rounded-full px-[7px] py-0.5 text-[9px] uppercase"
           style={{
-            color: settled ? "var(--st-safe)" : "var(--accent-ink)",
-            borderColor: settled ? "var(--st-safe-br)" : "var(--accent)",
-            background: settled ? undefined : "rgba(var(--accent-rgb),0.16)",
+            color: "var(--green-ink)",
+            background: settled ? "var(--green-soft)" : "rgba(var(--green-rgb),0.16)",
             fontFamily: "var(--font-mono)",
           }}
         >
@@ -104,27 +103,25 @@ export function ProposalCard({
         </span>
       </div>
 
-      <div className="px-[9px] py-2 text-[11px] leading-[1.45] text-ink2">
+      <div className="bg-panel px-[15px] py-3.5 text-[11px] leading-[1.6] text-ink2">
         {proposal.body}
-        <div className="my-1.5 flex flex-col gap-1">
+        <div className="my-2.5 flex flex-col gap-1.5">
           {proposal.children.map((c) => (
+            // Recessed diff well (mockup .proposal .diff) — no border.
             <div
               key={c.targetId}
-              className="overflow-hidden rounded border text-[10.5px]"
-              style={{
-                borderColor: c.status === "blocked" ? "var(--st-flag-br)" : "var(--seam)",
-                fontFamily: "var(--font-mono)",
-              }}
+              className="overflow-hidden rounded bg-panel2 text-[10.5px]"
+              style={{ boxShadow: "var(--shadow-inset-well)", fontFamily: "var(--font-mono)" }}
               title={c.blockReason}
             >
-              <div className="flex items-center gap-1.5 border-b border-seam2 px-2 py-[5px] text-ink4 line-through">
+              <div className="flex items-center gap-1.5 border-b border-seam px-[11px] py-2 text-ink4 line-through" style={{ borderBottomWidth: "var(--seam-w)" }}>
                 <span className="text-ink3 no-underline">−</span> {c.before}
               </div>
               <div
-                className="flex items-center gap-1.5 px-2 py-[5px]"
+                className="flex items-center gap-1.5 px-[11px] py-2"
                 style={{
-                  color: c.status === "blocked" ? "var(--st-flag)" : "var(--accent-ink)",
-                  background: c.status === "blocked" ? undefined : "rgba(var(--accent-rgb),0.12)",
+                  color: c.status === "blocked" ? "var(--st-flag)" : "var(--green-ink)",
+                  background: c.status === "blocked" ? undefined : "var(--green-soft)",
                 }}
               >
                 <span>{c.status === "blocked" ? "⊘" : "+"}</span> {c.after}
@@ -150,21 +147,21 @@ export function ProposalCard({
       )}
 
       {showControls && (
-        <div className="flex gap-[7px] border-t border-seam px-[9px] py-2" style={{ borderTopWidth: "var(--seam-w)" }}>
+        <div className="flex gap-2.5 border-t border-seam bg-panel px-[15px] py-3.5" style={{ borderTopWidth: "var(--seam-w)" }}>
           <button
-            className="flex-1 cursor-pointer rounded-full px-2 py-1.5 text-[9.5px] uppercase disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
+            className="flex-1 cursor-pointer rounded-full px-2 py-[11px] text-[9px] font-bold disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ color: "#fff", background: "var(--cta)", boxShadow: "var(--shadow-cta)", fontFamily: "var(--label-font)", letterSpacing: "0.12em" }}
             onClick={() => onApply(clean.map((c) => c.targetId))}
             disabled={clean.length === 0}
           >
-            {state === "failed" ? "RETRY" : multi ? "APPLY ALL" : "APPLY"}
+            {state === "failed" ? "Retry" : multi ? "Apply all" : "Apply"}
           </button>
           <button
-            className="flex-1 cursor-pointer rounded-full border border-seam bg-panel2 px-2 py-1.5 text-[9.5px] uppercase text-ink2 hover:text-ink"
-            style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
+            className="flex-1 cursor-pointer rounded-full bg-panel2 px-2 py-[11px] text-[9px] font-bold text-ink2 hover:text-ink"
+            style={{ fontFamily: "var(--label-font)", letterSpacing: "0.12em", boxShadow: "var(--shadow-pill)" }}
             onClick={onReject}
           >
-            {multi ? "REJECT ALL" : "REJECT"}
+            {multi ? "Reject all" : "Reject"}
           </button>
         </div>
       )}

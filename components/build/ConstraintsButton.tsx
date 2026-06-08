@@ -16,18 +16,19 @@ export function ConstraintsButton({
   onClick: () => void;
 }) {
   return (
+    // Soft light pill (mockup .ca-btn): borderless, shadow-pill. ON = green wash.
     <button
       onClick={onClick}
       aria-controls="drawer"
       title="Open constraints / provenance"
-      className={`flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded border px-[7px] pt-[2px] pb-[3px] text-[9px] uppercase ${
-        active ? "border-accent text-ink" : "border-seam text-mono2 hover:border-accent hover:text-ink"
+      className={`flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-[14px] py-2 text-[9px] uppercase transition-colors ${
+        active ? "bg-green-soft text-green-ink" : "bg-panel2 text-ink2 hover:text-ink"
       }`}
-      style={{ letterSpacing: "0.12em", fontFamily: "var(--font-mono)", borderWidth: "var(--seam-w)" }}
+      style={{ letterSpacing: "0.12em", fontFamily: "var(--label-font)", fontWeight: 700, boxShadow: "var(--shadow-pill)" }}
     >
-      CONSTRAINTS · <span className="text-ink">{count}</span>{" "}
+      CONSTRAINTS · <span className={active ? "text-green-ink" : "text-ink"}>{count}</span>{" "}
       <span
-        className={`text-[8px] transition-transform ${active ? "rotate-180 text-accent" : "text-ink4"}`}
+        className={`text-[8px] transition-transform ${active ? "rotate-180 text-green-ink" : "text-ink3"}`}
       >
         ▲
       </span>

@@ -13,13 +13,19 @@ import { KnowledgeGraphView } from "./KnowledgeGraphView";
 
 type Fly = "anatomy" | "graph" | "labs" | "signals" | "history" | null;
 
-const GLYPHS: { key: Exclude<Fly, null>; gly: string; tk: string }[] = [
-  { key: "anatomy", gly: "◇", tk: "ANAT" },
-  { key: "graph", gly: "⬨", tk: "GRAPH" },
-  { key: "labs", gly: "▦", tk: "LABS" },
-  { key: "signals", gly: "∿", tk: "SIG" },
-  { key: "history", gly: "⎇", tk: "HIST" },
+const GLYPHS: { key: Exclude<Fly, null>; gly: string; tk: string; tint: string }[] = [
+  { key: "anatomy", gly: "◇", tk: "ANAT", tint: "var(--green-ink)" },
+  { key: "graph", gly: "⬨", tk: "GRAPH", tint: "#5b8def" },
+  { key: "labs", gly: "▦", tk: "LABS", tint: "var(--amber-ink)" },
+  { key: "signals", gly: "∿", tk: "SIG", tint: "#9a6ce0" },
+  { key: "history", gly: "⎇", tk: "HIST", tint: "var(--ink2)" },
 ];
+
+/** Classify a flag for its dot treatment: hamstring → amber ring, else → red dot. */
+function flagKind(f: { joint?: string; region?: string }): "pfp" | "ham" {
+  const s = `${f.joint ?? ""} ${f.region ?? ""}`.toLowerCase();
+  return s.includes("ham") ? "ham" : "pfp";
+}
 
 const FLY_TITLE: Record<Exclude<Fly, null>, string> = {
   anatomy: "ANATOMY · FLAGS",
@@ -29,56 +35,161 @@ const FLY_TITLE: Record<Exclude<Fly, null>, string> = {
   history: "INJURY HISTORY",
 };
 
-export function MemberSpine({ view }: { view: MemberView }) {
+export function MemberSpine({
+  view,
+  railOpen = false,
+  onExpand,
+  onCollapse,
+}: {
+  view: MemberView;
+  /** When true, render the full member rail (all blocks stacked) instead of the glyph spine. */
+  railOpen?: boolean;
+  onExpand?: () => void;
+  onCollapse?: () => void;
+}) {
   const [open, setOpen] = useState<Fly>(null);
+
+  // POWER-USER FULL RAIL — every member block stacked in a scrollable white card
+  // (mockup .rail-full). Replaces the glyph spine when railOpen.
+  if (railOpen) {
+    return (
+      <div
+        className="flex h-full flex-col overflow-hidden rounded-md bg-panel"
+        style={{ boxShadow: "var(--shadow-card)" }}
+      >
+        <div className="flex h-[34px] flex-shrink-0 items-center justify-between px-3.5">
+          <span className="text-[9px] uppercase text-ink" style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700 }}>
+            01 / Member · full
+          </span>
+          <button
+            onClick={onCollapse}
+            title="Collapse to glyph spine"
+            className="cursor-pointer rounded-full bg-panel2 px-2.5 py-1 text-[8px] uppercase text-ink3 hover:text-ink"
+            style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700, boxShadow: "var(--shadow-pill)" }}
+          >
+            « Spine
+          </button>
+        </div>
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-4 pt-1">
+          {GLYPHS.map((g) => (
+            <section key={g.key} className="flex flex-col gap-2">
+              <span className="text-[9px] uppercase text-ink3" style={{ letterSpacing: "0.12em", fontFamily: "var(--label-font)", fontWeight: 700 }}>
+                {FLY_TITLE[g.key]}
+              </span>
+              <FlyContent fly={g.key} view={view} />
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-full">
-      <div className="flex h-full flex-col items-center bg-panel2 py-2">
-        <div className="mb-1.5 w-full border-b border-seam2 pb-2.5 text-center">
+      {/* The spine is a floating white card on the warm canvas (mockup .spine). */}
+      <div
+        className="flex h-full flex-col items-center rounded-md bg-panel"
+        style={{ padding: "14px 7px", boxShadow: "var(--shadow-card)" }}
+      >
+        <div className="mb-2.5 flex w-full flex-col items-center gap-2.5 pb-3">
+          {/* Expand-to-full-rail control (mockup .spine-expand »). */}
+          <button
+            onClick={onExpand}
+            title="Expand full member rail"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[9px] bg-panel2 text-[12px] leading-none text-ink3 transition-transform hover:-translate-y-px hover:text-ink"
+            style={{ boxShadow: "var(--shadow-pill)" }}
+          >
+            »
+          </button>
           <span
-            className="text-[8px] uppercase text-ink3"
-            style={{ writingMode: "vertical-rl", letterSpacing: "0.2em", fontFamily: "var(--font-mono)" }}
+            className="text-[8px] uppercase text-ink4"
+            style={{ writingMode: "vertical-rl", letterSpacing: "0.2em", fontFamily: "var(--label-font)", fontWeight: 700 }}
           >
             01 · MEMBER
           </span>
         </div>
-        <div className="flex w-full flex-col items-center gap-0.5">
-          {GLYPHS.map((g) => (
-            <button
-              key={g.key}
-              data-fly={g.key}
-              onClick={() => setOpen((o) => (o === g.key ? null : g.key))}
-              className={`flex w-full cursor-pointer flex-col items-center gap-[3px] border-l-2 py-2 ${
-                open === g.key
-                  ? "border-accent bg-panel text-accent-ink"
-                  : "border-transparent text-ink3 hover:bg-panel hover:text-ink"
-              }`}
-            >
-              <span className="text-[13px] leading-none">{g.gly}</span>
-              <span className="text-[8px] uppercase" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}>{g.tk}</span>
-            </button>
-          ))}
+        <div className="flex w-full flex-col items-center gap-1.5">
+          {GLYPHS.map((g) => {
+            const active = open === g.key;
+            return (
+              <button
+                key={g.key}
+                data-fly={g.key}
+                onClick={() => setOpen((o) => (o === g.key ? null : g.key))}
+                className="group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded py-2.5 transition-colors"
+                style={
+                  active
+                    ? {
+                        color: "var(--accent-ink)",
+                        background: "rgba(var(--accent-rgb),0.12)",
+                        boxShadow: "inset 0 0 0 1px rgba(var(--accent-rgb),0.18)",
+                      }
+                    : { color: "var(--ink3)" }
+                }
+              >
+                {/* 40×40 colored app-icon chip */}
+                <span
+                  className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-panel2 text-[17px] leading-none transition-transform group-hover:-translate-y-px"
+                  style={{
+                    color: active ? "var(--accent-ink)" : g.tint,
+                    boxShadow: "var(--shadow-pill)",
+                  }}
+                >
+                  {g.gly}
+                </span>
+                <span
+                  className="whitespace-nowrap text-[8px] uppercase leading-none"
+                  style={{ fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.06em" }}
+                >
+                  {g.tk}
+                </span>
+              </button>
+            );
+          })}
         </div>
         {/* Flag dots at the foot — one per real injury. */}
-        <div className="mt-auto flex w-full flex-col items-center gap-2.5 border-t border-seam2 pt-2.5">
-          {view.flags.map((f) => (
-            <div key={f.nodeId} data-target={f.nodeId} className="flex flex-col items-center gap-1 text-ink3" title={f.note}>
-              <span className="h-[7px] w-[7px] rounded-full" style={{ background: "var(--accent)" }} />
-              <span className="text-[7px] uppercase" style={{ writingMode: "vertical-rl", fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}>
-                {f.joint ? `L-${f.joint.toUpperCase()}` : f.region.toUpperCase()}
-              </span>
-            </div>
-          ))}
+        <div className="mt-auto flex w-full flex-col items-center gap-3.5 pt-3.5">
+          {view.flags.map((f) => {
+            const kind = flagKind(f);
+            // The critical PFP flag pulses (mockup .fdot.pulse).
+            const pulse = kind === "pfp";
+            return (
+              <div
+                key={f.nodeId}
+                data-target={f.nodeId}
+                className="flex flex-col items-center gap-[5px]"
+                style={{ color: pulse ? "var(--red-ink)" : "var(--ink3)" }}
+                title={f.note}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={
+                    kind === "pfp"
+                      ? { background: "var(--red)", boxShadow: pulse ? "0 0 0 4px rgba(var(--red-rgb),0.22)" : undefined }
+                      : { border: "1.5px solid var(--amber)", background: "transparent" }
+                  }
+                />
+                <span
+                  className="text-[7px] uppercase"
+                  style={{ writingMode: "vertical-rl", textOrientation: "mixed", fontFamily: "var(--label-font)", fontWeight: 700, letterSpacing: "0.08em" }}
+                >
+                  {f.joint ? `L-${f.joint.toUpperCase()}` : f.region.toUpperCase()}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Flyover (overlaps the artifact) */}
+      {/* Flyover (overlaps the artifact) — a floating white card on the canvas. */}
       {open && (
-        <div className="absolute left-[44px] top-0 z-40 flex h-full w-[300px] flex-col border-r border-seam bg-bg shadow-[1px_0_0_var(--seam2)]" style={{ borderRightWidth: "var(--seam-w)" }}>
-          <div className="flex h-[30px] items-center justify-between border-b border-seam bg-panel2 px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
-            <span className="text-[9px] uppercase text-mono2" style={{ letterSpacing: "0.18em", fontFamily: "var(--font-mono)" }}>{FLY_TITLE[open]}</span>
-            <button className="cursor-pointer px-1 py-0.5 text-[12px] text-mono2 hover:text-ink" onClick={() => setOpen(null)}>×</button>
+        <div
+          className="absolute left-[86px] top-0 z-40 flex h-full w-[320px] flex-col overflow-hidden rounded-md bg-panel"
+          style={{ boxShadow: "var(--shadow-pop)" }}
+        >
+          <div className="flex h-[30px] items-center justify-between border-b border-seam bg-transparent px-2.5" style={{ borderBottomWidth: "var(--seam-w)" }}>
+            <span className="text-[9px] uppercase text-ink" style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700 }}>{FLY_TITLE[open]}</span>
+            <button className="cursor-pointer px-1 py-0.5 text-[12px] text-ink3 hover:text-ink" onClick={() => setOpen(null)}>×</button>
           </div>
           <div className="flex-1 overflow-y-auto p-2.5">
             <FlyContent fly={open} view={view} />
@@ -111,9 +222,9 @@ function FlyContent({ fly, view }: { fly: Exclude<Fly, null>; view: MemberView }
   }
   if (fly === "labs") {
     return (
-      <div className="grid grid-cols-2 gap-px border border-seam bg-seam2" style={{ borderWidth: "var(--seam-w)" }}>
+      <div className="grid grid-cols-2 gap-1.5">
         {view.labs.map((l) => (
-          <div key={l.key} className="flex flex-col gap-0.5 bg-panel p-2">
+          <div key={l.key} className="flex flex-col gap-0.5 rounded bg-panel2 p-2" style={{ boxShadow: "var(--shadow-pill)" }}>
             <span className="text-[9px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)" }}>{l.key}</span>
             <span className="text-[15px] leading-none text-ink" style={{ fontFamily: "var(--font-mono)" }}>{l.value} <span className="text-[8.5px] text-ink3">{l.unit}</span></span>
             <span className="text-[8.5px] uppercase text-ink3" style={{ fontFamily: "var(--font-mono)" }}>{l.status}</span>
