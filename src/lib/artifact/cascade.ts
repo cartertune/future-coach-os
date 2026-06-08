@@ -142,8 +142,11 @@ export function proposeCascade(args: {
   graph: KnowledgeGraph;
   constraints: MemberConstraints;
   generate: DayGenerator;
+  /** Catalog-disabled exercise ids; forwarded to the per-child gate so a cascade
+   * never admits a turned-off exercise (consistent with every other gate call). */
+  disabledIds?: ReadonlySet<string>;
 }): CascadeResult {
-  const { plan, editedBlock, graph, constraints, generate } = args;
+  const { plan, editedBlock, graph, constraints, generate, disabledIds } = args;
 
   const located = findNode(plan, editedBlock.id);
   if (!located || located.kind !== "block") {
@@ -184,7 +187,7 @@ export function proposeCascade(args: {
     if (diff.ops.length === 0) continue; // unchanged → not a proposal
 
     // Per-child safety gate (the R2 invariant).
-    const gate = gateChildExercises(graph, constraints, newDay.exercises);
+    const gate = gateChildExercises(graph, constraints, newDay.exercises, disabledIds);
     if (!gate.safe) {
       blocked.push({
         targetId: newDay.id,

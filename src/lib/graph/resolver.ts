@@ -223,12 +223,14 @@ export function createResolver({
 
   for (const node of graph.allNodes()) {
     // The resolver resolves CONCEPTS (muscles, joints, equipment, patterns,
-    // injuries), never exercises — exercises are looked up by id (handleQuery*
+    // injuries), not exercises — exercises are looked up by id (handleQuery*
     // checks the literal id) and listed by list_safe_exercises, not fuzzy-matched
     // by name. Indexing exercise labels lets a query like "kettlebells" tie the
     // `Kettlebell` equipment node against "Kettlebell Swing"/"Kettlebell Halo"
-    // and flip a clean resolution to ambiguous as the catalog grows. Exclude
-    // them so concept resolution stays stable regardless of catalog size.
+    // and flip a clean resolution to ambiguous as the catalog grows. Exclude them
+    // from the exact/fuzzy index so concept resolution stays stable regardless of
+    // catalog size. (Pass 3 / embeddings still includes exercise vectors, but its
+    // 0.9 accept bar makes an exercise winning a concept query a rare tail case.)
     if (node.type === "exercise") continue;
     addAlias(node.label, node.id);
     // Curated aliases / synonyms carried on node props, if any.

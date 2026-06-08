@@ -143,6 +143,20 @@ describe("U8 — per-child safety gate", () => {
     expect(res.safe).toBe(true);
   });
 
+  it("gateChildExercises blocks a catalog-disabled exercise (U4 disabledIds forward)", () => {
+    const res = gateChildExercises(
+      graph,
+      constraints,
+      [exInstance("e", safeId)],
+      new Set([safeId]),
+    );
+    expect(res.safe).toBe(false);
+    if (!res.safe) {
+      expect(res.offendingExerciseId).toBe(safeId);
+      expect(res.reason).toMatch(/turned off/i);
+    }
+  });
+
   it("gateChildExercises catches an unsafe exercise at ANY position in a multi-exercise day", () => {
     // Realistic training day: several safe exercises with one unsafe in the middle.
     const safety = safetyFilter({ graph, constraints });
