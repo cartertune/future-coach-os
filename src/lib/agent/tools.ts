@@ -432,7 +432,7 @@ export function handleProposeEdit(
 
 export const TOOL_DESCRIPTIONS = {
   list_safe_exercises:
-    "List the member's SAFE + available catalog exercises (already filtered for their injuries and owned equipment). Call this FIRST whenever you need a replacement or alternative exercise — do NOT guess exercise names with query_movement_graph (the catalog is small and most names won't resolve). Optionally filter by `muscle` (e.g. 'glutes') or `pattern` (e.g. 'hip-hinge'). Returns real catalog ids you can pass straight to propose_edit. This is the right way to answer 'replace this with something different' or 'suggest a knee-safe option'.",
+    "List the member's SAFE + available catalog exercises (already filtered for their injuries, owned equipment, AND any exercises the coach has turned off). Call this FIRST whenever you need a replacement or alternative exercise — do NOT guess exercise names with query_movement_graph (you can't reliably guess the exact catalog ids, and a guessed name won't reflect what's currently enabled). Optionally filter by `muscle` (e.g. 'glutes') or `pattern` (e.g. 'hip-hinge'). Returns real catalog ids you can pass straight to propose_edit. This is the right way to answer 'replace this with something different' or 'suggest a knee-safe option'.",
   query_movement_graph:
     "Inspect ONE exercise or concept in the movement/clinical graph. Use it to double-check a specific exercise's safety verdict (and see WHY via the traversal), or to resolve a concept term ('knee', 'kettlebell'). To FIND candidate exercises, use list_safe_exercises instead — query_movement_graph resolves concepts, not exercise names, so guessing names here wastes turns.",
   query_member_graph:
