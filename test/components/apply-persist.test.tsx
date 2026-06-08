@@ -24,7 +24,7 @@ describe("A-U4 — proposal card lifecycle", () => {
   it("does NOT show PROVENANCE WRITTEN while pending", () => {
     render(<ProposalCard proposal={base} onApply={() => {}} onReject={() => {}} />);
     expect(screen.queryByText(/PROVENANCE WRITTEN/)).not.toBeInTheDocument();
-    expect(screen.getByText("APPLY")).toBeInTheDocument();
+    expect(screen.getByText("Apply")).toBeInTheDocument();
   });
 
   it("shows an in-flight footer while applying and HIDES the buttons + written text", () => {
@@ -64,7 +64,7 @@ describe("A-U4 — proposal card lifecycle", () => {
       />,
     );
     expect(screen.getByText(/Blocked by the safety gate/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText("RETRY"));
+    fireEvent.click(screen.getByText("Retry"));
     expect(onApply).toHaveBeenCalledWith(["card-1"]);
     // No premature written claim on a failure.
     expect(screen.queryByText(/PROVENANCE WRITTEN/)).not.toBeInTheDocument();

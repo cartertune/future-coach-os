@@ -137,6 +137,28 @@ export function savePlan(
   return { version, contentHash: hash };
 }
 
+/** A summary row returned by `listPlans`. */
+export interface PlanSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+/**
+ * List all plans for a member, newest first. Used by the start screen to
+ * populate the "open existing" picker.
+ */
+export function listPlans(
+  sqlite: Database.Database,
+  memberId: string,
+): PlanSummary[] {
+  return sqlite
+    .prepare(
+      "SELECT id, title, updated_at AS updatedAt FROM plans WHERE member_id = ? ORDER BY updated_at DESC, rowid DESC",
+    )
+    .all(memberId) as PlanSummary[];
+}
+
 export interface AppendProvenanceArgs {
   planId: string;
   activity: ProvenanceActivity;

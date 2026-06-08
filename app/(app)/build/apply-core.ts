@@ -33,10 +33,14 @@ import {
   type Plan,
 } from "@/src/lib/artifact/model";
 import { appendProvenance, loadPlan, savePlan } from "@/src/lib/db/plan-store";
+import { buildSingleWorkout } from "@/src/lib/artifact/build-single-workout";
 import type { PreviewLine, ProposalPreview } from "@/src/lib/artifact/proposal-types";
+import { DAY_FOCUS, resolveDayFocus } from "@/src/lib/artifact/day-focus";
 
 // Re-export so existing importers (actions.ts) keep working from this module.
 export type { PreviewLine, ProposalPreview };
+// Re-export so the agent tool and tests that import from apply-core keep working.
+export { DAY_FOCUS_KEYS } from "@/src/lib/artifact/day-focus";
 
 /** The dependencies a core call needs — injected so the logic stays pure. */
 export interface ApplyEnv {
@@ -218,6 +222,60 @@ export async function applyProposalCore(
   });
 
   return { ok: true, plan: nextPlan, version };
+}
+
+// ── Create plan ──────────────────────────────────────────────────────────────
+
+export interface CreatePlanInput {
+  focus: string;
+  durationMin: number;
+}
+
+export type CreatePlanResult =
+  | { ok: true; planId: string }
+  | { ok: false; reason: "blocked_unresolved"; message: string };
+
+/**
+ * Generate a new single-workout plan through the safety gate and persist it.
+ * Returns the new plan id on success, or a typed refusal when no safe main
+ * exercises exist. Persists nothing on refusal.
+ */
+export function createPlanCore(
+  env: ApplyEnv,
+  input: CreatePlanInput,
+): CreatePlanResult {
+  const { sqlite, graph, constraints, resolver } = env;
+  const now = new Date();
+  const ts = now
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", "-")
+    .replace(/:/g, "");
+  const slug = input.focus.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8);
+  // Append 4 random hex chars so two creates in the same second get distinct ids.
+  const rand = Math.floor(Math.random() * 0xffff).toString(16).padStart(4, "0");
+  const planId = `workout-${ts}-${slug}-${rand}`;
+
+  const result = buildSingleWorkout({
+    graph,
+    constraints,
+    resolver,
+    focus: input.focus,
+    durationMin: input.durationMin,
+    planId,
+  });
+
+  if (!result.ok) {
+    return { ok: false, reason: result.reason, message: result.message };
+  }
+
+  savePlan(sqlite, {
+    plan: result.plan,
+    activity: "generate",
+    payload: { source: "createPlan", focus: input.focus, durationMin: input.durationMin },
+  });
+
+  return { ok: true, planId };
 }
 
 export interface RejectProposalInput {
@@ -575,70 +633,3 @@ function swapDayExercises(
   return next;
 }
 
-// ── Day focus (retarget) ──────────────────────────────────────────────────────
-
-/**
- * The named focuses a day can be retargeted to. Each maps to the day-spec patch
- * (the visible identity change) plus the muscle terms the session re-derives from.
- * Keep the muscle terms as concept words the resolver knows; the SAFETY FILTER
- * still decides what's actually safe, so an "upper" retarget for a knee-injured
- * member just regenerates from the safe upper-body set — focus is a preference,
- * never a safety override.
- *
- * `labelSuffix` is appended to the weekday at splice time (the day keeps its
- * weekday prefix). Lowercase aliases let the agent say "upper"/"upper body"/etc.
- */
-interface DayFocus {
-  /** Concept muscle terms the regenerate focuses on. */
-  targetMuscleGroups: string[];
-  /** A human label for the generate prompt (not safety-bearing). */
-  label: string;
-  /** The DISPLAY suffix appended after the weekday, e.g. "UPPER" → "THU · UPPER". */
-  labelSuffix: string;
-  /** The spec patch applied to the day (its visible identity, minus `primary`). */
-  patch: Partial<Day>;
-}
-
-const DAY_FOCUS: Record<string, DayFocus> = {
-  upper: {
-    targetMuscleGroups: ["chest", "back", "shoulders", "arms"],
-    label: "upper-body strength session",
-    labelSuffix: "UPPER",
-    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["chest", "back", "shoulders"] },
-  },
-  lower: {
-    targetMuscleGroups: ["glutes", "hamstrings", "quads", "core"],
-    label: "lower-body strength session",
-    labelSuffix: "LOWER",
-    patch: { type: "strength", sessionType: "strength_lower", targetMuscleGroups: ["glutes", "hamstrings", "core"] },
-  },
-  push: {
-    targetMuscleGroups: ["chest", "shoulders", "triceps"],
-    label: "upper-body push session",
-    labelSuffix: "PUSH",
-    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["chest", "shoulders", "triceps"] },
-  },
-  pull: {
-    targetMuscleGroups: ["back", "biceps"],
-    label: "upper-body pull session",
-    labelSuffix: "PULL",
-    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["back", "biceps"] },
-  },
-  core: {
-    targetMuscleGroups: ["core", "obliques"],
-    label: "core session",
-    labelSuffix: "CORE",
-    patch: { type: "strength", sessionType: "strength_upper", targetMuscleGroups: ["core", "obliques"] },
-  },
-};
-
-/** Map an agent-supplied focus word ("upper", "upper body", "PUSH") to a DayFocus. */
-function resolveDayFocus(focus: string | undefined): DayFocus | null {
-  if (!focus) return null;
-  const key = focus.toLowerCase().replace(/[\s_-]*body\b/, "").trim();
-  // Direct hit, or a first-word fallback ("upper body strength" → "upper").
-  return DAY_FOCUS[key] ?? DAY_FOCUS[key.split(/\s+/)[0]] ?? null;
-}
-
-/** The named focuses available to retarget — exported for the agent tool + tests. */
-export const DAY_FOCUS_KEYS = Object.keys(DAY_FOCUS);

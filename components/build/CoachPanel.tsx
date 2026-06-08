@@ -16,9 +16,6 @@ import { ReActTrace, type TraceStep, type SafeExerciseRow } from "./ReActTrace";
 import { ProposalCard, type Proposal, type ProposalState } from "./ProposalCard";
 import { DEMO_CONVERSATION } from "./demo-conversation";
 
-/** The persisted plan id for the single seeded member (matches build-plan.ts). */
-const PLAN_ID = "plan-jordan-q3";
-
 /**
  * The right coach panel (U12). A LIVE ReAct chat: the composer + quick-prompts
  * drive the streaming agent at /api/chat (U9), and the THOUGHT/ACTION/OBSERVATION
@@ -419,10 +416,12 @@ function AssistantMessage({
 export function CoachPanel({
   charts,
   plan,
+  planId,
   view,
 }: {
   charts: MemberChartsData;
   plan: Plan;
+  planId: string;
   view: ViewState;
 }) {
   const { messages, sendMessage, status, setMessages } = useChat({
@@ -473,7 +472,7 @@ export function CoachPanel({
     let cancelled = false;
     (async () => {
       const preview = await previewProposal({
-        planId: PLAN_ID,
+        planId: planId,
         op: active.edit.op,
         target: active.edit.target,
         exerciseId: active.edit.exerciseId,
@@ -518,7 +517,7 @@ export function CoachPanel({
       try {
         const baseHash = useArtifactStore.getState().planHash;
         const res = await applyProposal({
-          planId: PLAN_ID,
+          planId: planId,
           op: edit.op,
           target: edit.target,
           exerciseId: edit.exerciseId,
@@ -548,7 +547,7 @@ export function CoachPanel({
         } else if (res.reason === "stale") {
           // The plan changed since this proposal was read — refresh + clear the
           // card without auto-retrying (cascade bound 5).
-          const refreshed = await refreshArtifact({ planId: PLAN_ID });
+          const refreshed = await refreshArtifact({ planId: planId });
           if (refreshed.ok) reconcile(refreshed.plan);
           setCard(id, "stale", "The plan changed — refreshed. Re-issue if still needed.");
         } else if (res.reason === "unsafe") {
@@ -568,7 +567,7 @@ export function CoachPanel({
     startTransition(async () => {
       try {
         await rejectProposal({
-          planId: PLAN_ID,
+          planId: planId,
           payload: { op: proposal.edit?.op, target: proposal.edit?.target },
         });
       } catch {

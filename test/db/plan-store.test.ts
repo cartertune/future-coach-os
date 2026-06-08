@@ -7,6 +7,7 @@ import { contentHash } from "@/src/lib/artifact/cascade";
 import type { Plan } from "@/src/lib/artifact/model";
 import {
   ensurePlan,
+  listPlans,
   loadPlan,
   savePlan,
 } from "@/src/lib/db/plan-store";
@@ -149,6 +150,50 @@ describe("plan-store", () => {
 
   it("returns null for an absent plan", () => {
     expect(loadPlan(sqlite, "does-not-exist")).toBeNull();
+  });
+
+  describe("listPlans", () => {
+    it("returns empty array when no plans exist for the member", () => {
+      expect(listPlans(sqlite, MEMBER_ID)).toEqual([]);
+    });
+
+    it("returns all persisted plans for the member, newest first", () => {
+      const planA = makePlan({ id: "plan-a", title: "Plan A" });
+      const planB = makePlan({ id: "plan-b", title: "Plan B" });
+      savePlan(sqlite, { plan: planA, activity: "generate", payload: {} });
+      savePlan(sqlite, { plan: planB, activity: "generate", payload: {} });
+
+      const list = listPlans(sqlite, MEMBER_ID);
+      expect(list).toHaveLength(2);
+      // newest first — plan-b was saved last
+      expect(list[0].id).toBe("plan-b");
+      expect(list[1].id).toBe("plan-a");
+      expect(list[0].title).toBe("Plan B");
+      expect(list[1].title).toBe("Plan A");
+    });
+
+    it("filters by member_id — a plan for a different member is not returned", () => {
+      const myPlan = makePlan({ id: "plan-mine", title: "Mine" });
+      const otherPlan = makePlan({ id: "plan-other", memberId: "member-other", title: "Other" });
+      savePlan(sqlite, { plan: myPlan, activity: "generate", payload: {} });
+      savePlan(sqlite, { plan: otherPlan, activity: "generate", payload: {} });
+
+      const list = listPlans(sqlite, MEMBER_ID);
+      expect(list).toHaveLength(1);
+      expect(list[0].id).toBe("plan-mine");
+
+      const otherList = listPlans(sqlite, "member-other");
+      expect(otherList).toHaveLength(1);
+      expect(otherList[0].id).toBe("plan-other");
+    });
+
+    it("includes updatedAt on each row", () => {
+      const plan = makePlan();
+      savePlan(sqlite, { plan, activity: "generate", payload: {} });
+      const list = listPlans(sqlite, MEMBER_ID);
+      expect(list).toHaveLength(1);
+      expect(list[0].updatedAt).toBeTruthy();
+    });
   });
 
   it("self-heals a stale-id persisted plan on ensurePlan (without rebuilding)", () => {

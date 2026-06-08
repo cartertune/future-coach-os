@@ -17,12 +17,15 @@ import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import {
   applyProposalCore,
+  createPlanCore,
   rejectProposalCore,
   refreshArtifactCore,
   previewProposalCore,
   type ApplyEnv,
   type ApplyProposalInput,
   type ApplyResult,
+  type CreatePlanInput,
+  type CreatePlanResult,
   type RejectProposalInput,
   type RefreshInput,
   type PreviewInput,
@@ -38,6 +41,10 @@ function buildEnv(): ApplyEnv {
   const sqlite = getSqlite();
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
   return { sqlite, graph, constraints, resolver };
+}
+
+export async function createPlan(input: CreatePlanInput): Promise<CreatePlanResult> {
+  return createPlanCore(buildEnv(), input);
 }
 
 export async function applyProposal(input: ApplyProposalInput): Promise<ApplyResult> {

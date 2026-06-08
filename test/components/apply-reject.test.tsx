@@ -22,20 +22,20 @@ describe("U12 — proposal card APPLY / REJECT", () => {
   it("APPLY fires with the clean child target ids", () => {
     const onApply = vi.fn();
     render(<ProposalCard proposal={proposal} onApply={onApply} onReject={() => {}} />);
-    fireEvent.click(screen.getByText("APPLY"));
+    fireEvent.click(screen.getByText("Apply"));
     expect(onApply).toHaveBeenCalledWith(["mon"]);
   });
 
   it("REJECT fires its handler", () => {
     const onReject = vi.fn();
     render(<ProposalCard proposal={proposal} onApply={() => {}} onReject={onReject} />);
-    fireEvent.click(screen.getByText("REJECT"));
+    fireEvent.click(screen.getByText("Reject"));
     expect(onReject).toHaveBeenCalled();
   });
 
   it("an applied proposal retires the card (no APPLY button, shows provenance-written)", () => {
     render(<ProposalCard proposal={{ ...proposal, state: "applied" }} onApply={() => {}} onReject={() => {}} />);
-    expect(screen.queryByText("APPLY")).not.toBeInTheDocument();
+    expect(screen.queryByText("Apply")).not.toBeInTheDocument();
     expect(screen.getByText(/CHANGE APPLIED · PROVENANCE WRITTEN/)).toBeInTheDocument();
   });
 
@@ -46,11 +46,11 @@ describe("U12 — proposal card APPLY / REJECT", () => {
     };
     render(<ProposalCard proposal={blocked} onApply={() => {}} onReject={() => {}} />);
     expect(screen.getByText("BLOCKED")).toBeInTheDocument();
-    // APPLY ALL is disabled when there are no clean children.
-    expect(screen.getByText("APPLY")).toBeDisabled();
+    // Apply is disabled when there are no clean children.
+    expect(screen.getByText("Apply")).toBeDisabled();
   });
 
-  it("a multi-child cascade renders APPLY ALL with the count", () => {
+  it("a multi-child cascade renders Apply all with the count", () => {
     const multi: Proposal = {
       ...proposal,
       children: [
@@ -59,7 +59,7 @@ describe("U12 — proposal card APPLY / REJECT", () => {
       ],
     };
     render(<ProposalCard proposal={multi} onApply={() => {}} onReject={() => {}} />);
-    expect(screen.getByText("APPLY ALL")).toBeInTheDocument();
+    expect(screen.getByText("Apply all")).toBeInTheDocument();
     expect(screen.getByText(/2 PROPOSED CHANGES/)).toBeInTheDocument();
   });
 });

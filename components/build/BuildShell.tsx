@@ -28,12 +28,14 @@ import type { MemberChartsData } from "./MemberCharts";
  */
 export function BuildShell({
   plan,
+  planId,
   memberView,
   charts,
   constraintCounts,
   initialZoom,
 }: {
   plan: Plan;
+  planId: string;
   memberView: MemberView;
   charts: MemberChartsData;
   constraintCounts: Record<Zoom, number>;
@@ -172,6 +174,7 @@ export function BuildShell({
           <CoachPanel
             charts={charts}
             plan={activePlan}
+            planId={planId}
             view={{ zoom, scope, selectedId }}
           />
         </div>

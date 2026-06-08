@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
-import { ensurePlan } from "@/src/lib/db/plan-store";
+import { ensurePlan, listPlans } from "@/src/lib/db/plan-store";
 import { buildMemberView } from "@/src/lib/artifact/member-view";
 import { constraintsInScope } from "@/src/lib/safety/safety-filter";
 import { BuildShell } from "@/components/build/BuildShell";
+import { PlanStartScreen } from "@/components/build/PlanStartScreen";
 import type { Zoom } from "@/store/artifact-store";
 
 // better-sqlite3 is native — pin the Node runtime.
@@ -21,24 +22,44 @@ export const runtime = "nodejs";
 export default async function BuildPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zoom?: string }>;
+  searchParams: Promise<{ zoom?: string; plan?: string }>;
 }) {
   const params = await searchParams;
   const initialZoom = (["plan", "block", "week", "day"].includes(params.zoom ?? "")
     ? params.zoom
     : "day") as Zoom;
+  const planId = params.plan;
 
   const sqlite = getSqlite();
   // B-U5: graph/resolver/constraints from the process-cached kernel (built once,
   // not rebuilt per page load — G1).
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
 
+  // No ?plan= param: show the start screen (create-from-scratch or open-existing).
+  if (!planId) {
+    const memberRow = sqlite.prepare("SELECT member_id FROM plans LIMIT 1").get() as
+      | { member_id: string }
+      | undefined;
+    const memberId = memberRow?.member_id ?? "member-jordan";
+    const existingPlans = listPlans(sqlite, memberId);
+    return (
+      <Suspense fallback={null}>
+        <PlanStartScreen existingPlans={existingPlans} />
+      </Suspense>
+    );
+  }
+
   // A-U3: read the PERSISTED plan when one exists; materialize + persist it once
   // on first load. After this, an applied edit (via the Server Action) survives a
   // reload because the page reads the saved row, not a fresh generation. The
   // generator (buildJordanPlan) is now the bootstrap, not the per-load source.
-  const plan = ensurePlan(sqlite, "plan-jordan-q3", () =>
-    buildJordanPlan({ graph, constraints, resolver }),
+  const plan = ensurePlan(
+    sqlite,
+    planId,
+    () =>
+      planId === "plan-jordan-q3"
+        ? buildJordanPlan({ graph, constraints, resolver })
+        : (() => { throw new Error(`No builder for plan id "${planId}"`); })(),
   );
 
   // Member spine view (injuries/labs/signals/history + KG subgraph), built from
@@ -64,26 +85,26 @@ export default async function BuildPage({
   // Per-zoom constraint counts (computed, not hardcoded — C3). PLAN = all active;
   // the deeper levels scope to the current block/week/day's exercise ids.
   const curBlock = plan.blocks.find((b) => b.isCurrent) ?? plan.blocks[0];
-  const curWeek = curBlock.weeks.find((w) => w.isCurrent) ?? curBlock.weeks[0];
-  const curDay = curWeek.days.find((d) => d.isFlagged) ?? curWeek.days[0];
+  const curWeek = curBlock?.weeks.find((w) => w.isCurrent) ?? curBlock?.weeks[0];
+  const curDay = curWeek?.days.find((d) => d.isFlagged) ?? curWeek?.days[0];
   const constraintCounts: Record<Zoom, number> = {
     plan: constraintsInScope(graph, constraints),
     block: constraintsInScope(
       graph,
       constraints,
-      curBlock.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.exerciseId))),
+      curBlock?.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.exerciseId))) ?? [],
     ),
     week: constraintsInScope(
       graph,
       constraints,
-      curWeek.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)),
+      curWeek?.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)) ?? [],
     ),
-    day: constraintsInScope(graph, constraints, curDay.exercises.map((e) => e.exerciseId)),
+    day: constraintsInScope(graph, constraints, curDay?.exercises.map((e) => e.exerciseId) ?? []),
   };
 
   return (
     <Suspense fallback={null}>
-      <BuildShell plan={plan} memberView={memberView} charts={charts} constraintCounts={constraintCounts} initialZoom={initialZoom} />
+      <BuildShell plan={plan} planId={planId} memberView={memberView} charts={charts} constraintCounts={constraintCounts} initialZoom={initialZoom} />
     </Suspense>
   );
 }
