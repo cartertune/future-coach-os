@@ -36,6 +36,14 @@ export interface SafetyFilterArgs {
   constraints: MemberConstraints;
   /** Candidate exercise ids to consider. Defaults to all real (non-synthetic) exercises. */
   candidateIds?: string[];
+  /**
+   * Exercise ids the coach has turned OFF in the catalog (`enabled = 0`). These
+   * are excluded with a first-class `disabled` rule (not silently dropped), so
+   * the gate and the agent tools report them as "turned off", not as a confusing
+   * not-in-safe-set absence. Read live per call by the caller from
+   * `exercise_settings`; the filter itself stays pure and never touches the DB.
+   */
+  disabledIds?: ReadonlySet<string>;
   request?: SafetyRequest;
 }
 
@@ -115,9 +123,11 @@ export function safetyFilter({
   graph,
   constraints,
   candidateIds,
+  disabledIds,
   request,
 }: SafetyFilterArgs): SafetyResult {
   const candidates = candidateIds ?? realExerciseIds(graph);
+  const disabled = disabledIds ?? new Set<string>();
   const excludeTerms = (request?.excludeTerms ?? []).map((t) => t.toLowerCase());
   const dislikeTerms = constraints.dislikes.map((d) => d.toLowerCase());
 
@@ -140,6 +150,22 @@ export function safetyFilter({
         exerciseId: exId,
         rule: "synthetic",
         reason: "synthetic history entry, not a generator candidate",
+        path: [],
+      });
+      excludedIds.add(exId);
+      continue;
+    }
+
+    // Coach turned this exercise OFF in the catalog. Fires before the safety
+    // gates so the coach-intent reason surfaces (an exercise can be both
+    // disabled AND injury-unsafe; "you turned it off" is the more actionable
+    // verdict). First-class rule, not a silent pool subtraction — the gate and
+    // the agent tools report it as "turned off", not as a missing candidate.
+    if (disabled.has(exId)) {
+      excluded.push({
+        exerciseId: exId,
+        rule: "disabled",
+        reason: `"${node.label}" is turned off in the catalog`,
         path: [],
       });
       excludedIds.add(exId);

@@ -259,3 +259,77 @@ describe("U5 — survivors + synthetic + counts", () => {
     expect(scoped).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("U3 — disabled (catalog toggle) rule", () => {
+  /** An exercise that is INCLUDED (safe + enabled) in the baseline filter. */
+  function aSafeIncludedId(): string {
+    const res = safetyFilter({ graph, constraints });
+    const first = res.included[0];
+    if (!first) throw new Error("no included exercise to disable");
+    return first.exerciseId;
+  }
+
+  it("moves a safe exercise from included to excluded with rule=disabled", () => {
+    const id = aSafeIncludedId();
+    const res = safetyFilter({ graph, constraints, disabledIds: new Set([id]) });
+    expect(res.included.some((i) => i.exerciseId === id)).toBe(false);
+    const rec = res.excluded.find((e) => e.exerciseId === id);
+    expect(rec?.rule).toBe("disabled");
+    expect(rec?.reason).toMatch(/turned off/i);
+  });
+
+  it("an empty disabledIds set leaves the same exercise included (default-enabled)", () => {
+    const id = aSafeIncludedId();
+    const res = safetyFilter({ graph, constraints, disabledIds: new Set() });
+    expect(res.included.some((i) => i.exerciseId === id)).toBe(true);
+  });
+
+  it("disabled fires before the safety gates when an exercise is both disabled AND injury-unsafe", () => {
+    // A knee-stressing exercise is injury-excluded for the seeded member; mark it
+    // disabled too and assert the coach-intent reason wins (deterministic order).
+    const kneeStresser = graph
+      .nodesOfType("exercise")
+      .find(
+        (n) =>
+          n.props?.synthetic !== true &&
+          graph.outEdges(n.id, "stresses").some((e) => e.dst === "joint:knee"),
+      );
+    if (!kneeStresser) throw new Error("no knee-stressing exercise in catalog");
+    const res = safetyFilter({
+      graph,
+      constraints,
+      candidateIds: [kneeStresser.id],
+      disabledIds: new Set([kneeStresser.id]),
+    });
+    expect(res.included).toHaveLength(0);
+    const rec = res.excluded.find((e) => e.exerciseId === kneeStresser.id);
+    expect(rec?.rule).toBe("disabled");
+  });
+
+  it("disabling a synthetic id is a no-op (synthetic check wins, no double-push)", () => {
+    const synth = graph
+      .nodesOfType("exercise")
+      .filter((n) => n.props?.synthetic === true);
+    if (synth.length === 0) return; // member may have no synthetic history
+    const id = synth[0].id;
+    const res = safetyFilter({
+      graph,
+      constraints,
+      candidateIds: [id],
+      disabledIds: new Set([id]),
+    });
+    const recs = res.excluded.filter((e) => e.exerciseId === id);
+    expect(recs).toHaveLength(1);
+    expect(recs[0].rule).toBe("synthetic");
+  });
+
+  it("disabling an unknown id never appears in included or excluded (never a candidate)", () => {
+    const res = safetyFilter({
+      graph,
+      constraints,
+      disabledIds: new Set(["does-not-exist"]),
+    });
+    expect(res.included.some((i) => i.exerciseId === "does-not-exist")).toBe(false);
+    expect(res.excluded.some((e) => e.exerciseId === "does-not-exist")).toBe(false);
+  });
+});

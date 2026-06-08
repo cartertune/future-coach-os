@@ -106,7 +106,26 @@ export const seedMeta = sqliteTable("seed_meta", {
   value: text("value").notNull(),
 });
 
+/**
+ * Per-exercise on/off state (catalog toggles). One row per exercise that has
+ * been toggled; absence of a row means ENABLED (the default — see KTD-5). The
+ * disabled set the safety filter consults is "exercise ids where enabled = 0".
+ *
+ * `exerciseId` is an `exercise`-type `nodes.id` by convention (no enforced FK,
+ * matching the untyped-string node store). Decoupled from the process-cached
+ * knowledge graph on purpose: read fresh per request by the safety layer so a
+ * toggle takes effect on the next action without a kernel rebuild.
+ */
+export const exerciseSettings = sqliteTable("exercise_settings", {
+  exerciseId: text("exercise_id").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(current_timestamp)`),
+});
+
 export type NodeRow = typeof nodes.$inferSelect;
 export type EdgeRow = typeof edges.$inferSelect;
 export type MemberRow = typeof members.$inferSelect;
 export type PlanRow = typeof plans.$inferSelect;
+export type ExerciseSettingRow = typeof exerciseSettings.$inferSelect;

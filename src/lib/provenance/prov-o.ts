@@ -29,7 +29,8 @@ export type ExclusionRule =
   | "equipment"
   | "explicit_exclusion"
   | "preference"
-  | "synthetic";
+  | "synthetic"
+  | "disabled";
 
 /** Why an exercise was DROPPED — the rule + the path that disqualified it. */
 export interface ExcludedRecord {
