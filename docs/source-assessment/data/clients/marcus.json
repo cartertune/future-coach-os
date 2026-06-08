@@ -1,0 +1,105 @@
+{
+  "_note": "Synthetic, fictional sample client for the take-home. No real person or PHI. Roster/panel sample only — NOT seeded into the safety graph.",
+  "profile": {
+    "id": "mbr_01HX9MARCUS",
+    "name": "Marcus Lee",
+    "age": 34,
+    "sex": "male",
+    "height_cm": 180,
+    "weight_kg": 84.5,
+    "timezone": "America/New_York",
+    "member_since": "2025-01-08",
+    "coach_id": "coach_01HXSAM",
+    "tier": "1:1 Coaching"
+  },
+  "goals": [
+    { "id": "goal_press", "text": "Return to overhead pressing pain-free", "priority": 1, "target_date": "2026-08-15" },
+    { "id": "goal_muscle", "text": "Add upper-body muscle", "priority": 2, "target_date": "2026-10-01" }
+  ],
+  "preferences": {
+    "preferred_session_minutes": 60,
+    "training_days_per_week": 5,
+    "preferred_days": ["Mon", "Tue", "Thu", "Fri", "Sat"],
+    "dislikes": ["Overhead Press"],
+    "notes": "Full gym access. Easing back into pressing after a shoulder strain."
+  },
+  "equipment_available": [
+    "Barbell",
+    "Dumbbell",
+    "Cable Resistance Machine",
+    "Pull-Up Bar",
+    "Flat Bench"
+  ],
+  "injuries": [
+    {
+      "id": "inj_shoulder_right",
+      "region": "right shoulder",
+      "joint": "shoulder",
+      "status": "recovering",
+      "severity": "moderate",
+      "since": "2026-04-22",
+      "notes": "Right rotator cuff strain from a heavy bench session. Cleared for horizontal pressing; avoid loaded overhead work and end-range external rotation."
+    }
+  ],
+  "workout_history": [
+    { "date": "2026-06-04", "title": "Pull A", "planned": true, "completed": true, "duration_min": 58, "rpe": 7, "exercises": ["Pull-Up", "Cable Row", "Dumbbell Hammer Curl"] },
+    { "date": "2026-06-02", "title": "Push (shoulder-safe)", "planned": true, "completed": true, "duration_min": 55, "rpe": 6, "exercises": ["Dumbbell Bench Press", "Cable Tricep Pushdown", "Band Pull-Apart"] },
+    { "date": "2026-05-30", "title": "Legs", "planned": true, "completed": true, "duration_min": 62, "rpe": 8, "exercises": ["Barbell Back Squat", "Dumbbell Romanian Deadlift", "Calf Raise"] }
+  ],
+  "adherence": {
+    "weekly_completion_pct": [
+      { "week_of": "2026-05-12", "pct": 80 },
+      { "week_of": "2026-05-19", "pct": 100 },
+      { "week_of": "2026-05-26", "pct": 100 },
+      { "week_of": "2026-06-02", "pct": 100 }
+    ],
+    "trend": "improving"
+  },
+  "biomarkers": {
+    "resting_hr_bpm": 54,
+    "hrv_ms": 62,
+    "sleep_hours_last_7_days": [7.5, 7.8, 8.1, 7.2, 7.9, 8.0, 7.6],
+    "weight_trend_kg": [
+      { "date": "2026-05-05", "kg": 83.1 },
+      { "date": "2026-05-19", "kg": 83.8 },
+      { "date": "2026-06-02", "kg": 84.5 }
+    ]
+  },
+  "labs": {
+    "blood_panel": {
+      "date": "2026-04-10",
+      "ldl_mg_dl": 102,
+      "hdl_mg_dl": 55,
+      "triglycerides_mg_dl": 88,
+      "hba1c_pct": 5.1,
+      "vitamin_d_ng_ml": 44,
+      "ferritin_ng_ml": 120,
+      "crp_mg_l": 0.6
+    },
+    "dexa_scan": {
+      "date": "2026-03-15",
+      "body_fat_pct": 18.2,
+      "lean_mass_kg": 65.8,
+      "fat_mass_kg": 15.4,
+      "bone_density_z_score": 1.1,
+      "visceral_fat_cm2": 52
+    }
+  },
+  "chat_history": [
+    { "ts": "2026-06-04T17:20:00-04:00", "from": "member", "text": "Pull day felt great, shoulder was quiet the whole time." },
+    { "ts": "2026-06-04T17:45:00-04:00", "from": "coach", "text": "That's the trend we want. Let's keep overhead off the menu one more week." }
+  ],
+  "coach_brief": {
+    "generated_for": "2026-06-05",
+    "morning_tasks": [
+      { "type": "celebrate", "text": "Marcus hit 100% adherence three weeks running and reports a quiet shoulder on pull days." }
+    ],
+    "churn_risk": {
+      "level": "low",
+      "reasons": [
+        "Adherence steady at 100% for three weeks",
+        "Sleep consistently 7.5h+"
+      ]
+    }
+  }
+}

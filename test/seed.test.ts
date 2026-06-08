@@ -5,6 +5,8 @@ import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createMemoryDb, schema } from "@/src/lib/db/client";
 import { seedInto, type SeedResult } from "@/src/lib/db/seed";
+import { KnowledgeGraph } from "@/src/lib/graph/knowledge-graph";
+import { buildMemberConstraints } from "@/src/lib/safety/constraints";
 
 /**
  * U2 seed tests. Every test runs against a fresh `:memory:` db with migrations
@@ -444,11 +446,12 @@ describe("U2 seed — Jordan member sub-graph (C1)", () => {
   });
 
   it("stores Jordan verbatim in the members table", () => {
-    const row = sqlite.prepare("SELECT id, name, data FROM members").get() as {
-      id: string;
-      name: string;
-      data: string;
-    };
+    // Query Jordan by id, not the first row — the members table now also holds
+    // the roster sample clients (U1), and an unordered .get() could return one of
+    // them (e.g. Dana, whose id sorts before Jordan's).
+    const row = sqlite
+      .prepare("SELECT id, name, data FROM members WHERE id = 'mbr_01HX9JORDAN'")
+      .get() as { id: string; name: string; data: string };
     expect(row.name).toBe("Jordan Rivera");
     const data = JSON.parse(row.data);
     expect(data.profile.id).toBe("mbr_01HX9JORDAN");
@@ -529,6 +532,67 @@ describe("U2 seed — Jordan member sub-graph (C1)", () => {
         "signal-churn-elevated",
       ]),
     );
+  });
+});
+
+describe("U1 — roster sample clients (members rows only, NOT in the safety graph)", () => {
+  let sqlite: ReturnType<typeof makeSeeded>["sqlite"];
+
+  beforeAll(async () => {
+    const seeded = makeSeeded();
+    sqlite = seeded.sqlite;
+    await seedInto(seeded.db, seeded.sqlite, { offline: true });
+  });
+
+  it("seeds 3 members (Jordan + Marcus + Dana) with the expected ids/names", () => {
+    const rows = sqlite
+      .prepare("SELECT id, name FROM members ORDER BY id")
+      .all() as { id: string; name: string }[];
+    expect(rows).toHaveLength(3);
+    const byId = new Map(rows.map((r) => [r.id, r.name]));
+    expect(byId.get("mbr_01HX9JORDAN")).toBe("Jordan Rivera");
+    expect(byId.get("mbr_01HX9MARCUS")).toBe("Marcus Lee");
+    expect(byId.get("mbr_01HX9DANA")).toBe("Dana Okafor");
+  });
+
+  it("each client's data JSON round-trips with the required fields", () => {
+    for (const id of ["mbr_01HX9MARCUS", "mbr_01HX9DANA"]) {
+      const row = sqlite
+        .prepare("SELECT data FROM members WHERE id = ?")
+        .get(id) as { data: string };
+      const data = JSON.parse(row.data);
+      expect(data.profile?.id).toBe(id);
+      expect(Array.isArray(data.injuries)).toBe(true);
+      expect(data.injuries.length).toBeGreaterThan(0);
+      expect(data.labs?.blood_panel).toBeDefined();
+      expect(data.labs?.dexa_scan).toBeDefined();
+    }
+  });
+
+  it("LOAD-BEARING: the safety constraints still resolve EXACTLY Jordan — clients did not touch the graph", () => {
+    const graph = KnowledgeGraph.fromDb(sqlite);
+    const constraints = buildMemberConstraints(graph);
+    // The resolved member is Jordan, and she has exactly her one knee injury —
+    // no Marcus shoulder / Dana low-back injury leaked into the constraint set.
+    expect(constraints.memberId).toBe("mbr_01HX9JORDAN");
+    expect(constraints.injuries).toHaveLength(1);
+    expect(constraints.injuries[0].label.toLowerCase()).toMatch(/knee|pfp|patellofemoral/);
+  });
+
+  it("the clients added NO injury nodes to the graph (still exactly one member-context injury)", () => {
+    const memberInjuries = sqlite
+      .prepare(
+        "SELECT id FROM nodes WHERE type = 'injury' AND json_extract(props, '$.sourced') = 'member-context'",
+      )
+      .all() as { id: string }[];
+    expect(memberInjuries).toHaveLength(1);
+    expect(memberInjuries[0].id).toBe("injury-knee-left-pfp");
+    // No shoulder / low-back / lumbar injury node from the sample clients.
+    const all = sqlite.prepare("SELECT id FROM nodes WHERE type = 'injury'").all() as {
+      id: string;
+    }[];
+    const leaked = all.find((i) => /shoulder|low.?back|lumbar|dana|marcus/i.test(i.id));
+    expect(leaked).toBeUndefined();
   });
 });
 

@@ -49,9 +49,11 @@ beforeAll(async () => {
     embeddings: rows.map((r) => ({ nodeId: r.node_id, vector: blobToVector(r.vector) })),
     embedder: getOfflineEmbedder(),
   });
-  const memberRow = sqlite.prepare("SELECT data FROM members LIMIT 1").get() as {
-    data: string;
-  };
+  // Select the active member by id — the members table now also holds roster
+  // sample clients, so an unordered LIMIT 1 could return the wrong one.
+  const memberRow = sqlite
+    .prepare("SELECT data FROM members WHERE id = 'mbr_01HX9JORDAN'")
+    .get() as { data: string };
   ctx = { graph, constraints, resolver, member: JSON.parse(memberRow.data) };
 
   const safety = safetyFilter({ graph, constraints });

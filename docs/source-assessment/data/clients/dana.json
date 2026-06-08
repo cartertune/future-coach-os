@@ -1,0 +1,105 @@
+{
+  "_note": "Synthetic, fictional sample client for the take-home. No real person or PHI. Roster/panel sample only — NOT seeded into the safety graph.",
+  "profile": {
+    "id": "mbr_01HX9DANA",
+    "name": "Dana Okafor",
+    "age": 47,
+    "sex": "female",
+    "height_cm": 171,
+    "weight_kg": 68.0,
+    "timezone": "America/Chicago",
+    "member_since": "2024-11-30",
+    "coach_id": "coach_01HXSAM",
+    "tier": "1:1 Coaching"
+  },
+  "goals": [
+    { "id": "goal_back", "text": "Build a resilient, pain-free low back", "priority": 1, "target_date": "2026-09-30" },
+    { "id": "goal_mobility", "text": "Improve hip and thoracic mobility", "priority": 2, "target_date": null }
+  ],
+  "preferences": {
+    "preferred_session_minutes": 45,
+    "training_days_per_week": 3,
+    "preferred_days": ["Mon", "Wed", "Fri"],
+    "dislikes": ["Deadlift", "Good Morning"],
+    "notes": "Desk job, recurrent low-back tightness. Prefers controlled, low-spinal-load work."
+  },
+  "equipment_available": [
+    "Dumbbell",
+    "Kettlebell",
+    "Resistance Band - Loop",
+    "Yoga Mat",
+    "Stability Ball"
+  ],
+  "injuries": [
+    {
+      "id": "inj_low_back",
+      "region": "low back",
+      "joint": "lumbar spine",
+      "status": "flare",
+      "severity": "moderate",
+      "since": "2026-05-28",
+      "notes": "Non-specific low-back pain flare after a long travel week. Avoid loaded spinal flexion and heavy hinging; prioritize anti-extension / anti-rotation core work."
+    }
+  ],
+  "workout_history": [
+    { "date": "2026-06-03", "title": "Core & Carries", "planned": true, "completed": true, "duration_min": 42, "rpe": 6, "exercises": ["Dead Bug", "Side Plank", "Dumbbell Farmer Carry"] },
+    { "date": "2026-06-01", "title": "Lower (back-safe)", "planned": true, "completed": false, "duration_min": 0, "rpe": null, "exercises": [] },
+    { "date": "2026-05-29", "title": "Upper", "planned": true, "completed": true, "duration_min": 40, "rpe": 6, "exercises": ["Dumbbell Bench Press", "Single-Arm Dumbbell Row", "Band Pull-Apart"] }
+  ],
+  "adherence": {
+    "weekly_completion_pct": [
+      { "week_of": "2026-05-12", "pct": 100 },
+      { "week_of": "2026-05-19", "pct": 67 },
+      { "week_of": "2026-05-26", "pct": 67 },
+      { "week_of": "2026-06-02", "pct": 67 }
+    ],
+    "trend": "steady"
+  },
+  "biomarkers": {
+    "resting_hr_bpm": 61,
+    "hrv_ms": 41,
+    "sleep_hours_last_7_days": [6.8, 7.1, 6.5, 7.4, 6.9, 7.0, 6.6],
+    "weight_trend_kg": [
+      { "date": "2026-05-05", "kg": 68.4 },
+      { "date": "2026-05-19", "kg": 68.2 },
+      { "date": "2026-06-02", "kg": 68.0 }
+    ]
+  },
+  "labs": {
+    "blood_panel": {
+      "date": "2026-04-18",
+      "ldl_mg_dl": 131,
+      "hdl_mg_dl": 67,
+      "triglycerides_mg_dl": 102,
+      "hba1c_pct": 5.5,
+      "vitamin_d_ng_ml": 22,
+      "ferritin_ng_ml": 58,
+      "crp_mg_l": 1.8
+    },
+    "dexa_scan": {
+      "date": "2026-03-22",
+      "body_fat_pct": 31.6,
+      "lean_mass_kg": 43.2,
+      "fat_mass_kg": 21.5,
+      "bone_density_z_score": -0.3,
+      "visceral_fat_cm2": 91
+    }
+  },
+  "chat_history": [
+    { "ts": "2026-06-03T12:30:00-05:00", "from": "member", "text": "Core day done. Back felt stable with the dead bugs and carries." },
+    { "ts": "2026-06-01T08:05:00-05:00", "from": "member", "text": "Had to skip today, back was tight after the flight." }
+  ],
+  "coach_brief": {
+    "generated_for": "2026-06-04",
+    "morning_tasks": [
+      { "type": "review_risk", "text": "Dana is in a low-back flare — keep spinal load low and check in on pain before progressing." }
+    ],
+    "churn_risk": {
+      "level": "moderate",
+      "reasons": [
+        "Adherence holding at ~67% during the flare",
+        "One skipped session tied to the back flare"
+      ]
+    }
+  }
+}

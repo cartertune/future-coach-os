@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
+import { ACTIVE_MEMBER_ID } from "@/src/lib/db/seed";
 import { buildJordanPlan } from "@/src/lib/artifact/build-plan";
 import { ensurePlan, listPlans } from "@/src/lib/db/plan-store";
 import { buildMemberView } from "@/src/lib/artifact/member-view";
@@ -38,11 +39,9 @@ export default async function BuildPage({
 
   // No ?plan= param: show the start screen (create-from-scratch or open-existing).
   if (!planId) {
-    const memberRow = sqlite.prepare("SELECT member_id FROM plans LIMIT 1").get() as
-      | { member_id: string }
-      | undefined;
-    const memberId = memberRow?.member_id ?? "member-jordan";
-    const existingPlans = listPlans(sqlite, memberId);
+    // The active member's plans. (Plans are keyed by member_id; only the active
+    // member has plan rows today, but pin the id so adding clients can't shift it.)
+    const existingPlans = listPlans(sqlite, ACTIVE_MEMBER_ID);
     return (
       <Suspense fallback={null}>
         <PlanStartScreen existingPlans={existingPlans} />
@@ -64,10 +63,11 @@ export default async function BuildPage({
   );
 
   // Member spine view (injuries/labs/signals/history + KG subgraph), built from
-  // the seeded member context — plain JSON for the client boundary.
-  const memberRow = sqlite.prepare("SELECT data FROM members LIMIT 1").get() as
-    | { data: string }
-    | undefined;
+  // the seeded member context — plain JSON for the client boundary. Select the
+  // active member by id (the members table now also holds roster clients, KTD-6).
+  const memberRow = sqlite
+    .prepare("SELECT data FROM members WHERE id = ?")
+    .get(ACTIVE_MEMBER_ID) as { data: string } | undefined;
   const member = memberRow ? JSON.parse(memberRow.data) : {};
   const memberView = buildMemberView(graph, member);
 

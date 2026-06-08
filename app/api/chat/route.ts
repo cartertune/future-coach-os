@@ -2,6 +2,7 @@ import { convertToModelMessages, type UIMessage } from "ai";
 import { getSqlite } from "@/src/lib/db/client";
 import { getGraphKernel } from "@/src/lib/graph/kernel";
 import { computeModeDisabledIds, readCatalogMode } from "@/src/lib/db/catalog-settings";
+import { ACTIVE_MEMBER_ID } from "@/src/lib/db/seed";
 import { runCoach } from "@/src/lib/agent/coach-agent";
 import type { AgentContext } from "@/src/lib/agent/tools";
 
@@ -16,9 +17,11 @@ export const runtime = "nodejs";
 function buildContext(): AgentContext {
   const sqlite = getSqlite();
   const { graph, constraints, resolver } = getGraphKernel(sqlite);
-  const memberRow = sqlite.prepare("SELECT data FROM members LIMIT 1").get() as
-    | { data: string }
-    | undefined;
+  // Select the active member by id — the members table now also holds the roster
+  // sample clients, so an unordered LIMIT 1 could return the wrong one (KTD-6).
+  const memberRow = sqlite
+    .prepare("SELECT data FROM members WHERE id = ?")
+    .get(ACTIVE_MEMBER_ID) as { data: string } | undefined;
   const member = memberRow ? JSON.parse(memberRow.data) : {};
   // Read the catalog mode live (NOT from the kernel memo) so a mode flip takes
   // effect on the very next chat turn without a restart. In core mode the

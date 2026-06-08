@@ -49,7 +49,16 @@ type Db = ReturnType<typeof getDb>;
 
 export const SEED_VERSION = "u2-1";
 const SEED_META_KEY = "seeded";
-const MEMBER_ID = "mbr_01HX9JORDAN";
+/**
+ * The member Build, the Coach agent, and the safety graph operate on. Jordan is
+ * the sole graph-resident member; the roster sample clients (U1) are members-table
+ * rows only. The active-member reads MUST select this id explicitly — an unordered
+ * `SELECT … LIMIT 1` against the now-multi-row members table could return a client
+ * whose id sorts first (e.g. Dana), silently switching the active member while the
+ * safety graph stayed on Jordan (KTD-6).
+ */
+export const ACTIVE_MEMBER_ID = "mbr_01HX9JORDAN";
+const MEMBER_ID = ACTIVE_MEMBER_ID;
 
 // ---------------------------------------------------------------------------
 // Node id scheme (one place so every module agrees)
@@ -181,6 +190,20 @@ function loadExercises(): ExerciseRow[] {
 }
 function loadMember(): MemberContext {
   return JSON.parse(readFileSync(dataPath("member-context.json"), "utf8")) as MemberContext;
+}
+
+/**
+ * Additional sample CLIENTS for the coach's roster (U1). These are written as
+ * `members` rows ONLY — they are NOT built into the knowledge graph (no
+ * `buildMember`), so they never pollute the safety/constraint resolution, which
+ * stays Jordan-only (KTD-1). Their JSON feeds the per-client member side-panel
+ * via `buildMemberView`.
+ */
+const CLIENT_FILES = ["clients/marcus.json", "clients/dana.json"];
+function loadClients(): MemberContext[] {
+  return CLIENT_FILES.map(
+    (f) => JSON.parse(readFileSync(dataPath(f), "utf8")) as MemberContext,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -503,6 +526,7 @@ async function persist(
   sqlite: Database.Database,
   g: GraphBuilder,
   member: MemberContext,
+  clients: MemberContext[],
   embedder: Embedder,
 ): Promise<{ backend: string }> {
   // Embed concept labels in one batch (offline-safe).
@@ -537,9 +561,15 @@ async function persist(
     for (let i = 0; i < toEmbed.length; i++) {
       insertEmb.run(toEmbed[i].nodeId, vectors[i].length, vectorToBlob(vectors[i]));
     }
-    sqlite
-      .prepare("INSERT OR REPLACE INTO members (id, name, data) VALUES (?, ?, ?)")
-      .run(member.profile.id, member.profile.name, JSON.stringify(member));
+    const insertMember = sqlite.prepare(
+      "INSERT OR REPLACE INTO members (id, name, data) VALUES (?, ?, ?)",
+    );
+    insertMember.run(member.profile.id, member.profile.name, JSON.stringify(member));
+    // Additional roster clients — members rows ONLY, no graph nodes (KTD-1). Their
+    // data feeds the per-client side-panel; they never touch safety/constraints.
+    for (const c of clients) {
+      insertMember.run(c.profile.id, c.profile.name, JSON.stringify(c));
+    }
   });
 
   tx();
@@ -583,6 +613,7 @@ export async function seedInto(
 
   const exercises = loadExercises();
   const member = loadMember();
+  const clients = loadClients();
 
   const g = new GraphBuilder();
   buildCatalog(g, exercises);
@@ -590,7 +621,7 @@ export async function seedInto(
   buildMember(g, member);
   buildSynthetic(g, exercises, member);
 
-  const { backend } = await persist(db, sqlite, g, member, embedder);
+  const { backend } = await persist(db, sqlite, g, member, clients, embedder);
 
   return {
     nodes: g.nodes.length,
