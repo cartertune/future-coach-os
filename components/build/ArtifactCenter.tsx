@@ -192,7 +192,16 @@ function WeekView({ week, selectedId, onSelect, onDrill }: Props & { week: Week 
           return (
           <div
             key={d.id}
-            onClick={() => { if (!isRest) { onSelect(d.id); onDrill("week", { dayId: d.id }); } }}
+            onClick={() => {
+              if (isRest) return;
+              // Select (highlight + provenance drawer) AND pin scope.dayId — so a
+              // subsequent DAY zoom (⤢ or the zoom control) renders THIS day, not
+              // the flagged-day fallback (which strands every day-view on Monday).
+              // drillTo shallow-merges scope, so passing the current "week" zoom
+              // keeps the week grid in place; only scope.dayId changes.
+              onSelect(d.id);
+              onDrill("week", { dayId: d.id });
+            }}
             className={`relative flex min-h-[184px] flex-col gap-[9px] rounded p-[13px] transition-colors ${
               isRest ? "cursor-default" : isSelected || highlighted ? "cursor-pointer" : "cursor-pointer bg-panel2 hover:bg-panel"
             }`}

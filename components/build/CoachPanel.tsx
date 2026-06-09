@@ -655,8 +655,8 @@ export function CoachPanel({
           onClick={copyLogs}
           disabled={messages.length === 0}
           title="Copy the full agent trace + current view context for debugging"
-          className="ml-auto cursor-pointer rounded-full bg-panel2 px-2.5 py-1 text-[8px] uppercase text-ink3 hover:text-ink disabled:opacity-40"
-          style={{ letterSpacing: "0.1em", fontFamily: "var(--label-font)", fontWeight: 700, boxShadow: "var(--shadow-pill)" }}
+          className="cursor-pointer rounded border border-seam px-1.5 py-0.5 text-[8px] uppercase text-mono2 hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          style={{ letterSpacing: "0.1em", fontFamily: "var(--font-mono)" }}
         >
           {copied ? "COPIED ✓" : "COPY LOGS"}
         </button>
